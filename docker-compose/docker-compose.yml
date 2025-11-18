@@ -1,0 +1,63 @@
+version: '3.8'
+
+name: ai-agent-service
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai-agent-service-postgres
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${API_DB_NAME}
+      POSTGRES_USER: ${API_DB_USER}
+      POSTGRES_PASSWORD: ${API_DB_PASSWORD}
+    ports:
+      - "5644:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: API/Dockerfile
+    image: arta/admin-server:latest
+    container_name: ai-agent-service-api
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_URLS: http://+:10022
+      REPOSITORY_TYPE: PostgreSQL
+      POSTGRES_CONNECTION_STRING: ${API_CONNECTION_STRING}
+      # Identity service/Authorization
+      DISABLE_AUTH: "false"
+      IDENTITY_AUTHORITY: http://arta-identity:10090
+      IDENTITY_AUDIENCE: arta-baas
+      IDENTITY_SIGNING_KEY: ${IDENTITY_SIGNING_KEY:-}
+      # Chronicle service
+      DISABLE_CHRONICLE: "false"
+      DISABLE_SEEDERS: "false"
+      DISABLE_MEDIA: "false"
+      CHRONICLE_BASE_URL: http://arta-chronicle:10010
+      MEDIA_SERVICE_URL: http://arta-media:10020
+      SERVICE_NAME: ai-agent-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # No host port mapping here; leave bindings to overrides (CLI or VS)
+    volumes:
+      - ../API/wwwroot:/app/wwwroot
+
+networks:
+  default:
+    name: arta
+
+volumes:
+  pgdata:
+
+

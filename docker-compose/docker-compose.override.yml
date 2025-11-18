@@ -1,0 +1,14 @@
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      AUTO_RESET_DB: "true"
+    ports:
+      - "10022:10022"
+    labels:
+      - com.microsoft.visualstudio.targetoperatingsystem=linux
+  postgres:
+    labels:
+      - com.microsoft.visualstudio.targetoperatingsystem=linux
+
+

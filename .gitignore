@@ -1,0 +1,60 @@
+# Build results
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# VS Code
+.vscode/
+.vs/
+
+# Rider
+.idea/
+*.sln.iml
+
+# Test results
+TestResults/
+DomainTests/TestResults/
+ApiTests/TestResults/
+ApplicationTests/TestResults/
+AcceptanceTests/TestResults/
+
+# Dotnet artifacts
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Others
+*.vspscc
+*.vssscc
+_ReSharper*/ 
+
+# Databases
+API/databases/
+Identity/databases/
+
+# App settings (developer-specific)
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.*.local.json
+
+# Environment files with secrets
+docker-compose/.env
+docker-compose/.env.*
+!docker-compose/.env.example
+
+# Local Docker Compose overrides and tooling files
+docker-compose.override.local.yml
+docker-compose/*.user
+docker-compose/*.*.local.yml

@@ -1,0 +1,17 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.InMemory.Data
+{
+    public class ServiceDBContext : DbContext
+    {
+        public ServiceDBContext(DbContextOptions<ServiceDBContext> options) : base(options)
+        {
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+        }
+    }
+}
+
+

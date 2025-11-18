@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.Docker.Sdk">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{C0E5B4E9-3C0B-47A6-9F8B-6A89E2D2C1F1}</ProjectGuid>
+    <DockerTargetOS>Linux</DockerTargetOS>
+    <ProjectVersion>2.1</ProjectVersion>
+    <ContainerDevelopmentMode>Regular</ContainerDevelopmentMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <DockerComposeBaseFile Include="docker-compose.yml" />
+    <DockerComposeFile Include="docker-compose.vs.override.yml" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="docker-compose.override.local.yml" />
+    <None Include="docker-compose.vs.override.yml" />
+    <None Include="docker-compose.yml" />
+    <None Include="docker-compose.override.yml" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,81 @@
+# Cursor Rules for Clean Architecture and DDD
+
+## Overview
+- **Name**: Cursor Rule for Clean Architecture and DDD
+- **Description**: Rules for generating and developing code based on the Flow example
+
+## Templates
+| Layer | Template Path |
+|-------|--------------|
+| Domain | `Domain/Flow.cs` |
+| Application | `Application/FlowService.cs` |
+| Infrastructure | `Infrastructure/SqliteFlowRepository.cs` |
+| API | `API/Controllers/FlowController.cs` |
+| API Tests | `ApiTests/FlowApiTests.cs` |
+
+## Placeholders
+- `feature_name`: Flow
+- `feature_name_lower`: flow
+
+## Layer Rules
+
+### Domain Layer
+1. Copy template file and replace placeholders with new feature name
+2. Ensure the new feature class implements necessary interfaces or base classes
+3. Add domain-specific validation and business logic
+4. Add a constant for the domain name in `Domain/EntityNames.cs` (e.g., `public const string Payment = "Payment";`) for Chronicle
+
+### Application Layer
+1. Copy template file and replace placeholders with new feature name
+2. Implement service methods for the new feature
+3. Ensure dependency injection is configured
+4. Chronicle snapshots: inject `IChronicleClient` and call `DraftAsync(domain, id, dataJson)` after create/update/delete/order operations; add a snapshot serializer returning a compact JSON payload (include `deleted` when applicable)
+
+### Infrastructure Layer
+1. Copy template file and replace placeholders with new feature name
+2. Implement repository methods for the new feature
+3. Ensure database context is updated if needed
+
+### API Layer
+1. Copy template file and replace placeholders with new feature name
+2. Define API endpoints for the new feature
+3. Ensure proper request/response models are used
+4. Client-side caching: for read endpoints implement ETag/Last-Modified like `LevelController`
+   - List endpoints: compute weak ETag over sorted `(Id:VersionId)` pairs; set `ETag` and `Last-Modified`; honor `If-None-Match` returning `304`
+   - Item endpoints: set strong ETag to the entity `VersionId`; honor `If-None-Match` returning `304`
+5. Chronicle drafts endpoints (optional): expose `GET /{entityId}/drafts`, `DELETE /{entityId}/drafts/{draftId}`, and `DELETE /{entityId}/drafts` mirroring Level/Lesson
+
+### Test Layer
+1. Copy test template files and replace placeholders with new feature name
+2. Write unit and integration tests for the new feature
+3. Ensure test coverage aligns with TDD principles
+
+## Validation Rules
+- **Clean Architecture**: Ensure dependencies flow inward (Domain → Application → Infrastructure → API)
+- **DDD**: Ensure domain logic is isolated and business rules are enforced
+- **TDD**: Write tests before or alongside implementation
+ - **Client-side caching**: Entities expose `VersionId` and `UpdatedAt`; mutations bump both
+ - **Chronicle**: Mutations trigger `DraftAsync` with accurate domain name and entity id; snapshot includes key fields and `deleted` flag when removed
+
+## Client-side caching checklist (for new contexts)
+- Domain entity includes `VersionId` (string) and `UpdatedAt` (UTC DateTime)
+- Domain mutation methods call a private `BumpVersion()` to update both
+- DTO includes `VersionId` and `UpdatedAt`
+- List GET: weak ETag aggregation + `Last-Modified` set + `If-None-Match` → `304`
+- Item GET: strong ETag from `VersionId` + `Last-Modified` set + `If-None-Match` → `304`
+- API tests cover conditional GET (`If-None-Match` returns `304`)
+
+## Chronicle checklist (for new contexts)
+- Add domain name constant to `Domain/EntityNames.cs`
+- Inject `IChronicleClient` in the application service
+- After each mutation, call `DraftAsync(domainName, entityId, dataJson)`
+- Implement snapshot serializer with key public fields and `deleted` flag when applicable
+- Add optional API endpoints to list/delete drafts similar to Level/Lesson
+- Configure `CHRONICLE_BASE_URL` and optionally `DISABLE_CHRONICLE`
+- Add tests using a fake `IChronicleClient` to validate calls and draft listing behavior
+
+## Usage Example
+When creating a new feature called "Payment":
+1. Replace all `Flow`/`flow` placeholders with `Payment`/`payment`
+2. Follow the layer-specific rules for each component
+3. Verify all validation rules are satisfied

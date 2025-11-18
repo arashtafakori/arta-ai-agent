@@ -1,0 +1,6 @@
+services:
+  api:
+    ports:
+      - "10022:10022"
+
+
