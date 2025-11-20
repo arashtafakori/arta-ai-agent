@@ -11,6 +11,7 @@ namespace API.Controllers
 		{
 			return Ok(new
 			{
+				aiAgent = new { nameMax = Domain.DomainConstraints.AiAgentEntity.NameMaxLength, apiKeyMax = Domain.DomainConstraints.AiAgentEntity.ApiKeyMaxLength }
 			});
 		}
 	}

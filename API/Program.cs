@@ -66,18 +66,25 @@ if (repositoryType == "InMemory")
     {
         sqliteConn += sqliteConn.Contains(";") ? ";Cache=Shared" : ";Cache=Shared";
     }
+    builder.Services.AddScoped<Application.IAiAgentRepository>(provider => new Infrastructure.InMemory.InMemoryAiAgentRepository(sqliteConn));
 }
 else if (repositoryType == "PostgreSQL")
 {
+    builder.Services.AddDbContext<Infrastructure.PostgreSQL.Data.ServiceDBContext>(options => options.UseNpgsql(pgConn!));
+    builder.Services.AddScoped<Application.IAiAgentRepository, Infrastructure.PostgreSQL.PostgreSqlAiAgentRepository>(provider => new Infrastructure.PostgreSQL.PostgreSqlAiAgentRepository(pgConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Application.ICurrentUserService, CurrentUserService>();
 
+// Application services
+builder.Services.AddScoped<Application.AiAgentService>();
+
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
 if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase))
 {
+    builder.Services.AddHostedService<API.Seeders.AiAgentSeeder>();
 }
 
 // Chronicle HTTP client

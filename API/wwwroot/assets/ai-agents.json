@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Gemini",
+    "apiKey": null,
+    "isEnabled": true
+  },
+  {
+    "name": "Deepseek",
+    "apiKey": null,
+    "isEnabled": true
+  }
+]
+
