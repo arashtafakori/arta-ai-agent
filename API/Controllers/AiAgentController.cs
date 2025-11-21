@@ -30,8 +30,9 @@ namespace API.Controllers
             var list = items.Select(a => new AiAgentDto
             {
                 Id = a.Id,
+                Type = a.Type,
                 Name = a.Name,
-                ApiKey = a.ApiKey,
+                Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
                 VersionId = a.VersionId,
                 UpdatedAt = a.UpdatedAt
@@ -49,15 +50,16 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<AiAgentDto>> Create([FromBody] CreateAiAgentRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.Name))
-                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name is required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
+            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Type))
+                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Type are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
 
-            var a = _service.Create(request.Name!, request.ApiKey, request.IsEnabled);
+            var a = _service.Create(request.Type!, request.Name!, request.Configuration, request.IsEnabled);
             var dto = new AiAgentDto
             {
                 Id = a.Id,
+                Type = a.Type,
                 Name = a.Name,
-                ApiKey = a.ApiKey,
+                Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
                 VersionId = a.VersionId,
                 UpdatedAt = a.UpdatedAt
@@ -86,13 +88,14 @@ namespace API.Controllers
                 });
             }
 
-            _service.UpdateInfo(request.Id!, request.Name, request.ApiKey, request.IsEnabled);
+            _service.UpdateInfo(request.Id!, request.Type, request.Name, request.Configuration, request.IsEnabled);
             var updated = _service.GetById(request.Id!);
             var dto = updated == null ? null : new AiAgentDto
             {
                 Id = updated.Id,
+                Type = updated.Type,
                 Name = updated.Name,
-                ApiKey = updated.ApiKey,
+                Configuration = updated.Configuration,
                 IsEnabled = updated.IsEnabled,
                 VersionId = updated.VersionId,
                 UpdatedAt = updated.UpdatedAt

@@ -32,14 +32,14 @@ namespace Application
             return aiAgent!;
         }
 
-        public AiAgent Create(string name, string? apiKey, bool isEnabled)
+        public AiAgent Create(string type, string name, string? configuration, bool isEnabled)
         {
             // Check for duplicate name
             var existing = _aiAgentRepository.GetByName(name);
             if (existing != null)
                 throw new ApplicationValidationException("An AI Agent with this name already exists.");
 
-            var aiAgent = AiAgent.Create(name, apiKey, isEnabled);
+            var aiAgent = AiAgent.Create(type, name, configuration, isEnabled);
             _aiAgentRepository.Add(aiAgent);
 
             var json = SerializeSnapshot(aiAgent);
@@ -48,7 +48,7 @@ namespace Application
             return aiAgent;
         }
 
-        public void UpdateInfo(string id, string? name, string? apiKey, bool? isEnabled)
+        public void UpdateInfo(string id, string? type, string? name, string? configuration, bool? isEnabled)
         {
             var aiAgent = _aiAgentRepository.GetById(id);
             if (aiAgent == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.AiAgent);
@@ -61,17 +61,11 @@ namespace Application
                     throw new ApplicationValidationException("An AI Agent with this name already exists.");
             }
 
-            var prevName = aiAgent.Name;
-            var prevApiKey = aiAgent.ApiKey;
-            var prevIsEnabled = aiAgent.IsEnabled;
-
-            aiAgent.UpdateInfo(name, apiKey, isEnabled);
+            aiAgent.UpdateInfo(type, name, configuration, isEnabled);
             _aiAgentRepository.UpdateInfo(aiAgent);
 
-            var changeType = DetermineChangeType(prevName, aiAgent.Name, prevApiKey, aiAgent.ApiKey, prevIsEnabled, aiAgent.IsEnabled);
             var json = SerializeSnapshot(aiAgent);
-            var actionMessage = MapActionToMessage(changeType, prevName, aiAgent.Name, prevApiKey, aiAgent.ApiKey, prevIsEnabled, aiAgent.IsEnabled);
-            var enhanced = AddAction(json, actionMessage);
+            var enhanced = AddAction(json, "AI Agent updated");
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.AiAgent, aiAgent.Id, enhanced);
         }
 
@@ -92,8 +86,9 @@ namespace Application
             var payload = new Dictionary<string, object?>
             {
                 ["id"] = a.Id,
+                ["type"] = a.Type,
                 ["name"] = a.Name,
-                ["apiKey"] = a.ApiKey,
+                ["configuration"] = a.Configuration,
                 ["isEnabled"] = a.IsEnabled
             };
             if (deleted) payload["deleted"] = true;
@@ -115,50 +110,6 @@ namespace Application
             return snapshotJson;
         }
 
-        private enum AiAgentChangeType
-        {
-            Updated,
-            NameUpdated,
-            ApiKeyUpdated,
-            IsEnabledUpdated
-        }
-
-        private static AiAgentChangeType DetermineChangeType(
-            string prevName, string currName,
-            string? prevApiKey, string? currApiKey,
-            bool prevIsEnabled, bool currIsEnabled)
-        {
-            var changes = new List<string>();
-            if (!string.Equals(prevName, currName, StringComparison.Ordinal)) changes.Add("name");
-            if (!string.Equals(prevApiKey ?? string.Empty, currApiKey ?? string.Empty, StringComparison.Ordinal)) changes.Add("apiKey");
-            if (prevIsEnabled != currIsEnabled) changes.Add("isEnabled");
-
-            if (changes.Count == 1)
-            {
-                return changes[0] switch
-                {
-                    "name" => AiAgentChangeType.NameUpdated,
-                    "apiKey" => AiAgentChangeType.ApiKeyUpdated,
-                    "isEnabled" => AiAgentChangeType.IsEnabledUpdated,
-                    _ => AiAgentChangeType.Updated
-                };
-            }
-            return AiAgentChangeType.Updated;
-        }
-
-        private string MapActionToMessage(
-            AiAgentChangeType changeType,
-            string prevName, string currName,
-            string? prevApiKey, string? currApiKey,
-            bool prevIsEnabled, bool currIsEnabled)
-        {
-            return changeType switch
-            {
-                AiAgentChangeType.NameUpdated => $"AI Agent name updated from \"{prevName}\" to \"{currName}\"",
-                AiAgentChangeType.ApiKeyUpdated => prevApiKey == null ? "AI Agent API key set" : (currApiKey == null ? "AI Agent API key cleared" : "AI Agent API key updated"),
-                AiAgentChangeType.IsEnabledUpdated => $"AI Agent enabled status updated from {(prevIsEnabled ? "enabled" : "disabled")} to {(currIsEnabled ? "enabled" : "disabled")}",
-                _ => "AI Agent updated"
-            };
-        }
+        
     }
 }

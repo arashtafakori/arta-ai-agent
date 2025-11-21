@@ -7,60 +7,80 @@ namespace Domain
     public class AiAgent
     {
         public string Id { get; }
+        public string Type { get; private set; }
         public string Name { get; private set; }
-        public string? ApiKey { get; private set; }
+        public string? Configuration { get; private set; }
         public bool IsEnabled { get; private set; }
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public AiAgent(string id, string name, string? apiKey, bool isEnabled)
+        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled)
         {
+            // Validate Type
+            if (string.IsNullOrWhiteSpace(type))
+                throw ApplicationValidationException.RequiredField(nameof(Type));
+            if (type.Length > 50)
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Type), 0, 50);
+
+            // Validate Name
             if (string.IsNullOrWhiteSpace(name))
                 throw ApplicationValidationException.RequiredField(nameof(Name));
-            if (name.Length > DomainConstraints.AiAgentEntity.NameMaxLength)
-                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Name), 0, DomainConstraints.AiAgentEntity.NameMaxLength);
-            if (apiKey != null && apiKey.Length > DomainConstraints.AiAgentEntity.ApiKeyMaxLength)
-                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(ApiKey), 0, DomainConstraints.AiAgentEntity.ApiKeyMaxLength);
+            if (name.Length > 100)
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Name), 0, 100);
+
+            // Validate Configuration length (optional)
+            if (configuration != null && configuration.Length > 20000)
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Configuration), 0, 20000);
 
             Id = id;
+            Type = type.Trim();
             Name = name.Trim();
-            ApiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
+            Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
             IsEnabled = isEnabled;
             VersionId = NanoId.NewNanoId();
             UpdatedAt = DateTime.UtcNow;
         }
 
-        public AiAgent(string id, string name, string? apiKey, bool isEnabled, string versionId, DateTime updatedAt)
+        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled, string versionId, DateTime updatedAt)
         {
             Id = id;
+            Type = type;
             Name = name;
-            ApiKey = apiKey;
+            Configuration = configuration;
             IsEnabled = isEnabled;
             VersionId = string.IsNullOrWhiteSpace(versionId) ? NanoId.NewNanoId() : versionId;
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static AiAgent Create(string name, string? apiKey, bool isEnabled)
+        public static AiAgent Create(string type, string name, string? configuration, bool isEnabled)
         {
             var id = NanoId.NewNanoId();
-            return new AiAgent(id, name, apiKey, isEnabled);
+            return new AiAgent(id, type, name, configuration, isEnabled);
         }
 
-        public void UpdateInfo(string? name, string? apiKey, bool? isEnabled)
+        public void UpdateInfo(string? type, string? name, string? configuration, bool? isEnabled)
         {
+            if (type != null)
+            {
+                if (string.IsNullOrWhiteSpace(type))
+                    throw ApplicationValidationException.RequiredField(nameof(Type));
+                if (type.Length > 50)
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Type), 0, 50);
+                Type = type.Trim();
+            }
             if (name != null)
             {
                 if (string.IsNullOrWhiteSpace(name))
                     throw ApplicationValidationException.RequiredField(nameof(Name));
-                if (name.Length > DomainConstraints.AiAgentEntity.NameMaxLength)
-                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Name), 0, DomainConstraints.AiAgentEntity.NameMaxLength);
+                if (name.Length > 100)
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Name), 0, 100);
                 Name = name.Trim();
             }
-            if (apiKey != null)
+            if (configuration != null)
             {
-                if (apiKey.Length > DomainConstraints.AiAgentEntity.ApiKeyMaxLength)
-                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(ApiKey), 0, DomainConstraints.AiAgentEntity.ApiKeyMaxLength);
-                ApiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
+                if (configuration.Length > 20000)
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Configuration), 0, 20000);
+                Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
             }
             if (isEnabled.HasValue)
             {

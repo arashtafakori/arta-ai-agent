@@ -60,7 +60,14 @@ namespace API.Seeders
                 {
                     try
                     {
-                        service.Create(item.Name, item.ApiKey, item.IsEnabled);
+                        // Serialize the configuration object to JSON string
+                        string? configurationJson = null;
+                        if (item.Configuration != null)
+                        {
+                            configurationJson = JsonSerializer.Serialize(item.Configuration);
+                        }
+                        
+                        service.Create(item.Type, item.Name, configurationJson, item.IsEnabled);
                     }
                     catch (Exception e)
                     {
@@ -74,8 +81,9 @@ namespace API.Seeders
 
         private class AiAgentSeedItem
         {
+            public string Type { get; set; } = default!;
             public string Name { get; set; } = default!;
-            public string? ApiKey { get; set; }
+            public JsonElement? Configuration { get; set; }
             public bool IsEnabled { get; set; }
         }
     }

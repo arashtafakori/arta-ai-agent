@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Application;
+using System.Text.Json;
 
 namespace API.Controllers
 {
@@ -82,7 +83,22 @@ namespace API.Controllers
                     return BadRequest($"Agent {request.AgentName} is disabled.");
                 }
 
-                if (string.IsNullOrWhiteSpace(agent.ApiKey))
+                // Extract apiKey from Configuration JSON
+                string? apiKey = null;
+                if (!string.IsNullOrWhiteSpace(agent.Configuration))
+                {
+                    try
+                    {
+                        var config = JsonDocument.Parse(agent.Configuration);
+                        if (config.RootElement.TryGetProperty("apiKey", out var apiKeyProp))
+                        {
+                            apiKey = apiKeyProp.GetString();
+                        }
+                    }
+                    catch { }
+                }
+
+                if (string.IsNullOrWhiteSpace(apiKey))
                 {
                     return BadRequest($"API key is not configured for agent {request.AgentName}.");
                 }
@@ -91,22 +107,22 @@ namespace API.Controllers
                 if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(request.AgentName, "Google, Gemini", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
+                    response = await _geminiService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
                 else if (string.Equals(request.AgentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
+                    response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
                 else if (string.Equals(request.AgentName, "Google, Vertex AI", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(request.AgentName, "Vertex AI", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
+                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
                 else if (string.Equals(request.AgentName, "Google, Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(request.AgentName, "Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(request.AgentName, "TextToSpeech", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
+                    response = await _textToSpeechService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
                 else
                 {
