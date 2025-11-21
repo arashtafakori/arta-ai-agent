@@ -79,6 +79,8 @@ builder.Services.AddScoped<Application.ICurrentUserService, CurrentUserService>(
 
 // Application services
 builder.Services.AddScoped<Application.AiAgentService>();
+builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
+builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
