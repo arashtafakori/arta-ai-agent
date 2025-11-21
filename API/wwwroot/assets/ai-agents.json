@@ -1,6 +1,16 @@
 [
   {
-    "name": "Gemini",
+    "name": "Google, Gemini",
+    "apiKey": null,
+    "isEnabled": true
+  },
+  {
+    "name": "Google, Vertex AI",
+    "apiKey": null,
+    "isEnabled": true
+  },
+  {
+    "name": "Google, Text-to-Speech AI",
     "apiKey": null,
     "isEnabled": true
   },

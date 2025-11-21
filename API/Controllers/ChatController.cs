@@ -14,12 +14,21 @@ namespace API.Controllers
     {
         private readonly GeminiAiAgentService _geminiService;
         private readonly DeepseekAiAgentService _deepseekService;
+        private readonly VertexAiAgentService _vertexAiService;
+        private readonly TextToSpeechAiAgentService _textToSpeechService;
         private readonly AiAgentService _aiAgentService;
 
-        public ChatController(GeminiAiAgentService geminiService, DeepseekAiAgentService deepseekService, AiAgentService aiAgentService)
+        public ChatController(
+            GeminiAiAgentService geminiService, 
+            DeepseekAiAgentService deepseekService,
+            VertexAiAgentService vertexAiService,
+            TextToSpeechAiAgentService textToSpeechService,
+            AiAgentService aiAgentService)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
+            _vertexAiService = vertexAiService;
+            _textToSpeechService = textToSpeechService;
             _aiAgentService = aiAgentService;
         }
 
@@ -33,6 +42,17 @@ namespace API.Controllers
             else if (string.Equals(agentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
             {
                 return Ok(_deepseekService.GetModels());
+            }
+            else if (string.Equals(agentName, "Google, Vertex AI", StringComparison.OrdinalIgnoreCase) 
+                || string.Equals(agentName, "Vertex AI", StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(_vertexAiService.GetModels());
+            }
+            else if (string.Equals(agentName, "Google, Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(agentName, "Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(agentName, "TextToSpeech", StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(_textToSpeechService.GetModels());
             }
             
             return BadRequest($"Unknown agent: {agentName}");
@@ -68,13 +88,25 @@ namespace API.Controllers
                 }
 
                 ChatResponse response;
-                if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(request.AgentName, "Google, Gemini", StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _geminiService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
                 }
                 else if (string.Equals(request.AgentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
+                }
+                else if (string.Equals(request.AgentName, "Google, Vertex AI", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(request.AgentName, "Vertex AI", StringComparison.OrdinalIgnoreCase))
+                {
+                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
+                }
+                else if (string.Equals(request.AgentName, "Google, Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(request.AgentName, "Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(request.AgentName, "TextToSpeech", StringComparison.OrdinalIgnoreCase))
+                {
+                    response = await _textToSpeechService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
                 }
                 else
                 {

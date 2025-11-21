@@ -82,6 +82,8 @@ builder.Services.AddHttpClient(); // Add HttpClientFactory for AI agent services
 builder.Services.AddScoped<Application.AiAgentService>();
 builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
 builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
+builder.Services.AddScoped<API.Services.VertexAiAgentService>();
+builder.Services.AddScoped<API.Services.TextToSpeechAiAgentService>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
