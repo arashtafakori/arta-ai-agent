@@ -2,7 +2,9 @@ using API.Services;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using Application;
 
 namespace API.Controllers
 {
@@ -12,11 +14,13 @@ namespace API.Controllers
     {
         private readonly GeminiAiAgentService _geminiService;
         private readonly DeepseekAiAgentService _deepseekService;
+        private readonly AiAgentService _aiAgentService;
 
-        public ChatController(GeminiAiAgentService geminiService, DeepseekAiAgentService deepseekService)
+        public ChatController(GeminiAiAgentService geminiService, DeepseekAiAgentService deepseekService, AiAgentService aiAgentService)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
+            _aiAgentService = aiAgentService;
         }
 
         [HttpGet("models/{agentName}")]
@@ -44,14 +48,33 @@ namespace API.Controllers
 
             try 
             {
+                // Get the AI agent to retrieve API key
+                var agent = _aiAgentService.List().FirstOrDefault(a => 
+                    string.Equals(a.Name, request.AgentName, StringComparison.OrdinalIgnoreCase));
+                
+                if (agent == null)
+                {
+                    return BadRequest($"Unknown agent: {request.AgentName}");
+                }
+
+                if (!agent.IsEnabled)
+                {
+                    return BadRequest($"Agent {request.AgentName} is disabled.");
+                }
+
+                if (string.IsNullOrWhiteSpace(agent.ApiKey))
+                {
+                    return BadRequest($"API key is not configured for agent {request.AgentName}.");
+                }
+
                 ChatResponse response;
                 if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.ModelName, request.Prompt);
+                    response = await _geminiService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
                 }
                 else if (string.Equals(request.AgentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt);
+                    response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt, agent.ApiKey);
                 }
                 else
                 {
@@ -80,6 +103,9 @@ namespace API.Controllers
     {
         public string Content { get; set; }
         public ChatResponseType Type { get; set; }
+        public List<string>? ImageUrls { get; set; }
+        public List<string>? AudioUrls { get; set; }
+        public string? ErrorMessage { get; set; }
     }
 
     public enum ChatResponseType

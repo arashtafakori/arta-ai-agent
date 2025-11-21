@@ -76,6 +76,7 @@ else if (repositoryType == "PostgreSQL")
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Application.ICurrentUserService, CurrentUserService>();
+builder.Services.AddHttpClient(); // Add HttpClientFactory for AI agent services
 
 // Application services
 builder.Services.AddScoped<Application.AiAgentService>();
