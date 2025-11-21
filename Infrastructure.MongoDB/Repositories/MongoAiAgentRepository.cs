@@ -21,7 +21,7 @@ namespace Infrastructure.MongoDB.Repositories
         protected override void EnsureIndexes()
         {
             var indexKeysName = Builders<BsonDocument>.IndexKeys.Ascending("name");
-            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = true }));
+            _database.GetCollection<BsonDocument>("ai_agents").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = true }));
         }
 
         public IEnumerable<AiAgent> GetAll()
@@ -52,9 +52,9 @@ namespace Infrastructure.MongoDB.Repositories
             {
                 { "_id", aiAgent.Id },
                 { "name", aiAgent.Name },
-                { "apikey", aiAgent.ApiKey },
+                { "apikey", (BsonValue)aiAgent.ApiKey ?? BsonNull.Value },
                 { "isenabled", aiAgent.IsEnabled },
-                { "versionid", aiAgent.VersionId },
+                { "versionid", (BsonValue)aiAgent.VersionId ?? BsonNull.Value },
                 { "updatedat", aiAgent.UpdatedAt }
             };
             _collection.InsertOne(doc);
@@ -71,9 +71,9 @@ namespace Infrastructure.MongoDB.Repositories
             var filter = Builders<BsonDocument>.Filter.Eq("_id", aiAgent.Id);
             var update = Builders<BsonDocument>.Update
                 .Set("name", aiAgent.Name)
-                .Set("apikey", aiAgent.ApiKey)
+                .Set("apikey", (BsonValue)aiAgent.ApiKey ?? BsonNull.Value)
                 .Set("isenabled", aiAgent.IsEnabled)
-                .Set("versionid", aiAgent.VersionId)
+                .Set("versionid", (BsonValue)aiAgent.VersionId ?? BsonNull.Value)
                 .Set("updatedat", aiAgent.UpdatedAt);
             
             _collection.UpdateOne(filter, update);

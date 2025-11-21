@@ -24,8 +24,8 @@ namespace API.Seeders
         {
             using var scope = _services.CreateScope();
             var repositoryType = Environment.GetEnvironmentVariable("REPOSITORY_TYPE") ?? "InMemory";
-            // Seed only when using PostgreSQL to avoid polluting transient in-memory DBs in tests
-            if (!string.Equals(repositoryType, "PostgreSQL", StringComparison.OrdinalIgnoreCase)) return;
+            // Seed only when NOT using InMemory to avoid polluting transient in-memory DBs in tests
+            if (string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase)) return;
 
             var service = scope.ServiceProvider.GetRequiredService<AiAgentService>();
             var environment = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
