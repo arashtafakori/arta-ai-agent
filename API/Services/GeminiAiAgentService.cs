@@ -25,9 +25,8 @@ namespace API.Services
         {
             return new List<string>
             {
-                "gemini-1.5-pro",
-                "gemini-1.5-flash",
-                "gemini-pro"
+                "models/gemini-3-pro-preview",
+                "models/gemini-2.5-flash-preview-09-2025"
             };
         }
 
@@ -78,8 +77,13 @@ namespace API.Services
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
 
+                // Strip "models/" prefix if present (model names may include it for display purposes)
+                var modelId = model.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
+                    ? model.Substring(7) 
+                    : model;
+
                 // Gemini API endpoint
-                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
+                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{modelId}:generateContent?key={apiKey}";
 
                 var requestBody = new
                 {
