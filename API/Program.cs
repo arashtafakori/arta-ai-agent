@@ -11,18 +11,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using API.Services;
 using System.Text;
-using System.Net.Http;
-using System;
-using System.Linq;
-using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Infrastructure.PostgreSQL.Data;
-using Microsoft.EntityFrameworkCore;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure logging
 builder.Services.AddLogging(logging =>
 {
     logging.AddConfiguration(builder.Configuration.GetSection("Logging"));
@@ -48,10 +39,6 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
            .AddSupportedUICultures(supportedCultures);
 });
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
 // Configure repository based on environment variable (default to InMemory for tests)
 string? GetEnvOrNull(string name)
 {
@@ -61,19 +48,15 @@ string? GetEnvOrNull(string name)
 var repositoryType = GetEnvOrNull("REPOSITORY_TYPE");
 var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
                 ?? builder.Configuration.GetConnectionString("MongoDB");
+
 if (repositoryType == "InMemory")
 {
-}
-else if (repositoryType == "MongoDB")
-{
+    builder.Services.AddScoped<IAiAgentRepository, Infrastructure.InMemory.InMemoryAiAgentRepository>();
 }
 else
 {
+    builder.Services.AddScoped<IAiAgentRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiAgentRepository(mongoConn!));
 }
-
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<Application.ICurrentUserService, CurrentUserService>();
-builder.Services.AddHttpClient(); // Add HttpClientFactory for AI agent services
 
 // Application services
 builder.Services.AddScoped<Application.AiAgentService>();
@@ -81,7 +64,6 @@ builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
 builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
 builder.Services.AddScoped<API.Services.VertexAiAgentService>();
 builder.Services.AddScoped<API.Services.TextToSpeechAiAgentService>();
-
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
 if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase))
@@ -210,35 +192,10 @@ builder.Services.AddCors(options =>
 			.AllowAnyOrigin()
 			.AllowAnyMethod()
 			.AllowAnyHeader();
-	});
+    });
 });
 
 var app = builder.Build();
-
-// Apply migrations on startup (only for PostgreSQL)
-if (repositoryType == "PostgreSQL")
-{
-    using (var scope = app.Services.CreateScope())
-    {
-        var services = scope.ServiceProvider;
-        try
-        {
-            var context = services.GetRequiredService<ServiceDBContext>();
-            context.Database.Migrate();
-            Console.WriteLine("Database migration completed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred during database migration: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
-        }
-    }
-}
-
-// Configure localization middleware as early as possible so culture is set before other middlewares
-app.UseRequestLocalization();
-
-app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Ensure CORS applies to static files and APIs
 app.UseCors("AllowAll");

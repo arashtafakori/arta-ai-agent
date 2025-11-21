@@ -46,7 +46,7 @@ services:
       MEDIA_SERVICE_URL: http://arta-media:10020
       SERVICE_NAME: ai-agent-service
     depends_on:
-      postgres:
+      mongo:
         condition: service_healthy
     # No host port mapping here; leave bindings to overrides (CLI or VS)
     volumes:
@@ -57,6 +57,6 @@ networks:
     name: arta
 
 volumes:
-  pgdata:
+  mongodata:
 
 
