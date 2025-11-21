@@ -53,25 +53,22 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // Configure repository based on environment variable (default to InMemory for tests)
-var repositoryType = Environment.GetEnvironmentVariable("REPOSITORY_TYPE") ?? "InMemory";
-var pgConn = Environment.GetEnvironmentVariable("POSTGRES_CONNECTION_STRING")
-             ?? builder.Configuration.GetConnectionString("PostgreSQL");
+string? GetEnvOrNull(string name)
+{
+    var v = Environment.GetEnvironmentVariable(name);
+    return string.IsNullOrWhiteSpace(v) ? null : v;
+}
+var repositoryType = GetEnvOrNull("REPOSITORY_TYPE");
+var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
+                ?? builder.Configuration.GetConnectionString("MongoDB");
 if (repositoryType == "InMemory")
 {
-    // Use SQLite-backed repositories for "in-memory" development mode
-    var sqliteConn = Environment.GetEnvironmentVariable("SQLITE_CONNECTION_STRING")
-                    ?? builder.Configuration.GetConnectionString("Sqlite")
-                    ?? "Data Source=ai-agent-service.db";
-    if (!sqliteConn.Contains("Cache=Shared", StringComparison.OrdinalIgnoreCase))
-    {
-        sqliteConn += sqliteConn.Contains(";") ? ";Cache=Shared" : ";Cache=Shared";
-    }
-    builder.Services.AddScoped<Application.IAiAgentRepository>(provider => new Infrastructure.InMemory.InMemoryAiAgentRepository(sqliteConn));
 }
-else if (repositoryType == "PostgreSQL")
+else if (repositoryType == "MongoDB")
 {
-    builder.Services.AddDbContext<Infrastructure.PostgreSQL.Data.ServiceDBContext>(options => options.UseNpgsql(pgConn!));
-    builder.Services.AddScoped<Application.IAiAgentRepository, Infrastructure.PostgreSQL.PostgreSqlAiAgentRepository>(provider => new Infrastructure.PostgreSQL.PostgreSqlAiAgentRepository(pgConn!));
+}
+else
+{
 }
 
 builder.Services.AddHttpContextAccessor();
