@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using API.Controllers;
 using Microsoft.Extensions.Logging;
@@ -36,16 +37,105 @@ namespace API.Services
             return false;
         }
 
-        private bool PromptNeedsImage(string prompt)
+        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey)
         {
-            var keywords = new[] { "image", "picture", "photo", "draw", "generate image", "create image", "show me", "visualize" };
-            return keywords.Any(k => prompt.Contains(k, StringComparison.OrdinalIgnoreCase));
-        }
+            var httpClient = _httpClientFactory.CreateClient();
+            httpClient.Timeout = TimeSpan.FromMinutes(2);
+            httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
 
-        private bool PromptNeedsAudio(string prompt)
-        {
-            var keywords = new[] { "audio", "sound", "voice", "speak", "say", "generate audio", "create audio", "play" };
-            return keywords.Any(k => prompt.Contains(k, StringComparison.OrdinalIgnoreCase));
+            var analysisPrompt = $@"Analyze the following user prompt and determine what type of response is needed. 
+Respond ONLY with a valid JSON object in this exact format (no markdown, no code blocks, just raw JSON):
+{{
+  ""responseText"": ""a brief text response or explanation if needed, empty string if not needed"",
+  ""useImageModel"": true/false,
+  ""useAudioModel"": true/false
+}}
+
+User prompt: {prompt}
+
+Determine:
+- useImageModel: true if the user wants to generate, create, draw, or visualize an image/picture/photo
+- useAudioModel: true if the user wants to generate, create, or produce audio/sound/voice/speech
+- responseText: provide a brief text response if the user needs explanation or if neither image nor audio is needed, otherwise empty string";
+
+            var url = "https://api.deepseek.com/v1/chat/completions";
+
+            var requestBody = new
+            {
+                model = model,
+                messages = new[]
+                {
+                    new
+                    {
+                        role = "user",
+                        content = analysisPrompt
+                    }
+                },
+                temperature = 0.1,
+                max_tokens = 500,
+                response_format = new { type = "json_object" }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync(url, content);
+            var responseContent = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Failed to analyze prompt, falling back to text response. Error: {Error}", responseContent);
+                return new PromptAnalysisResponse
+                {
+                    responseText = prompt,
+                    useImageModel = false,
+                    useAudioModel = false
+                };
+            }
+
+            try
+            {
+                var responseJson = JsonDocument.Parse(responseContent);
+                var choices = responseJson.RootElement.GetProperty("choices");
+
+                if (choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() == 0)
+                {
+                    throw new Exception("No response choices from Deepseek API.");
+                }
+
+                var firstChoice = choices[0];
+                var message = firstChoice.GetProperty("message");
+                var analysisText = message.GetProperty("content").GetString() ?? "";
+
+                // Try to extract JSON from the response (in case it's wrapped in markdown or has extra text)
+                var jsonMatch = Regex.Match(analysisText, @"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", RegexOptions.Singleline);
+                if (jsonMatch.Success)
+                {
+                    analysisText = jsonMatch.Value;
+                }
+
+                var analysis = JsonSerializer.Deserialize<PromptAnalysisResponse>(analysisText, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                if (analysis == null)
+                {
+                    throw new Exception("Failed to parse analysis response");
+                }
+
+                return analysis;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to parse prompt analysis, falling back to text response");
+                return new PromptAnalysisResponse
+                {
+                    responseText = prompt,
+                    useImageModel = false,
+                    useAudioModel = false
+                };
+            }
         }
 
         public async Task<ChatResponse> ChatAsync(string model, string prompt, string apiKey)
@@ -59,26 +149,46 @@ namespace API.Services
                     throw new Exception("API key is required for Deepseek.");
                 }
 
-                var needsImage = PromptNeedsImage(prompt);
-                var needsAudio = PromptNeedsAudio(prompt);
+                // First, analyze the prompt using AI to determine what type of response is needed
+                var analysis = await AnalyzePromptAsync(prompt, model, apiKey);
                 var isMultimodal = IsMultimodal(model);
 
                 // Deepseek is text-only, so inform user if they request images/audio
-                if (needsImage || needsAudio)
+                if (analysis.useImageModel || analysis.useAudioModel)
                 {
+                    var responseMessage = "I am a text-based model and cannot generate images or audio.";
+                    if (!string.IsNullOrWhiteSpace(analysis.responseText))
+                    {
+                        responseMessage += $" {analysis.responseText}";
+                    }
+                    else
+                    {
+                        responseMessage += $" However, I can help you with text-based responses. Your request: {prompt}";
+                    }
+
                     return new ChatResponse
                     {
-                        Content = $"I am a text-based model and cannot generate images or audio. However, I can help you with text-based responses. Your request: {prompt}",
+                        Content = responseMessage,
                         Type = ChatResponseType.Text,
                         ErrorMessage = "Deepseek models are text-only and cannot generate images or audio"
                     };
                 }
 
+                // If only text response is needed, return it directly
+                if (!string.IsNullOrWhiteSpace(analysis.responseText))
+                {
+                    return new ChatResponse
+                    {
+                        Content = analysis.responseText,
+                        Type = ChatResponseType.Text
+                    };
+                }
+
+                // Get a text response from Deepseek
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
                 httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
 
-                // Deepseek API endpoint
                 var url = "https://api.deepseek.com/v1/chat/completions";
 
                 var requestBody = new

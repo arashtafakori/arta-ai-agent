@@ -1,6 +1,6 @@
 using System;
 
-namespace Infrastructure.InMemory.Data
+namespace Infrastructure.PostgreSQL.Data
 {
     public class AiAgentEntity
     {
@@ -12,5 +12,3 @@ namespace Infrastructure.InMemory.Data
         public DateTime UpdatedAt { get; set; }
     }
 }
-
-

@@ -114,4 +114,11 @@ namespace API.Controllers
         Image,
         Audio
     }
+
+    public class PromptAnalysisResponse
+    {
+        public string responseText { get; set; } = string.Empty;
+        public bool useImageModel { get; set; }
+        public bool useAudioModel { get; set; }
+    }
 }

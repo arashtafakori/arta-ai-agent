@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using API.Controllers;
 using Microsoft.Extensions.Logging;
@@ -36,16 +37,132 @@ namespace API.Services
             return model.Contains("gemini", StringComparison.OrdinalIgnoreCase);
         }
 
-        private bool PromptNeedsImage(string prompt)
+        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey)
         {
-            var keywords = new[] { "image", "picture", "photo", "draw", "generate image", "create image", "show me", "visualize" };
-            return keywords.Any(k => prompt.Contains(k, StringComparison.OrdinalIgnoreCase));
-        }
+            var httpClient = _httpClientFactory.CreateClient();
+            httpClient.Timeout = TimeSpan.FromMinutes(2);
 
-        private bool PromptNeedsAudio(string prompt)
-        {
-            var keywords = new[] { "audio", "sound", "voice", "speak", "say", "generate audio", "create audio", "play" };
-            return keywords.Any(k => prompt.Contains(k, StringComparison.OrdinalIgnoreCase));
+            // Strip "models/" prefix if present
+            var modelId = model.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
+                ? model.Substring(7) 
+                : model;
+
+            // Use the provided model for analysis
+            var analysisModelId = modelId;
+
+            var analysisPrompt = $@"Analyze the following user prompt and determine what type of response is needed. 
+Respond ONLY with a valid JSON object in this exact format (no markdown, no code blocks, just raw JSON):
+{{
+  ""responseText"": ""a brief text response or explanation if needed, empty string if not needed"",
+  ""useImageModel"": true/false,
+  ""useAudioModel"": true/false
+}}
+
+User prompt: {prompt}
+
+Determine:
+- useImageModel: true if the user wants to generate, create, draw, or visualize an image/picture/photo
+- useAudioModel: true if the user wants to generate, create, or produce audio/sound/voice/speech
+- responseText: provide a brief text response if the user needs explanation or if neither image nor audio is needed, otherwise empty string";
+
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{analysisModelId}:generateContent?key={apiKey}";
+
+            var requestBody = new
+            {
+                contents = new[]
+                {
+                    new
+                    {
+                        parts = new[]
+                        {
+                            new { text = analysisPrompt }
+                        }
+                    }
+                },
+                generationConfig = new
+                {
+                    temperature = 0.1,
+                    topK = 1,
+                    topP = 0.1,
+                    maxOutputTokens = 500,
+                    responseMimeType = "application/json"
+                }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync(url, content);
+            var responseContent = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Failed to analyze prompt, falling back to text response. Error: {Error}", responseContent);
+                return new PromptAnalysisResponse
+                {
+                    responseText = prompt,
+                    useImageModel = false,
+                    useAudioModel = false
+                };
+            }
+
+            try
+            {
+                var responseJson = JsonDocument.Parse(responseContent);
+                var candidates = responseJson.RootElement.GetProperty("candidates");
+
+                if (candidates.ValueKind == JsonValueKind.Array && candidates.GetArrayLength() == 0)
+                {
+                    throw new Exception("No response candidates from Gemini API.");
+                }
+
+                var firstCandidate = candidates[0];
+                var parts = firstCandidate.GetProperty("content").GetProperty("parts");
+                var textContent = new StringBuilder();
+
+                foreach (var part in parts.EnumerateArray())
+                {
+                    if (part.TryGetProperty("text", out var textElement))
+                    {
+                        var text = textElement.GetString();
+                        if (!string.IsNullOrEmpty(text))
+                        {
+                            textContent.Append(text);
+                        }
+                    }
+                }
+
+                var analysisText = textContent.ToString().Trim();
+                
+                // Try to extract JSON from the response (in case it's wrapped in markdown or has extra text)
+                var jsonMatch = Regex.Match(analysisText, @"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", RegexOptions.Singleline);
+                if (jsonMatch.Success)
+                {
+                    analysisText = jsonMatch.Value;
+                }
+
+                var analysis = JsonSerializer.Deserialize<PromptAnalysisResponse>(analysisText, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                if (analysis == null)
+                {
+                    throw new Exception("Failed to parse analysis response");
+                }
+
+                return analysis;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to parse prompt analysis, falling back to text response");
+                return new PromptAnalysisResponse
+                {
+                    responseText = prompt,
+                    useImageModel = false,
+                    useAudioModel = false
+                };
+            }
         }
 
         public async Task<ChatResponse> ChatAsync(string model, string prompt, string apiKey)
@@ -59,12 +176,12 @@ namespace API.Services
                     throw new Exception("API key is required for Gemini.");
                 }
 
-                var needsImage = PromptNeedsImage(prompt);
-                var needsAudio = PromptNeedsAudio(prompt);
+                // First, analyze the prompt using AI to determine what type of response is needed
+                var analysis = await AnalyzePromptAsync(prompt, model, apiKey);
                 var isMultimodal = IsMultimodal(model);
 
                 // If prompt needs image/audio but model is not multimodal, inform user
-                if ((needsImage || needsAudio) && !isMultimodal)
+                if ((analysis.useImageModel || analysis.useAudioModel) && !isMultimodal)
                 {
                     return new ChatResponse
                     {
@@ -74,112 +191,102 @@ namespace API.Services
                     };
                 }
 
+                // If only text response is needed, return it directly
+                if (!analysis.useImageModel && !analysis.useAudioModel)
+                {
+                    if (!string.IsNullOrWhiteSpace(analysis.responseText))
+                    {
+                        return new ChatResponse
+                        {
+                            Content = analysis.responseText,
+                            Type = ChatResponseType.Text
+                        };
+                    }
+                    // If responseText is empty but no image/audio needed, get a text response
+                    return await GetTextResponseAsync(model, prompt, apiKey);
+                }
+
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
 
-                // Strip "models/" prefix if present (model names may include it for display purposes)
+                // Strip "models/" prefix if present
                 var modelId = model.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
                     ? model.Substring(7) 
                     : model;
 
-                // Gemini API endpoint
-                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{modelId}:generateContent?key={apiKey}";
-
-                var requestBody = new
-                {
-                    contents = new[]
-                    {
-                        new
-                        {
-                            parts = new[]
-                            {
-                                new { text = prompt }
-                            }
-                        }
-                    },
-                    generationConfig = new
-                    {
-                        temperature = 0.7,
-                        topK = 40,
-                        topP = 0.95,
-                        maxOutputTokens = 8192
-                    }
-                };
-
-                var json = JsonSerializer.Serialize(requestBody);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = await httpClient.PostAsync(url, content);
-                var responseContent = await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    _logger.LogError("Gemini API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
-                    throw new Exception($"Gemini API error: {response.StatusCode} - {responseContent}");
-                }
-
-                var responseJson = JsonDocument.Parse(responseContent);
-                var candidates = responseJson.RootElement.GetProperty("candidates");
-
-                if (candidates.ValueKind == JsonValueKind.Array && candidates.GetArrayLength() == 0)
-                {
-                    throw new Exception("No response candidates from Gemini API.");
-                }
-
-                var firstCandidate = candidates[0];
-                var parts = firstCandidate.GetProperty("content").GetProperty("parts");
-
-                var textContent = new StringBuilder();
                 var imageUrls = new List<string>();
                 var audioUrls = new List<string>();
+                var responseText = analysis.responseText ?? "";
 
-                foreach (var part in parts.EnumerateArray())
+                // Handle image generation
+                if (analysis.useImageModel && isMultimodal)
                 {
-                    if (part.TryGetProperty("text", out var textElement))
+                    try
                     {
-                        var text = textElement.GetString();
-                        if (!string.IsNullOrEmpty(text))
+                        var imageResult = await GenerateImageAsync(prompt, apiKey);
+                        if (!string.IsNullOrEmpty(imageResult))
                         {
-                            textContent.Append(text);
+                            imageUrls.Add(imageResult);
+                        }
+                        else
+                        {
+                            responseText = string.IsNullOrEmpty(responseText) 
+                                ? "I understand you want an image, but image generation is not currently available. Please use a service that supports image generation." 
+                                : responseText;
                         }
                     }
-                    // Note: Gemini API doesn't directly return image/audio URLs in the response
-                    // Images/audio would need to be generated using specialized endpoints or models
-                    // For now, we'll check if the response mentions images/audio and handle accordingly
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Image generation failed");
+                        responseText = string.IsNullOrEmpty(responseText) 
+                            ? "I understand you want an image, but image generation failed. Please try again or use a different service." 
+                            : responseText;
+                    }
                 }
 
-                var responseText = textContent.ToString();
-
-                // Check if response mentions images or audio that we should handle
-                // In a real implementation, you might use Gemini's image generation capabilities
-                // or integrate with other services for image/audio generation
-                if (needsImage && isMultimodal)
+                // Handle audio generation
+                if (analysis.useAudioModel && isMultimodal)
                 {
-                    // Gemini can describe images but generating them requires different approach
-                    // For now, we'll return the text response and note that image generation
-                    // would require additional implementation
-                    return new ChatResponse
+                    try
                     {
-                        Content = responseText ?? "",
-                        Type = ChatResponseType.Text,
-                        ImageUrls = imageUrls.Any() ? imageUrls : null
-                    };
+                        var audioResult = await GenerateAudioAsync(prompt, apiKey);
+                        if (!string.IsNullOrEmpty(audioResult))
+                        {
+                            audioUrls.Add(audioResult);
+                        }
+                        else
+                        {
+                            responseText = string.IsNullOrEmpty(responseText) 
+                                ? "I understand you want audio, but audio generation is not currently available. Please use a service that supports audio generation." 
+                                : responseText;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Audio generation failed");
+                        responseText = string.IsNullOrEmpty(responseText) 
+                            ? "I understand you want audio, but audio generation failed. Please try again or use a different service." 
+                            : responseText;
+                    }
                 }
 
-                if (needsAudio && isMultimodal)
+                // Determine response type
+                var responseType = ChatResponseType.Text;
+                if (imageUrls.Any())
                 {
-                    return new ChatResponse
-                    {
-                        Content = responseText ?? "",
-                        Type = ChatResponseType.Text,
-                        AudioUrls = audioUrls.Any() ? audioUrls : null
-                    };
+                    responseType = ChatResponseType.Image;
+                }
+                else if (audioUrls.Any())
+                {
+                    responseType = ChatResponseType.Audio;
                 }
 
                 return new ChatResponse
                 {
-                    Content = responseText ?? "",
-                    Type = ChatResponseType.Text
+                    Content = responseText,
+                    Type = responseType,
+                    ImageUrls = imageUrls.Any() ? imageUrls : null,
+                    AudioUrls = audioUrls.Any() ? audioUrls : null
                 };
             }
             catch (Exception ex)
@@ -187,6 +294,99 @@ namespace API.Services
                 _logger.LogError(ex, "Error calling Gemini API");
                 throw new Exception($"Failed to get response from Gemini: {ex.Message}");
             }
+        }
+
+        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey)
+        {
+            var httpClient = _httpClientFactory.CreateClient();
+            httpClient.Timeout = TimeSpan.FromMinutes(2);
+
+            var modelId = model.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
+                ? model.Substring(7) 
+                : model;
+
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{modelId}:generateContent?key={apiKey}";
+
+            var requestBody = new
+            {
+                contents = new[]
+                {
+                    new
+                    {
+                        parts = new[]
+                        {
+                            new { text = prompt }
+                        }
+                    }
+                },
+                generationConfig = new
+                {
+                    temperature = 0.7,
+                    topK = 40,
+                    topP = 0.95,
+                    maxOutputTokens = 8192
+                }
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync(url, content);
+            var responseContent = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("Gemini API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
+                throw new Exception($"Gemini API error: {response.StatusCode} - {responseContent}");
+            }
+
+            var responseJson = JsonDocument.Parse(responseContent);
+            var candidates = responseJson.RootElement.GetProperty("candidates");
+
+            if (candidates.ValueKind == JsonValueKind.Array && candidates.GetArrayLength() == 0)
+            {
+                throw new Exception("No response candidates from Gemini API.");
+            }
+
+            var firstCandidate = candidates[0];
+            var parts = firstCandidate.GetProperty("content").GetProperty("parts");
+
+            var textContent = new StringBuilder();
+            foreach (var part in parts.EnumerateArray())
+            {
+                if (part.TryGetProperty("text", out var textElement))
+                {
+                    var text = textElement.GetString();
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        textContent.Append(text);
+                    }
+                }
+            }
+
+            return new ChatResponse
+            {
+                Content = textContent.ToString(),
+                Type = ChatResponseType.Text
+            };
+        }
+
+        private async Task<string?> GenerateImageAsync(string prompt, string apiKey)
+        {
+            // Note: Gemini doesn't have a built-in image generation API
+            // This would need to integrate with Imagen API or another image generation service
+            // For now, return null to indicate image generation is not available
+            _logger.LogInformation("Image generation requested for prompt: {Prompt}", prompt);
+            return null;
+        }
+
+        private async Task<string?> GenerateAudioAsync(string prompt, string apiKey)
+        {
+            // Note: Gemini doesn't have a built-in audio generation API
+            // This would need to integrate with Text-to-Speech API or another audio generation service
+            // For now, return null to indicate audio generation is not available
+            _logger.LogInformation("Audio generation requested for prompt: {Prompt}", prompt);
+            return null;
         }
     }
 }
