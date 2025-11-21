@@ -58,12 +58,17 @@ else
     builder.Services.AddScoped<IAiAgentRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiAgentRepository(mongoConn!));
 }
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Application.ICurrentUserService, CurrentUserService>();
+builder.Services.AddHttpClient();
+
 // Application services
 builder.Services.AddScoped<Application.AiAgentService>();
 builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
 builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
 builder.Services.AddScoped<API.Services.VertexAiAgentService>();
 builder.Services.AddScoped<API.Services.TextToSpeechAiAgentService>();
+
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
 if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase))

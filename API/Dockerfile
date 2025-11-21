@@ -6,7 +6,7 @@ COPY API/API.csproj API/
 COPY Application/Application.csproj Application/
 COPY Domain/Domain.csproj Domain/
 COPY Infrastructure.InMemory/Infrastructure.InMemory.csproj Infrastructure.InMemory/
-COPY Infrastructure.PostgreSQL/Infrastructure.PostgreSQL.csproj Infrastructure.PostgreSQL/
+COPY Infrastructure.MongoDB/Infrastructure.MongoDB.csproj Infrastructure.MongoDB/
 # No local Utils project; dependencies restored via NuGet
 
 RUN dotnet restore API/API.csproj
