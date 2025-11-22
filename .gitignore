@@ -18,10 +18,10 @@ obj/
 
 # Test results
 TestResults/
-DomainTests/TestResults/
 ApiTests/TestResults/
-ApplicationTests/TestResults/
-AcceptanceTests/TestResults/
+
+# the files folder is used to store configuration files uploaded by the user
+Api/files/
 
 # Dotnet artifacts
 project.lock.json

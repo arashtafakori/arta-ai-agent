@@ -34,6 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="files\" />
     <Folder Include="Seeders\" />
     <Folder Include="wwwroot\" />
   </ItemGroup>
