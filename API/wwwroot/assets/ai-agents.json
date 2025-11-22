@@ -68,7 +68,7 @@
       "voices": [
         {
           "language": "English (India)",
-          "voiceType": "English (India)",
+          "voiceType": "Premium",
           "languageCode": "en-IN",
           "voiceName": "en-IN-Chirp3-HD-Kore",
           "ssmlGender": "FEMALE",
