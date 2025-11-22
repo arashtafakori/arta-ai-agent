@@ -4,6 +4,7 @@
     "name": "Gemini",
     "isEnabled": true,
     "configuration": {
+      "promptBased": true,
       "modals": [
         "text",
         "multimodal"
@@ -28,6 +29,7 @@
     "name": "Deepseek",
     "isEnabled": true,
     "configuration": {
+      "promptBased": true,
       "modals": [
         "text"
       ],
@@ -51,6 +53,7 @@
     "name": "GoogleCloud Project",
     "isEnabled": true,
     "configuration": {
+      "promptBased": false,
       "projectId": "",
       "location": "",
       "serviceAccount": {
@@ -63,6 +66,7 @@
     "name": "GoogleCloud VertexAI",
     "isEnabled": true,
     "configuration": {
+      "promptBased": true,
       "modals": [
         "image"
       ],
@@ -79,6 +83,7 @@
     "name": "GoogleCloud TextToSpeech",
     "isEnabled": true,
     "configuration": {
+      "promptBased": true,
       "modals": [
         "audio"
       ],
