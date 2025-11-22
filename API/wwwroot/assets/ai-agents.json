@@ -4,6 +4,12 @@
     "name": "Gemini",
     "isEnabled": true,
     "configuration": {
+      "modals": [
+        "text",
+        "multimodal"
+      ],
+      "useEnabledFallbackImageModelIfNeeded": true,
+      "useEnabledFallbackAudioModelIfNeeded": true,
       "apiKey": null,
       "models": [
         {
@@ -22,6 +28,11 @@
     "name": "Deepseek",
     "isEnabled": true,
     "configuration": {
+      "modals": [
+        "text"
+      ],
+      "useEnabledFallbackImageModelIfNeeded": false,
+      "useEnabledFallbackAudioModelIfNeeded": false,
       "apiKey": null,
       "models": [
         {
@@ -52,6 +63,9 @@
     "name": "GoogleCloud VertexAI",
     "isEnabled": true,
     "configuration": {
+      "modals": [
+        "image"
+      ],
       "models": [
         {
           "name": "imagegeneration@006",
@@ -65,6 +79,9 @@
     "name": "GoogleCloud TextToSpeech",
     "isEnabled": true,
     "configuration": {
+      "modals": [
+        "audio"
+      ],
       "voices": [
         {
           "language": "English (India)",
