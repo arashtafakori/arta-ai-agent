@@ -47,6 +47,30 @@ namespace API.Controllers
             });
         }
 
+        [HttpGet("{id}")]
+        public ActionResult<ApiResponse<AiAgentDto>> GetById(string id)
+        {
+            var a = _service.GetById(id, throwIfNotFound: true);
+            var dto = new AiAgentDto
+            {
+                Id = a.Id,
+                Type = a.Type,
+                Name = a.Name,
+                Configuration = a.Configuration,
+                IsEnabled = a.IsEnabled,
+                VersionId = a.VersionId,
+                UpdatedAt = a.UpdatedAt
+            };
+
+            return Ok(new ApiResponse<AiAgentDto>
+            {
+                Success = true,
+                Data = dto,
+                Error = null,
+                Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
+            });
+        }
+
         [HttpPost]
         public ActionResult<ApiResponse<AiAgentDto>> Create([FromBody] CreateAiAgentRequest request)
         {
