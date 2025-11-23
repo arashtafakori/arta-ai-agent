@@ -21,20 +21,6 @@ namespace API.Services
             _httpClientFactory = httpClientFactory;
         }
 
-        public List<string> GetModels()
-        {
-            return new List<string>
-            {
-                "en-US-Neural2-D",      // Latest Neural2 voices
-                "en-US-Neural2-F",
-                "en-US-Neural2-J",
-                "en-US-Studio-M",        // Studio voices (premium)
-                "en-US-Studio-O",
-                "en-US-Wavenet-D",       // Wavenet voices (high quality)
-                "en-US-Wavenet-F"
-            };
-        }
-
         public bool IsMultimodal(string model)
         {
             // Text-to-Speech models are audio generation models

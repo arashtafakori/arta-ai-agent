@@ -22,15 +22,6 @@ namespace API.Services
             _httpClientFactory = httpClientFactory;
         }
 
-        public List<string> GetModels()
-        {
-            return new List<string>
-            {
-                "deepseek-chat",
-                "deepseek-reasoner"
-            };
-        }
-
         public bool IsMultimodal(string model)
         {
             // Deepseek models are text-only

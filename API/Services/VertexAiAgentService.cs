@@ -21,16 +21,6 @@ namespace API.Services
             _httpClientFactory = httpClientFactory;
         }
 
-        public List<string> GetModels()
-        {
-            return new List<string>
-            {
-                "imagegeneration@006",  // Latest Imagen 3 model
-                "imagegeneration@005",  // Imagen 3 alternative
-                "imagegeneration@002"  // Imagen 2 fallback
-            };
-        }
-
         public bool IsMultimodal(string model)
         {
             // Vertex AI Imagen models are image generation models

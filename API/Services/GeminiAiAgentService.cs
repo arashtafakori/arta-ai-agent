@@ -22,15 +22,6 @@ namespace API.Services
             _httpClientFactory = httpClientFactory;
         }
 
-        public List<string> GetModels()
-        {
-            return new List<string>
-            {
-                "models/gemini-3-pro-preview",
-                "models/gemini-2.5-flash-preview-09-2025"
-            };
-        }
-
         public bool IsMultimodal(string model)
         {
             // Gemini models support multimodal inputs/outputs
