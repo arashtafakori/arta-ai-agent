@@ -16,16 +16,16 @@ namespace API.Controllers
     [Authorize]
     public class ServiceAccountController : ControllerBase
     {
-        private readonly string _keysFolder;
+        private readonly string _filesFolder;
 
         public ServiceAccountController()
         {
-            // Ensure the keys folder exists relative to the application base path.
+            // Ensure the files folder exists relative to the application base path.
             var basePath = Directory.GetCurrentDirectory();
-            _keysFolder = Path.Combine(basePath, "keys");
-            if (!Directory.Exists(_keysFolder))
+            _filesFolder = Path.Combine(basePath, "files");
+            if (!Directory.Exists(_filesFolder))
             {
-                Directory.CreateDirectory(_keysFolder);
+                Directory.CreateDirectory(_filesFolder);
             }
         }
 
@@ -47,7 +47,7 @@ namespace API.Controllers
                 });
             }
 
-            var filePath = Path.Combine(_keysFolder, file.FileName);
+            var filePath = Path.Combine(_filesFolder, file.FileName);
             try
             {
                 using var stream = new FileStream(filePath, FileMode.Create);
@@ -84,7 +84,7 @@ namespace API.Controllers
                 return BadRequest();
             }
 
-            var filePath = Path.Combine(_keysFolder, fileName);
+            var filePath = Path.Combine(_filesFolder, fileName);
             if (!System.IO.File.Exists(filePath))
             {
                 return NotFound();

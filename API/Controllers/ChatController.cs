@@ -91,14 +91,8 @@ namespace API.Controllers
                     catch { }
                 }
 
-                if (string.IsNullOrWhiteSpace(apiKey))
-                {
-                    return BadRequest($"API key is not configured for agent {request.AgentName}.");
-                }
-
                 ChatResponse response;
-                if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(request.AgentName, "Google, Gemini", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _geminiService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
@@ -106,14 +100,11 @@ namespace API.Controllers
                 {
                     response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
-                else if (string.Equals(request.AgentName, "Google, Vertex AI", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(request.AgentName, "Vertex AI", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(request.AgentName, "GoogleCloud VertexAI", StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
-                else if (string.Equals(request.AgentName, "Google, Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(request.AgentName, "Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(request.AgentName, "TextToSpeech", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(request.AgentName, "GoogleCloud TextToSpeech", StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _textToSpeechService.ChatAsync(request.ModelName, request.Prompt, apiKey);
                 }
