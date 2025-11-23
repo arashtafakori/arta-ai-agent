@@ -33,30 +33,23 @@ namespace API.Controllers
             _aiAgentService = aiAgentService;
         }
 
-        [HttpGet("models/{agentName}")]
-        public IActionResult GetModels(string agentName)
+        [HttpGet("configuration/{agentId}")]
+        public IActionResult GetConfiguration(string agentId)
         {
-            if (string.Equals(agentName, "Gemini", StringComparison.OrdinalIgnoreCase))
+            var agent = _aiAgentService.GetById(agentId);
+            
+            if (agent == null)
             {
-                return Ok(_geminiService.GetModels());
-            }
-            else if (string.Equals(agentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
-            {
-                return Ok(_deepseekService.GetModels());
-            }
-            else if (string.Equals(agentName, "Google, Vertex AI", StringComparison.OrdinalIgnoreCase) 
-                || string.Equals(agentName, "Vertex AI", StringComparison.OrdinalIgnoreCase))
-            {
-                return Ok(_vertexAiService.GetModels());
-            }
-            else if (string.Equals(agentName, "Google, Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(agentName, "Text-to-Speech AI", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(agentName, "TextToSpeech", StringComparison.OrdinalIgnoreCase))
-            {
-                return Ok(_textToSpeechService.GetModels());
+                return NotFound($"Agent with ID {agentId} not found.");
             }
             
-            return BadRequest($"Unknown agent: {agentName}");
+            return Ok(new 
+            { 
+                agent.Id, 
+                agent.Name, 
+                agent.Type, 
+                Configuration = agent.Configuration 
+            });
         }
 
         [HttpPost]
