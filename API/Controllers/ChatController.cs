@@ -76,37 +76,22 @@ namespace API.Controllers
                     return BadRequest($"Agent {request.AgentName} is disabled.");
                 }
 
-                // Extract apiKey from Configuration JSON
-                string? apiKey = null;
-                if (!string.IsNullOrWhiteSpace(agent.Configuration))
-                {
-                    try
-                    {
-                        var config = JsonDocument.Parse(agent.Configuration);
-                        if (config.RootElement.TryGetProperty("apiKey", out var apiKeyProp))
-                        {
-                            apiKey = apiKeyProp.GetString();
-                        }
-                    }
-                    catch { }
-                }
-
                 ChatResponse response;
                 if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.ModelName, request.Prompt, apiKey);
+                    response = await _geminiService.ChatAsync(request.Prompt);
                 }
                 else if (string.Equals(request.AgentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.ModelName, request.Prompt, apiKey);
+                    response = await _deepseekService.ChatAsync(request.Prompt);
                 }
                 else if (string.Equals(request.AgentName, "GoogleCloud VertexAI", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, apiKey);
+                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, null); // apiKey is handled internally
                 }
                 else if (string.Equals(request.AgentName, "GoogleCloud TextToSpeech", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.ModelName, request.Prompt, apiKey);
+                    response = await _textToSpeechService.ChatAsync(request.Prompt);
                 }
                 else
                 {

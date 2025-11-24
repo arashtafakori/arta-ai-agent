@@ -53,9 +53,9 @@ namespace Infrastructure.MongoDB.Repositories
                 { "_id", aiAgent.Id },
                 { "type", aiAgent.Type },
                 { "name", aiAgent.Name },
-                { "configuration", (BsonValue)aiAgent.Configuration ?? BsonNull.Value },
+                { "configuration", aiAgent.Configuration != null ? BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value },
                 { "isenabled", aiAgent.IsEnabled },
-                { "versionid", (BsonValue)aiAgent.VersionId ?? BsonNull.Value },
+                { "versionid", aiAgent.VersionId },
                 { "updatedat", aiAgent.UpdatedAt }
             };
             _collection.InsertOne(doc);
@@ -73,9 +73,9 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("type", aiAgent.Type)
                 .Set("name", aiAgent.Name)
-                .Set("configuration", (BsonValue)aiAgent.Configuration ?? BsonNull.Value)
+                .Set("configuration", aiAgent.Configuration != null ? BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value)
                 .Set("isenabled", aiAgent.IsEnabled)
-                .Set("versionid", (BsonValue)aiAgent.VersionId ?? BsonNull.Value)
+                .Set("versionid", aiAgent.VersionId)
                 .Set("updatedat", aiAgent.UpdatedAt);
             
             _collection.UpdateOne(filter, update);
@@ -105,7 +105,7 @@ namespace Infrastructure.MongoDB.Repositories
                 doc["_id"].AsString,
                 doc.Contains("type") && !doc["type"].IsBsonNull ? doc["type"].AsString : string.Empty,
                 doc["name"].AsString,
-                doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].AsString : null,
+                doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].ToJson() : null,
                 doc.Contains("isenabled") && !doc["isenabled"].IsBsonNull ? doc["isenabled"].AsBoolean : true,
                 doc.Contains("versionid") && !doc["versionid"].IsBsonNull ? doc["versionid"].AsString : string.Empty,
                 doc.Contains("updatedat") && !doc["updatedat"].IsBsonNull ? doc["updatedat"].ToUniversalTime() : DateTime.MinValue

@@ -7,6 +7,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using API.Controllers;
+using Application;
+using Application.AiModels;
+using Domain;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
@@ -15,11 +18,16 @@ namespace API.Services
     {
         private readonly ILogger<DeepseekAiAgentService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IAiAgentRepository _aiAgentRepository;
 
-        public DeepseekAiAgentService(ILogger<DeepseekAiAgentService> logger, IHttpClientFactory httpClientFactory)
+        public DeepseekAiAgentService(
+            ILogger<DeepseekAiAgentService> logger, 
+            IHttpClientFactory httpClientFactory,
+            IAiAgentRepository aiAgentRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
+            _aiAgentRepository = aiAgentRepository;
         }
 
         public bool IsMultimodal(string model)
@@ -129,9 +137,40 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string model, string prompt, string apiKey)
+        public async Task<ChatResponse> ChatAsync(string prompt)
         {
-            _logger.LogInformation("Deepseek Chat Request: Model={Model}, Prompt={Prompt}", model, prompt);
+            var agent = _aiAgentRepository.GetByName("Deepseek");
+            if (agent == null)
+            {
+                throw new ConfigurationException("ConfigurationError", "Deepseek agent not found.");
+            }
+
+            if (!agent.IsEnabled)
+            {
+                throw new ConfigurationException("ConfigurationError", "Deepseek agent is disabled.");
+            }
+
+            if (string.IsNullOrWhiteSpace(agent.Configuration))
+            {
+                throw new ConfigurationException("ConfigurationError", "Deepseek agent configuration is missing.");
+            }
+
+            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (config == null || config.Models.Count == 0)
+            {
+                throw new ConfigurationException("ConfigurationError", "No models configured for Deepseek agent.");
+            }
+
+            var selectedModel = config.Models.FirstOrDefault(m => m.IsEnabled);
+            if (selectedModel == null)
+            {
+                throw new ConfigurationException("ConfigurationError", "No enabled models found for Deepseek agent.");
+            }
+
+            var apiKey = config.ApiKey;
+            var modelIdentifier = selectedModel.Identifier;
+
+            _logger.LogInformation("Deepseek Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, prompt);
 
             try
             {
@@ -141,8 +180,8 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, model, apiKey);
-                var isMultimodal = IsMultimodal(model);
+                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier!, apiKey);
+                var isMultimodal = IsMultimodal(modelIdentifier!);
 
                 // Deepseek is text-only, so inform user if they request images/audio
                 if (analysis.useImageModel || analysis.useAudioModel)
@@ -182,20 +221,29 @@ Determine:
 
                 var url = "https://api.deepseek.com/v1/chat/completions";
 
-                var requestBody = new
+                var requestBody = new Dictionary<string, object>
                 {
-                    model = model,
-                    messages = new[]
-                    {
-                        new
+                    { "model", modelIdentifier! },
+                    { "messages", new[]
                         {
-                            role = "user",
-                            content = prompt
+                            new
+                            {
+                                role = "user",
+                                content = prompt
+                            }
                         }
                     },
-                    temperature = 0.7,
-                    max_tokens = 4096
+                    { "temperature", 0.7 },
+                    { "max_tokens", 4096 }
                 };
+                
+                if (selectedModel.ApiParameters != null)
+                {
+                    foreach (var param in selectedModel.ApiParameters)
+                    {
+                        requestBody[param.Key] = param.Value;
+                    }
+                }
 
                 var json = JsonSerializer.Serialize(requestBody);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");

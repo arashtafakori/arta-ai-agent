@@ -7,6 +7,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using API.Controllers;
+using Application;
+using Application.AiModels;
+using Domain;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
@@ -15,11 +18,16 @@ namespace API.Services
     {
         private readonly ILogger<GeminiAiAgentService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IAiAgentRepository _aiAgentRepository;
 
-        public GeminiAiAgentService(ILogger<GeminiAiAgentService> logger, IHttpClientFactory httpClientFactory)
+        public GeminiAiAgentService(
+            ILogger<GeminiAiAgentService> logger, 
+            IHttpClientFactory httpClientFactory,
+            IAiAgentRepository aiAgentRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
+            _aiAgentRepository = aiAgentRepository;
         }
 
         public bool IsMultimodal(string model)
@@ -156,9 +164,40 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string model, string prompt, string apiKey)
+        public async Task<ChatResponse> ChatAsync(string prompt)
         {
-            _logger.LogInformation("Gemini Chat Request: Model={Model}, Prompt={Prompt}", model, prompt);
+            var agent = _aiAgentRepository.GetByName("Gemini");
+            if (agent == null)
+            {
+                throw new ConfigurationException("ConfigurationError", "Gemini agent not found.");
+            }
+
+            if (!agent.IsEnabled)
+            {
+                throw new ConfigurationException("ConfigurationError", "Gemini agent is disabled.");
+            }
+
+            if (string.IsNullOrWhiteSpace(agent.Configuration))
+            {
+                throw new ConfigurationException("ConfigurationError", "Gemini agent configuration is missing.");
+            }
+
+            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (config == null || config.Models.Count == 0)
+            {
+                throw new ConfigurationException("ConfigurationError", "No models configured for Gemini agent.");
+            }
+
+            var selectedModel = config.Models.FirstOrDefault(m => m.IsEnabled);
+            if (selectedModel == null)
+            {
+                throw new ConfigurationException("ConfigurationError", "No enabled models found for Gemini agent.");
+            }
+
+            var apiKey = config.ApiKey;
+            var modelIdentifier = selectedModel.Identifier!;
+
+            _logger.LogInformation("Gemini Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, prompt);
 
             try
             {
@@ -168,15 +207,15 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, model, apiKey);
-                var isMultimodal = IsMultimodal(model);
+                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey);
+                var isMultimodal = IsMultimodal(modelIdentifier);
 
                 // If prompt needs image/audio but model is not multimodal, inform user
                 if ((analysis.useImageModel || analysis.useAudioModel) && !isMultimodal)
                 {
                     return new ChatResponse
                     {
-                        Content = $"The model {model} does not support generating images or audio. Please use a multimodal Gemini model like gemini-1.5-pro or gemini-1.5-flash.",
+                        Content = $"The model {modelIdentifier} does not support generating images or audio. Please use a multimodal Gemini model like gemini-1.5-pro or gemini-1.5-flash.",
                         Type = ChatResponseType.Text,
                         ErrorMessage = "Model does not support multimodal outputs"
                     };
@@ -194,16 +233,16 @@ Determine:
                         };
                     }
                     // If responseText is empty but no image/audio needed, get a text response
-                    return await GetTextResponseAsync(model, prompt, apiKey);
+                    return await GetTextResponseAsync(modelIdentifier, prompt, apiKey, selectedModel.ApiParameters);
                 }
 
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
 
                 // Strip "models/" prefix if present
-                var modelId = model.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
-                    ? model.Substring(7) 
-                    : model;
+                var modelId = modelIdentifier.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
+                    ? modelIdentifier.Substring(7) 
+                    : modelIdentifier;
 
                 var imageUrls = new List<string>();
                 var audioUrls = new List<string>();
@@ -287,7 +326,7 @@ Determine:
             }
         }
 
-        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey)
+        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey, Dictionary<string, object>? apiParameters)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -297,6 +336,22 @@ Determine:
                 : model;
 
             var url = $"https://generativelanguage.googleapis.com/v1beta/models/{modelId}:generateContent?key={apiKey}";
+
+            var generationConfig = new Dictionary<string, object>
+            {
+                { "temperature", 0.7 },
+                { "topK", 40 },
+                { "topP", 0.95 },
+                { "maxOutputTokens", 8192 }
+            };
+
+            if (apiParameters != null)
+            {
+                foreach (var param in apiParameters)
+                {
+                    generationConfig[param.Key] = param.Value;
+                }
+            }
 
             var requestBody = new
             {
@@ -310,13 +365,7 @@ Determine:
                         }
                     }
                 },
-                generationConfig = new
-                {
-                    temperature = 0.7,
-                    topK = 40,
-                    topP = 0.95,
-                    maxOutputTokens = 8192
-                }
+                generationConfig = generationConfig
             };
 
             var json = JsonSerializer.Serialize(requestBody);

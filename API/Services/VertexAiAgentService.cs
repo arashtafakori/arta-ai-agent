@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using API.Controllers; // For ChatResponse
 using Application;
+using Application.AiModels;
 using Artasoft.Utils.Api;
 using Domain;
 using Google.Apis.Auth.OAuth2;
@@ -57,6 +58,25 @@ namespace API.Services
             if (!vertexAiAgent.IsEnabled)
             {
                 throw new ConfigurationException("ConfigurationError", "GoogleCloud VertexAI agent is disabled.");
+            }
+
+            // Parse VertexAI agent configuration
+            if (string.IsNullOrWhiteSpace(vertexAiAgent.Configuration))
+            {
+                throw new ConfigurationException("ConfigurationError", "GoogleCloud VertexAI agent configuration is missing.");
+            }
+            
+            var vertexAiConfig = JsonSerializer.Deserialize<AiAgentConfiguration>(vertexAiAgent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (vertexAiConfig == null || vertexAiConfig.Models.Count == 0)
+            {
+                throw new ConfigurationException("ConfigurationError", "No models configured for GoogleCloud VertexAI agent.");
+            }
+
+            // Select the first enabled model
+            var selectedModel = vertexAiConfig.Models.FirstOrDefault(m => m.IsEnabled);
+            if (selectedModel == null)
+            {
+                throw new ConfigurationException("ConfigurationError", "No enabled models found for GoogleCloud VertexAI agent.");
             }
 
             // 2. Retrieve "GoogleCloud Project" agent
@@ -111,10 +131,10 @@ namespace API.Services
             }
 
             // 4. Call GenerateImageAsync
-            return await GenerateImageAsync(model, prompt, projectId, location, serviceAccountJsonPath);
+            return await GenerateImageAsync(selectedModel.Identifier!, prompt, projectId, location, serviceAccountJsonPath, selectedModel.ApiParameters);
         }
 
-        private async Task<ChatResponse> GenerateImageAsync(string model, string prompt, string projectId, string location, string serviceAccountJsonPath)
+        private async Task<ChatResponse> GenerateImageAsync(string model, string prompt, string projectId, string location, string serviceAccountJsonPath, Dictionary<string, object>? apiParameters)
         {
             _logger.LogInformation("Generating image with Vertex AI: Model={Model}, Prompt={Prompt}, Project={Project}", model, prompt, projectId);
 
@@ -179,20 +199,30 @@ namespace API.Services
                 // Vertex AI Imagen API endpoint
                 var url = $"https://{location}-aiplatform.googleapis.com/v1/projects/{projectId}/locations/{location}/publishers/google/models/{modelId}:predict";
 
+                // Base parameters
+                var parameters = new Dictionary<string, object>
+                {
+                    { "sampleCount", 1 },
+                    { "aspectRatio", "1:1" },
+                    { "personGeneration", "allow_adult" }
+                };
+
+                // Merge API parameters from configuration
+                if (apiParameters != null)
+                {
+                    foreach (var param in apiParameters)
+                    {
+                        parameters[param.Key] = param.Value;
+                    }
+                }
+
                 var requestBody = new
                 {
                     instances = new[]
                     {
                         new { prompt = prompt }
                     },
-                    parameters = new
-                    {
-                        sampleCount = 1,
-                        aspectRatio = "1:1",
-                        // negativePrompt could be added here if needed
-                        // safetyFilterLevel = "block_some",
-                        personGeneration = "allow_adult"
-                    }
+                    parameters = parameters
                 };
 
                 var json = JsonSerializer.Serialize(requestBody);

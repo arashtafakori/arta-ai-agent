@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using API.Controllers;
+using Application;
+using Application.AiModels;
+using Domain;
+using Google.Apis.Auth.OAuth2;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
@@ -14,11 +20,16 @@ namespace API.Services
     {
         private readonly ILogger<TextToSpeechAiAgentService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IAiAgentRepository _aiAgentRepository;
 
-        public TextToSpeechAiAgentService(ILogger<TextToSpeechAiAgentService> logger, IHttpClientFactory httpClientFactory)
+        public TextToSpeechAiAgentService(
+            ILogger<TextToSpeechAiAgentService> logger, 
+            IHttpClientFactory httpClientFactory,
+            IAiAgentRepository aiAgentRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
+            _aiAgentRepository = aiAgentRepository;
         }
 
         public bool IsMultimodal(string model)
@@ -27,53 +38,64 @@ namespace API.Services
             return true;
         }
 
-        public async Task<ChatResponse> ChatAsync(string model, string prompt, string apiKey)
+        public async Task<ChatResponse> ChatAsync(string prompt)
         {
-            _logger.LogInformation("Text-to-Speech Request: Model={Model}, Prompt={Prompt}", model, prompt);
+            var agent = _aiAgentRepository.GetByName("GoogleCloud TextToSpeech");
+            if (agent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud TextToSpeech agent not found.");
+            if (!agent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud TextToSpeech agent is disabled.");
+            if (string.IsNullOrWhiteSpace(agent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud TextToSpeech agent configuration is missing.");
+
+            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (config == null || config.Voices.Count == 0) throw new ConfigurationException("ConfigurationError", "No voices configured for GoogleCloud TextToSpeech agent.");
+
+            var selectedVoice = config.Voices.FirstOrDefault(v => v.IsEnabled);
+            if (selectedVoice == null) throw new ConfigurationException("ConfigurationError", "No enabled voices found for GoogleCloud TextToSpeech agent.");
+
+            // Get GoogleCloud Project config for credentials
+            var googleProjectAgent = _aiAgentRepository.GetByName("GoogleCloud Project");
+            if (googleProjectAgent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent not found.");
+            if (!googleProjectAgent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent is disabled.");
+            if (string.IsNullOrWhiteSpace(googleProjectAgent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent configuration is missing.");
+
+            string? serviceAccountJsonPath = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(googleProjectAgent.Configuration);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("serviceAccount", out var serviceAccount) && 
+                    serviceAccount.TryGetProperty("jsonPath", out var jsonPath))
+                {
+                    serviceAccountJsonPath = jsonPath.GetString();
+                }
+            }
+            catch (Exception) { throw new ConfigurationException("ConfigurationError", "Invalid GoogleCloud Project configuration format."); }
+
+            if (string.IsNullOrWhiteSpace(serviceAccountJsonPath)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project configuration is incomplete. serviceAccount.jsonPath is required.");
+            
+            _logger.LogInformation("Text-to-Speech Request: Voice={Voice}, Prompt={Prompt}", selectedVoice.VoiceName, prompt);
 
             try
             {
-                if (string.IsNullOrWhiteSpace(apiKey))
-                {
-                    throw new Exception("API key is required for Text-to-Speech.");
-                }
-
-                // Use the provided model or default to a good quality voice
-                var voiceName = string.IsNullOrWhiteSpace(model) ? "en-US-Neural2-D" : model;
-                // Remove "models/" prefix if present
-                if (voiceName.StartsWith("models/", StringComparison.OrdinalIgnoreCase))
-                {
-                    voiceName = voiceName.Substring(7);
-                }
+                var accessToken = await GetOAuth2Token(serviceAccountJsonPath);
 
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
-                // Google Cloud Text-to-Speech API endpoint
                 var url = "https://texttospeech.googleapis.com/v1/text:synthesize";
-
-                // Try using API key first
-                httpClient.DefaultRequestHeaders.Clear();
-                httpClient.DefaultRequestHeaders.Add("x-goog-api-key", apiKey);
 
                 var requestBody = new
                 {
-                    input = new
-                    {
-                        text = prompt
-                    },
+                    input = new { text = prompt },
                     voice = new
                     {
-                        languageCode = ExtractLanguageCode(voiceName),
-                        name = voiceName,
-                        ssmlGender = "NEUTRAL"
+                        languageCode = selectedVoice.LanguageCode,
+                        name = selectedVoice.VoiceName,
+                        ssmlGender = selectedVoice.SsmlGender
                     },
                     audioConfig = new
                     {
-                        audioEncoding = "MP3",
-                        speakingRate = 1.0,
-                        pitch = 0.0,
-                        volumeGainDb = 0.0
+                        audioEncoding = "MP3"
                     }
                 };
 
@@ -83,20 +105,6 @@ namespace API.Services
                 var response = await httpClient.PostAsync(url, content);
                 var responseContent = await response.Content.ReadAsStringAsync();
 
-                // If API key doesn't work (401), try OAuth2 token
-                if (!response.IsSuccessStatusCode && response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-                {
-                    _logger.LogInformation("API key authentication failed, trying OAuth2 token");
-                    var accessToken = await GetOAuth2TokenFromApiKeyAsync(apiKey);
-                    if (!string.IsNullOrEmpty(accessToken))
-                    {
-                        httpClient.DefaultRequestHeaders.Clear();
-                        httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-                        response = await httpClient.PostAsync(url, content);
-                        responseContent = await response.Content.ReadAsStringAsync();
-                    }
-                }
-
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogError("Text-to-Speech API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
@@ -104,15 +112,6 @@ namespace API.Services
                 }
 
                 var responseJson = JsonDocument.Parse(responseContent);
-                
-                // Check for errors in response
-                if (responseJson.RootElement.TryGetProperty("error", out var errorElement))
-                {
-                    var errorMessage = errorElement.TryGetProperty("message", out var msg) ? msg.GetString() : "Unknown error";
-                    _logger.LogError("Text-to-Speech API returned error: {Error}", errorMessage);
-                    throw new Exception($"Text-to-Speech API error: {errorMessage}");
-                }
-
                 var audioContent = responseJson.RootElement.GetProperty("audioContent").GetString();
 
                 if (string.IsNullOrEmpty(audioContent))
@@ -120,10 +119,7 @@ namespace API.Services
                     throw new Exception("Empty audio data returned from Text-to-Speech API.");
                 }
 
-                // Convert base64 to data URL for frontend display
                 var audioDataUrl = $"data:audio/mp3;base64,{audioContent}";
-
-                _logger.LogInformation("Audio generated successfully");
 
                 return new ChatResponse
                 {
@@ -139,34 +135,40 @@ namespace API.Services
             }
         }
 
-        private string ExtractLanguageCode(string voiceName)
+        private async Task<string> GetOAuth2Token(string serviceAccountJsonPath)
         {
-            // Extract language code from voice name (e.g., "en-US-Neural2-D" -> "en-US")
-            var parts = voiceName.Split('-');
-            if (parts.Length >= 2)
+            try
             {
-                return $"{parts[0]}-{parts[1]}";
-            }
-            return "en-US"; // Default fallback
-        }
+                if (!File.Exists(serviceAccountJsonPath))
+                {
+                     var relativePath = Path.Combine(AppContext.BaseDirectory, serviceAccountJsonPath);
+                     if (File.Exists(relativePath)) serviceAccountJsonPath = relativePath;
+                     else if (serviceAccountJsonPath.StartsWith("./"))
+                     {
+                         relativePath = Path.Combine(AppContext.BaseDirectory, serviceAccountJsonPath.Substring(2));
+                         if (File.Exists(relativePath)) serviceAccountJsonPath = relativePath;
+                     }
+                }
 
-        private async Task<string?> GetOAuth2TokenFromApiKeyAsync(string apiKey)
-        {
-            // Note: API keys cannot be directly converted to OAuth2 tokens
-            // This method would need service account credentials
-            // For now, return null to indicate OAuth2 is not available
-            // Users should configure service account JSON separately if API key doesn't work
-            
-            var serviceAccountPath = Environment.GetEnvironmentVariable("GOOGLE_SERVICE_ACCOUNT_JSON_PATH");
-            if (!string.IsNullOrEmpty(serviceAccountPath) && System.IO.File.Exists(serviceAccountPath))
+                if (!File.Exists(serviceAccountJsonPath))
+                {
+                    throw new ConfigurationException("ConfigurationError", $"Service account key file not found at: {serviceAccountJsonPath}");
+                }
+
+                GoogleCredential credential;
+                using (var stream = new FileStream(serviceAccountJsonPath, FileMode.Open, FileAccess.Read))
+                {
+                    credential = GoogleCredential.FromStream(stream)
+                        .CreateScoped("https://www.googleapis.com/auth/cloud-platform");
+                }
+                
+                return await credential.UnderlyingCredential.GetAccessTokenForRequestAsync();
+            }
+            catch (Exception ex) when (!(ex is ConfigurationException))
             {
-                // If you have Google.Cloud.Auth package installed:
-                // var credential = GoogleCredential.FromFile(serviceAccountPath)
-                //     .CreateScoped("https://www.googleapis.com/auth/cloud-platform");
-                // return await credential.UnderlyingCredential.GetAccessTokenForRequestAsync();
+                _logger.LogError(ex, "Failed to obtain OAuth2 token from service account.");
+                throw new ConfigurationException("ConfigurationError", $"Authentication failed: {ex.Message}");
             }
-
-            return null;
         }
     }
 }
