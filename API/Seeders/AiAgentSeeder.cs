@@ -1,4 +1,5 @@
 using Application;
+using Application.AiModels;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -60,14 +61,7 @@ namespace API.Seeders
                 {
                     try
                     {
-                        // Serialize the configuration object to JSON string
-                        string? configurationJson = null;
-                        if (item.Configuration != null)
-                        {
-                            configurationJson = JsonSerializer.Serialize(item.Configuration);
-                        }
-                        
-                        service.Create(item.Type, item.Name, configurationJson, item.IsEnabled);
+                        service.Create(item.Type, item.Name, item.Configuration, item.IsEnabled);
                     }
                     catch (Exception e)
                     {
@@ -83,7 +77,7 @@ namespace API.Seeders
         {
             public string Type { get; set; } = default!;
             public string Name { get; set; } = default!;
-            public JsonElement? Configuration { get; set; }
+            public AiAgentConfiguration? Configuration { get; set; }
             public bool IsEnabled { get; set; }
         }
     }

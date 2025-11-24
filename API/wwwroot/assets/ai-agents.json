@@ -14,11 +14,17 @@
       "apiKey": null,
       "models": [
         {
-          "name": "models/gemini-3-pro-preview",
+          "name": "Gemini 3 Pro Preview",
+          "identifier": "models/gemini-3-pro-preview",
+          "api_parameters": {},
+          "description": "",
           "isEnabled": true
         },
         {
-          "name": "models/gemini-2.5-flash-preview-09-2025",
+          "name": "Gemini 2.5 Flash Preview",
+          "identifier": "models/gemini-2.5-flash-preview-09-2025",
+          "api_parameters": {},
+          "description": "",
           "isEnabled": true
         }
       ]
@@ -38,11 +44,17 @@
       "apiKey": null,
       "models": [
         {
-          "name": "deepseek-chat",
+          "name": "Deepseek Chat",
+          "identifier": "deepseek-chat",
+          "api_parameters": {},
+          "description": "",
           "isEnabled": true
         },
         {
-          "name": "deepseek-reasoner",
+          "name": "Deepseek Reasoner",
+          "identifier": "deepseek-reasoner",
+          "api_parameters": {},
+          "description": "",
           "isEnabled": true
         }
       ]
@@ -72,7 +84,24 @@
       ],
       "models": [
         {
-          "name": "imagegeneration@006",
+          "name": "Imagen 4 Ultra",
+          "identifier": "imagen-4-ultra",
+          "api_parameters": {},
+          "description": "Price $0.06\nCapability: Highest quality generation.\nUse case: Highest possible quality and detail. As this is often in preview, its availability might be limited to specific projects.",
+          "isEnabled": true
+        },
+        {
+          "name": "Imagen 4 Standart",
+          "identifier": "imagen-4",
+          "api_parameters": { "quality": "standard" },
+          "description": "Price $0.04\nCapability: Standard high-quality.\nUse case: The primary, high-quality Imagen 4 model. Balances quality and performance. This is the recommended starting point for Imagen 4.",
+          "isEnabled": true
+        },
+        {
+          "name": "Imagen 4 Fast",
+          "identifier": "imagen-4",
+          "api_parameters": { "quality": "fast" },
+          "description": "Price $0.02\nCapability: Faster, optimized generation.\nUse case: The Fast capability is often a parameter or a feature of the base model rather than a separate model endpoint. You would typically use the imagen-4 model and optimize for speed if the API allows.",
           "isEnabled": true
         }
       ]

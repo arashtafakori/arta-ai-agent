@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Artasoft.Utils.Application;
 using System.Text.Json;
+using Application.AiModels;
 
 namespace Application
 {
@@ -30,6 +31,12 @@ namespace Application
             var aiAgent = _aiAgentRepository.GetById(id);
             if (throwIfNotFound && aiAgent == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.AiAgent);
             return aiAgent!;
+        }
+
+        public AiAgent Create(string type, string name, AiAgentConfiguration? configuration, bool isEnabled)
+        {
+            var configurationJson = configuration != null ? JsonSerializer.Serialize(configuration) : null;
+            return Create(type, name, configurationJson, isEnabled);
         }
 
         public AiAgent Create(string type, string name, string? configuration, bool isEnabled)
