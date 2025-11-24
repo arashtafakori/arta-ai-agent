@@ -73,7 +73,7 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("type", aiAgent.Type)
                 .Set("name", aiAgent.Name)
-                .Set("configuration", aiAgent.Configuration != null ? BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value)
+                .Set("configuration", aiAgent.Configuration != null ? (BsonValue)BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value)
                 .Set("isenabled", aiAgent.IsEnabled)
                 .Set("versionid", aiAgent.VersionId)
                 .Set("updatedat", aiAgent.UpdatedAt);

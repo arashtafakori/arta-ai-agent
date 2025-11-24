@@ -67,7 +67,7 @@
     "configuration": {
       "promptBased": false,
       "projectId": "",
-      "location": "",
+      "location": "us-central1",
       "serviceAccount": {
         "jsonPath": "./files/"
       }
@@ -85,22 +85,22 @@
       "models": [
         {
           "name": "Imagen 4 Ultra",
-          "identifier": "imagen-4-ultra",
+          "identifier": "imagen-4.0-ultra-generate-001",
           "api_parameters": {},
           "description": "Price $0.06\nCapability: Highest quality generation.\nUse case: Highest possible quality and detail. As this is often in preview, its availability might be limited to specific projects.",
           "isEnabled": true
         },
         {
-          "name": "Imagen 4 Standart",
+          "name": "imagen-4.0-generate-001",
           "identifier": "imagen-4",
-          "api_parameters": { "quality": "standard" },
+          "api_parameters": {},
           "description": "Price $0.04\nCapability: Standard high-quality.\nUse case: The primary, high-quality Imagen 4 model. Balances quality and performance. This is the recommended starting point for Imagen 4.",
           "isEnabled": true
         },
         {
           "name": "Imagen 4 Fast",
-          "identifier": "imagen-4",
-          "api_parameters": { "quality": "fast" },
+          "identifier": "$$\text{imagen-4.0-fast-generate-001}$$",
+          "api_parameters": {},
           "description": "Price $0.02\nCapability: Faster, optimized generation.\nUse case: The Fast capability is often a parameter or a feature of the base model rather than a separate model endpoint. You would typically use the imagen-4 model and optimize for speed if the API allows.",
           "isEnabled": true
         }
