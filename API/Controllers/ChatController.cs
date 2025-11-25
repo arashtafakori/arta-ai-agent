@@ -87,7 +87,7 @@ namespace API.Controllers
                 }
                 else if (string.Equals(request.AgentName, "GoogleCloud VertexAI", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt, null); // apiKey is handled internally
+                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt);
                 }
                 else if (string.Equals(request.AgentName, "GoogleCloud TextToSpeech", StringComparison.OrdinalIgnoreCase))
                 {

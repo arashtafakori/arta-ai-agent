@@ -176,7 +176,7 @@ Determine:
             {
                 if (string.IsNullOrWhiteSpace(apiKey))
                 {
-                    throw new Exception("API key is required for Deepseek.");
+                    throw new ConfigurationException("ConfigurationError", "API key is required for Deepseek.");
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
@@ -196,12 +196,7 @@ Determine:
                         responseMessage += $" However, I can help you with text-based responses. Your request: {prompt}";
                     }
 
-                    return new ChatResponse
-                    {
-                        Content = responseMessage,
-                        Type = ChatResponseType.Text,
-                        ErrorMessage = "Deepseek models are text-only and cannot generate images or audio"
-                    };
+                    throw new ConfigurationException("ConfigurationError", "Deepseek models are text-only and cannot generate images or audio.");
                 }
 
                 // If only text response is needed, return it directly
@@ -278,6 +273,8 @@ Determine:
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error calling Deepseek API");
+                if (ex is ConfigurationException) throw;
+
                 throw new Exception($"Failed to get response from Deepseek: {ex.Message}");
             }
         }

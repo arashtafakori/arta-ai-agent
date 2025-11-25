@@ -203,7 +203,7 @@ Determine:
             {
                 if (string.IsNullOrWhiteSpace(apiKey))
                 {
-                    throw new Exception("API key is required for Gemini.");
+                    throw new ConfigurationException("ConfigurationError", "API key is required for Gemini.");
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
@@ -213,12 +213,7 @@ Determine:
                 // If prompt needs image/audio but model is not multimodal, inform user
                 if ((analysis.useImageModel || analysis.useAudioModel) && !isMultimodal)
                 {
-                    return new ChatResponse
-                    {
-                        Content = $"The model {modelIdentifier} does not support generating images or audio. Please use a multimodal Gemini model like gemini-1.5-pro or gemini-1.5-flash.",
-                        Type = ChatResponseType.Text,
-                        ErrorMessage = "Model does not support multimodal outputs"
-                    };
+                    throw new ConfigurationException("ConfigurationError", $"The model {modelIdentifier} does not support generating images or audio. Please use a multimodal Gemini model.");
                 }
 
                 // If only text response is needed, return it directly
@@ -322,6 +317,7 @@ Determine:
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error calling Gemini API");
+                if (ex is ConfigurationException) throw;
                 throw new Exception($"Failed to get response from Gemini: {ex.Message}");
             }
         }

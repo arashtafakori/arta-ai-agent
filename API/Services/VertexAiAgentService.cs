@@ -17,16 +17,6 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class ConfigurationException : Exception
-    {
-        public string ErrorCode { get; }
-
-        public ConfigurationException(string errorCode, string message) : base(message)
-        {
-            ErrorCode = errorCode;
-        }
-    }
-
     public class VertexAiAgentService
     {
         private readonly ILogger<VertexAiAgentService> _logger;
@@ -43,7 +33,7 @@ namespace API.Services
             _aiAgentRepository = aiAgentRepository;
         }
 
-        public async Task<ChatResponse> ChatAsync(string model, string prompt, string? apiKey = null)
+        public async Task<ChatResponse> ChatAsync(string model, string prompt)
         {
             // 1. Retrieve "GoogleCloud VertexAI" agent
             var vertexAiAgent = _aiAgentRepository.GetAll()
@@ -275,7 +265,7 @@ namespace API.Services
                 // If it's already an ApiError, rethrow, otherwise wrap or generic error
                 if (ex is ConfigurationException) throw;
                 
-                throw new ConfigurationException("GenerationError", $"Failed to generate image: {ex.Message}");
+                throw new Exception( $"Failed to generate image: {ex.Message}");
             }
         }
     }
