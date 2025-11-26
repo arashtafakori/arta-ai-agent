@@ -38,51 +38,70 @@ namespace API.Services
             return true;
         }
 
-        public async Task<ChatResponse> ChatAsync(string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string voiceId, string prompt)
         {
-            var agent = _aiAgentRepository.GetByName("GoogleCloud TextToSpeech");
-            if (agent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud TextToSpeech agent not found.");
-            if (!agent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud TextToSpeech agent is disabled.");
-            if (string.IsNullOrWhiteSpace(agent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud TextToSpeech agent configuration is missing.");
+            var agent = _aiAgentRepository.GetById(aiAgentId);
+            if (agent == null) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent not found.");
+            if (!agent.IsEnabled) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent is disabled.");
+            if (string.IsNullOrWhiteSpace(agent.Configuration)) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent configuration is missing.");
 
             var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (config == null || config.Voices.Count == 0) throw new ConfigurationException("ConfigurationError", "No voices configured for GoogleCloud TextToSpeech agent.");
+            if (config == null || config.Voices.Count == 0) throw new ConfigurationException("ConfigurationError", "No voices configured for TextToSpeech agent.");
 
-            var selectedVoice = config.Voices.FirstOrDefault(v => v.IsEnabled);
-            if (selectedVoice == null) throw new ConfigurationException("ConfigurationError", "No enabled voices found for GoogleCloud TextToSpeech agent.");
+            var selectedVoice = config.Voices.FirstOrDefault(v => v.Id == voiceId);
+            if (selectedVoice == null) throw new ConfigurationException("ConfigurationError", "Selected voice not found.");
+            if (!selectedVoice.IsEnabled) throw new ConfigurationException("ConfigurationError", "Selected voice is disabled.");
 
-            // Get GoogleCloud Project config for credentials
-            var googleProjectAgent = _aiAgentRepository.GetByName("GoogleCloud Project");
-            if (googleProjectAgent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent not found.");
-            if (!googleProjectAgent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent is disabled.");
-            if (string.IsNullOrWhiteSpace(googleProjectAgent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent configuration is missing.");
+            string accessToken;
+            string apiKey = null;
 
-            string? serviceAccountJsonPath = null;
-            try
+            if (config.BasedOnApiKey)
             {
-                using var doc = JsonDocument.Parse(googleProjectAgent.Configuration);
-                var root = doc.RootElement;
-                if (root.TryGetProperty("serviceAccount", out var serviceAccount) && 
-                    serviceAccount.TryGetProperty("jsonPath", out var jsonPath))
-                {
-                    serviceAccountJsonPath = jsonPath.GetString();
-                }
+                // API Key logic if supported (TTS usually supports API keys via `key` param)
+                apiKey = config.ApiKey;
+                if (string.IsNullOrWhiteSpace(apiKey))
+                    throw new ConfigurationException("ConfigurationError", "API Key is required.");
+                
+                // If using API Key, we might skip accessToken
+                accessToken = null;
             }
-            catch (Exception) { throw new ConfigurationException("ConfigurationError", "Invalid GoogleCloud Project configuration format."); }
+            else
+            {
+                // Get GoogleCloud Project config for credentials
+                if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
+                     throw new ConfigurationException("ConfigurationError", "Google Cloud Project Service ID is required.");
 
-            if (string.IsNullOrWhiteSpace(serviceAccountJsonPath)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project configuration is incomplete. serviceAccount.jsonPath is required.");
+                var googleProjectAgent = _aiAgentRepository.GetById(config.GoogleCloudProjectServiceId);
+                if (googleProjectAgent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent not found.");
+                if (!googleProjectAgent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent is disabled.");
+                if (string.IsNullOrWhiteSpace(googleProjectAgent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent configuration is missing.");
+
+                var projectConfig = JsonSerializer.Deserialize<AiAgentConfiguration>(googleProjectAgent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (projectConfig == null) throw new ConfigurationException("ConfigurationError", "Invalid Google Cloud Project configuration.");
+
+                var serviceAccountJsonPath = projectConfig.ServiceAccount?.JsonPath;
+                if (string.IsNullOrWhiteSpace(serviceAccountJsonPath)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project configuration is incomplete. serviceAccount.jsonPath is required.");
+                
+                accessToken = await GetOAuth2Token(serviceAccountJsonPath);
+            }
             
             _logger.LogInformation("Text-to-Speech Request: Voice={Voice}, Prompt={Prompt}", selectedVoice.VoiceName, prompt);
 
             try
             {
-                var accessToken = await GetOAuth2Token(serviceAccountJsonPath);
-
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                
+                if (accessToken != null)
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                }
 
                 var url = "https://texttospeech.googleapis.com/v1/text:synthesize";
+                if (apiKey != null)
+                {
+                    url += $"?key={apiKey}";
+                }
 
                 var requestBody = new
                 {
@@ -131,6 +150,7 @@ namespace API.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error calling Text-to-Speech API");
+                if (ex is ConfigurationException) throw;
                 throw new Exception($"Failed to generate audio: {ex.Message}");
             }
         }

@@ -16,7 +16,7 @@ namespace Infrastructure.InMemory
             _db.Database.EnsureCreated();
             return _db.AiAgents.AsNoTracking()
                 .OrderBy(a => a.Name)
-                .Select(a => new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.VersionId, a.UpdatedAt))
+                .Select(a => new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt))
                 .ToList();
         }
 
@@ -24,14 +24,14 @@ namespace Infrastructure.InMemory
         {
             _db.Database.EnsureCreated();
             var a = _db.AiAgents.AsNoTracking().FirstOrDefault(x => x.Id == id);
-            return a == null ? null : new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.VersionId, a.UpdatedAt);
+            return a == null ? null : new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt);
         }
 
         public AiAgent? GetByName(string name)
         {
             _db.Database.EnsureCreated();
             var a = _db.AiAgents.AsNoTracking().FirstOrDefault(x => x.Name == name);
-            return a == null ? null : new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.VersionId, a.UpdatedAt);
+            return a == null ? null : new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt);
         }
 
         public void Add(AiAgent aiAgent)
@@ -44,6 +44,7 @@ namespace Infrastructure.InMemory
                 Name = aiAgent.Name,
                 Configuration = aiAgent.Configuration,
                 IsEnabled = aiAgent.IsEnabled,
+                Order = aiAgent.Order,
                 VersionId = aiAgent.VersionId,
                 UpdatedAt = aiAgent.UpdatedAt
             });
@@ -71,6 +72,7 @@ namespace Infrastructure.InMemory
             entity.Name = aiAgent.Name;
             entity.Configuration = aiAgent.Configuration;
             entity.IsEnabled = aiAgent.IsEnabled;
+            entity.Order = aiAgent.Order;
             entity.VersionId = aiAgent.VersionId;
             entity.UpdatedAt = aiAgent.UpdatedAt;
             _db.SaveChanges();

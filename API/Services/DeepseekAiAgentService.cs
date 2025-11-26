@@ -141,9 +141,9 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt)
         {
-            var agent = _aiAgentRepository.GetByName("Deepseek");
+            var agent = _aiAgentRepository.GetById(aiAgentId);
             if (agent == null)
             {
                 throw new ConfigurationException("ConfigurationError", "Deepseek agent not found.");
@@ -165,14 +165,19 @@ Determine:
                 throw new ConfigurationException("ConfigurationError", "No models configured for Deepseek agent.");
             }
 
-            var selectedModel = config.Models.FirstOrDefault(m => m.IsEnabled);
+            var selectedModel = config.Models.FirstOrDefault(m => m.Id == modelId);
             if (selectedModel == null)
             {
-                throw new ConfigurationException("ConfigurationError", "No enabled models found for Deepseek agent.");
+                throw new ConfigurationException("ConfigurationError", "Selected model not found.");
+            }
+
+            if (!selectedModel.IsEnabled)
+            {
+                 throw new ConfigurationException("ConfigurationError", "Selected model is disabled.");
             }
 
             var apiKey = config.ApiKey;
-            var modelIdentifier = selectedModel.Identifier;
+            var modelIdentifier = selectedModel.ModelVersion; // Using ModelVersion as Identifier
 
             _logger.LogInformation("Deepseek Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, prompt);
 
@@ -184,8 +189,8 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier!, apiKey);
-                var isMultimodal = IsMultimodal(modelIdentifier!);
+                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey);
+                var isMultimodal = IsMultimodal(modelIdentifier);
 
                 // Deepseek is text-only, so inform user if they request images/audio
                 if (analysis.useImageModel || analysis.useAudioModel)
@@ -222,7 +227,7 @@ Determine:
 
                 var requestBody = new Dictionary<string, object>
                 {
-                    { "model", modelIdentifier! },
+                    { "model", modelIdentifier },
                     { "messages", new[]
                         {
                             new
@@ -236,14 +241,6 @@ Determine:
                     { "max_tokens", 4096 }
                 };
                 
-                if (selectedModel.ApiParameters != null)
-                {
-                    foreach (var param in selectedModel.ApiParameters)
-                    {
-                        requestBody[param.Key] = param.Value;
-                    }
-                }
-
                 var json = JsonSerializer.Serialize(requestBody);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 

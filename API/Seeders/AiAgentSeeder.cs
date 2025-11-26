@@ -61,7 +61,7 @@ namespace API.Seeders
                 {
                     try
                     {
-                        service.Create(item.Type, item.Name, item.Configuration, item.IsEnabled);
+                        service.Create(item.Service, item.Name, item.Configuration, item.IsEnabled, item.Order);
                     }
                     catch (Exception e)
                     {
@@ -75,10 +75,11 @@ namespace API.Seeders
 
         private class AiAgentSeedItem
         {
-            public string Type { get; set; } = default!;
+            public string Service { get; set; } = default!;
             public string Name { get; set; } = default!;
             public AiAgentConfiguration? Configuration { get; set; }
             public bool IsEnabled { get; set; }
+            public int Order { get; set; }
         }
     }
 }

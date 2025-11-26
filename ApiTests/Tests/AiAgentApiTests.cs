@@ -19,7 +19,14 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
 
     public AiAgentApiTests(WebApplicationFactory<API.Program> factory)
     {
-        _factory = factory;
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                // Add any test-specific services here
+            });
+        });
+
         using (var scope = _factory.Services.CreateScope())
         {
             var aiAgentRepo = scope.ServiceProvider.GetRequiredService<IAiAgentRepository>();
@@ -32,9 +39,11 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
     private class AiAgentDto
     {
         public string? Id { get; set; }
+        public string? Type { get; set; }
         public string? Name { get; set; }
-        public string? ApiKey { get; set; }
+        public string? Configuration { get; set; }
         public bool? IsEnabled { get; set; }
+        public int? Order { get; set; }
         public string? VersionId { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }
@@ -46,9 +55,11 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
 
         var req = new
         {
+            Type = "Gemini",
             Name = "Test Agent",
-            ApiKey = "test-api-key-123",
-            IsEnabled = true
+            Configuration = "{\"apiKey\":\"test-api-key-123\"}",
+            IsEnabled = true,
+            Order = 0
         };
         var payload = new StringContent(JsonSerializer.Serialize(req), Encoding.UTF8, "application/json");
         var create = await client.PostAsync("/api/v1/ai-agents", payload);
@@ -59,8 +70,9 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
         Assert.True(created!.Success);
         Assert.NotNull(created.Data);
         Assert.Equal("Test Agent", created.Data.Name);
-        Assert.Equal("test-api-key-123", created.Data.ApiKey);
+        Assert.Equal("{\"apiKey\":\"test-api-key-123\"}", created.Data.Configuration);
         Assert.True(created.Data.IsEnabled);
+        Assert.Equal(0, created.Data.Order);
         Assert.False(string.IsNullOrWhiteSpace(created.Data.Id));
 
         var get = await client.GetAsync("/api/v1/ai-agents");
@@ -69,7 +81,7 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
         Assert.NotNull(list);
         Assert.True(list!.Success);
         Assert.Single(list.Data!);
-        Assert.Equal("Test Agent", list.Data[0].Name);
+        Assert.Equal("Test Agent", list.Data![0].Name);
     }
 
     [Fact]
@@ -79,9 +91,11 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
 
         var req = new
         {
+            Type = "Gemini",
             Name = "Original Agent",
-            ApiKey = "original-key",
-            IsEnabled = true
+            Configuration = "{\"apiKey\":\"original-key\"}",
+            IsEnabled = true,
+            Order = 0
         };
         var payload = new StringContent(JsonSerializer.Serialize(req), Encoding.UTF8, "application/json");
         var create = await client.PostAsync("/api/v1/ai-agents", payload);
@@ -91,9 +105,11 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
         var updateReq = new
         {
             Id = created!.Data!.Id,
+            Type = "Gemini",
             Name = "Updated Agent",
-            ApiKey = "updated-key",
-            IsEnabled = false
+            Configuration = "{\"apiKey\":\"updated-key\"}",
+            IsEnabled = false,
+            Order = 1
         };
         var updatePayload = new StringContent(JsonSerializer.Serialize(updateReq), Encoding.UTF8, "application/json");
         var update = await client.PutAsync("/api/v1/ai-agents", updatePayload);
@@ -104,8 +120,9 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
         Assert.True(updated!.Success);
         Assert.NotNull(updated.Data);
         Assert.Equal("Updated Agent", updated.Data.Name);
-        Assert.Equal("updated-key", updated.Data.ApiKey);
+        Assert.Equal("{\"apiKey\":\"updated-key\"}", updated.Data.Configuration);
         Assert.False(updated.Data.IsEnabled);
+        Assert.Equal(1, updated.Data.Order);
     }
 
     [Fact]
@@ -115,9 +132,11 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
 
         var req = new
         {
+            Type = "Gemini",
             Name = "To Delete",
-            ApiKey = (string?)null,
-            IsEnabled = true
+            Configuration = (string?)null,
+            IsEnabled = true,
+            Order = 0
         };
         var payload = new StringContent(JsonSerializer.Serialize(req), Encoding.UTF8, "application/json");
         var create = await client.PostAsync("/api/v1/ai-agents", payload);
@@ -142,9 +161,11 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
 
         var req = new
         {
+            Type = "Gemini",
             Name = "Duplicate Test",
-            ApiKey = (string?)null,
-            IsEnabled = true
+            Configuration = (string?)null,
+            IsEnabled = true,
+            Order = 0
         };
         var payload = new StringContent(JsonSerializer.Serialize(req), Encoding.UTF8, "application/json");
         var create1 = await client.PostAsync("/api/v1/ai-agents", payload);
@@ -161,9 +182,29 @@ public class AiAgentApiTests : IClassFixture<RepositoryTypeFixture>, IClassFixtu
 
         var req = new
         {
+            Type = "Gemini",
             Name = (string?)null,
-            ApiKey = (string?)null,
-            IsEnabled = true
+            Configuration = (string?)null,
+            IsEnabled = true,
+            Order = 0
+        };
+        var payload = new StringContent(JsonSerializer.Serialize(req), Encoding.UTF8, "application/json");
+        var create = await client.PostAsync("/api/v1/ai-agents", payload);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, create.StatusCode);
+    }
+
+    [Fact]
+    public async Task Validates_Required_Type()
+    {
+        using var client = CreateClient();
+
+        var req = new
+        {
+            Type = (string?)null,
+            Name = "Agent Without Type",
+            Configuration = (string?)null,
+            IsEnabled = true,
+            Order = 0
         };
         var payload = new StringContent(JsonSerializer.Serialize(req), Encoding.UTF8, "application/json");
         var create = await client.PostAsync("/api/v1/ai-agents", payload);

@@ -9,6 +9,7 @@ namespace Infrastructure.InMemory.Data
         public string Name { get; set; } = default!;
         public string? Configuration { get; set; }
         public bool IsEnabled { get; set; }
+        public int Order { get; set; }
         public string VersionId { get; set; } = default!;
         public DateTime UpdatedAt { get; set; }
     }

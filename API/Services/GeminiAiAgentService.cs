@@ -168,9 +168,9 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt)
         {
-            var agent = _aiAgentRepository.GetByName("Gemini");
+            var agent = _aiAgentRepository.GetById(aiAgentId);
             if (agent == null)
             {
                 throw new ConfigurationException("ConfigurationError", "Gemini agent not found.");
@@ -192,14 +192,19 @@ Determine:
                 throw new ConfigurationException("ConfigurationError", "No models configured for Gemini agent.");
             }
 
-            var selectedModel = config.Models.FirstOrDefault(m => m.IsEnabled);
+            var selectedModel = config.Models.FirstOrDefault(m => m.Id == modelId);
             if (selectedModel == null)
             {
-                throw new ConfigurationException("ConfigurationError", "No enabled models found for Gemini agent.");
+                throw new ConfigurationException("ConfigurationError", "Selected model not found.");
+            }
+
+            if (!selectedModel.IsEnabled)
+            {
+                 throw new ConfigurationException("ConfigurationError", "Selected model is disabled.");
             }
 
             var apiKey = config.ApiKey;
-            var modelIdentifier = selectedModel.Identifier!;
+            var modelIdentifier = selectedModel.ModelVersion; // mapped from modelVersion
 
             _logger.LogInformation("Gemini Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, prompt);
 
@@ -217,7 +222,7 @@ Determine:
                 // If prompt needs image/audio but model is not multimodal, inform user
                 if ((analysis.useImageModel || analysis.useAudioModel) && !isMultimodal)
                 {
-                    throw new ConfigurationException("ConfigurationError", $"The model {modelIdentifier} does not support generating images or audio. Please use a multimodal Gemini model.");
+                    throw new ConfigurationException("ConfigurationError", $"The model {selectedModel.ModelName} does not support generating images or audio. Please use a multimodal Gemini model.");
                 }
 
                 // If only text response is needed, return it directly
@@ -232,14 +237,14 @@ Determine:
                         };
                     }
                     // If responseText is empty but no image/audio needed, get a text response
-                    return await GetTextResponseAsync(modelIdentifier, prompt, apiKey, selectedModel.ApiParameters);
+                    return await GetTextResponseAsync(modelIdentifier, prompt, apiKey);
                 }
 
                 var httpClient = _httpClientFactory.CreateClient();
                 httpClient.Timeout = TimeSpan.FromMinutes(2);
 
                 // Strip "models/" prefix if present
-                var modelId = modelIdentifier.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
+                var normalizedModelId = modelIdentifier.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
                     ? modelIdentifier.Substring(7) 
                     : modelIdentifier;
 
@@ -326,7 +331,7 @@ Determine:
             }
         }
 
-        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey, Dictionary<string, object>? apiParameters)
+        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -344,14 +349,6 @@ Determine:
                 { "topP", 0.95 },
                 { "maxOutputTokens", 8192 }
             };
-
-            if (apiParameters != null)
-            {
-                foreach (var param in apiParameters)
-                {
-                    generationConfig[param.Key] = param.Value;
-                }
-            }
 
             var requestBody = new
             {

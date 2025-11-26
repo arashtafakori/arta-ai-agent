@@ -11,10 +11,11 @@ namespace Domain
         public string Name { get; private set; }
         public string? Configuration { get; private set; }
         public bool IsEnabled { get; private set; }
+        public int Order { get; private set; }
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled)
+        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled, int order)
         {
             // Validate Type
             if (string.IsNullOrWhiteSpace(type))
@@ -37,28 +38,30 @@ namespace Domain
             Name = name.Trim();
             Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
             IsEnabled = isEnabled;
+            Order = order;
             VersionId = NanoId.NewNanoId();
             UpdatedAt = DateTime.UtcNow;
         }
 
-        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled, string versionId, DateTime updatedAt)
+        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
         {
             Id = id;
             Type = type;
             Name = name;
             Configuration = configuration;
             IsEnabled = isEnabled;
+            Order = order;
             VersionId = string.IsNullOrWhiteSpace(versionId) ? NanoId.NewNanoId() : versionId;
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static AiAgent Create(string type, string name, string? configuration, bool isEnabled)
+        public static AiAgent Create(string type, string name, string? configuration, bool isEnabled, int order)
         {
             var id = NanoId.NewNanoId();
-            return new AiAgent(id, type, name, configuration, isEnabled);
+            return new AiAgent(id, type, name, configuration, isEnabled, order);
         }
 
-        public void UpdateInfo(string? type, string? name, string? configuration, bool? isEnabled)
+        public void UpdateInfo(string? type, string? name, string? configuration, bool? isEnabled, int? order)
         {
             if (type != null)
             {
@@ -85,6 +88,10 @@ namespace Domain
             if (isEnabled.HasValue)
             {
                 IsEnabled = isEnabled.Value;
+            }
+            if (order.HasValue)
+            {
+                Order = order.Value;
             }
             BumpVersion();
         }

@@ -48,7 +48,7 @@ var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
 
 if (repositoryType == "InMemory")
 {
-    builder.Services.AddScoped<IAiAgentRepository, Infrastructure.InMemory.InMemoryAiAgentRepository>();
+    builder.Services.AddScoped<IAiAgentRepository>(sp => new Infrastructure.InMemory.InMemoryAiAgentRepository("InMemoryDb"));
 }
 else
 {
@@ -64,6 +64,9 @@ builder.Services.AddScoped<Application.AiAgentService>();
 builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
 builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
 builder.Services.AddScoped<API.Services.VertexAiAgentService>();
+builder.Services.AddScoped<API.Services.VertexImagen4UltraForImageGenerationAiAgentService>();
+builder.Services.AddScoped<API.Services.VertexImagen4ForImageGenerationAiAgentService>();
+builder.Services.AddScoped<API.Services.VertexImagen4FastForImageGenerationAiAgentService>();
 builder.Services.AddScoped<API.Services.TextToSpeechAiAgentService>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";

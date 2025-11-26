@@ -22,12 +22,15 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var indexKeysName = Builders<BsonDocument>.IndexKeys.Ascending("name");
             _database.GetCollection<BsonDocument>("ai_agents").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = true }));
+            
+            var indexKeysOrder = Builders<BsonDocument>.IndexKeys.Ascending("order");
+            _database.GetCollection<BsonDocument>("ai_agents").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysOrder, new CreateIndexOptions { Unique = false }));
         }
 
         public IEnumerable<AiAgent> GetAll()
         {
             return _collection.Find(new BsonDocument())
-                .Sort(Builders<BsonDocument>.Sort.Ascending("name"))
+                .Sort(Builders<BsonDocument>.Sort.Ascending("order"))
                 .ToList()
                 .Select(MapToDomain);
         }
@@ -55,6 +58,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "name", aiAgent.Name },
                 { "configuration", aiAgent.Configuration != null ? BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value },
                 { "isenabled", aiAgent.IsEnabled },
+                { "order", aiAgent.Order },
                 { "versionid", aiAgent.VersionId },
                 { "updatedat", aiAgent.UpdatedAt }
             };
@@ -75,6 +79,7 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("name", aiAgent.Name)
                 .Set("configuration", aiAgent.Configuration != null ? (BsonValue)BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value)
                 .Set("isenabled", aiAgent.IsEnabled)
+                .Set("order", aiAgent.Order)
                 .Set("versionid", aiAgent.VersionId)
                 .Set("updatedat", aiAgent.UpdatedAt);
             
@@ -84,18 +89,6 @@ namespace Infrastructure.MongoDB.Repositories
         public void Clear()
         {
             _database.DropCollection("ai_agents");
-            // Re-create collection and indexes after drop if needed, or just let next insert handle it (but indexes need recreation)
-            // However, simplest is to delete all documents if we want to keep the collection/indexes, 
-            // OR drop and recreate. Let's drop and recreate to be clean.
-            // Actually, just deleting all documents is safer if we want to preserve other options, but Drop is faster.
-            // Let's stick to Drop + EnsureIndexes like the reference implementation.
-            // Reference implementation:
-            // _database.DropCollection("chronicle_snapshots");
-            // _database.CreateCollection("chronicle_snapshots");
-            // EnsureIndexes();
-            
-            _database.DropCollection("ai_agents");
-            // _database.CreateCollection("ai_agents"); // Not strictly necessary as InsertOne creates it, but good for EnsureIndexes immediately
             EnsureIndexes();
         }
 
@@ -107,6 +100,7 @@ namespace Infrastructure.MongoDB.Repositories
                 doc["name"].AsString,
                 doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].ToJson() : null,
                 doc.Contains("isenabled") && !doc["isenabled"].IsBsonNull ? doc["isenabled"].AsBoolean : true,
+                doc.Contains("order") && !doc["order"].IsBsonNull ? doc["order"].AsInt32 : 0,
                 doc.Contains("versionid") && !doc["versionid"].IsBsonNull ? doc["versionid"].AsString : string.Empty,
                 doc.Contains("updatedat") && !doc["updatedat"].IsBsonNull ? doc["updatedat"].ToUniversalTime() : DateTime.MinValue
             );

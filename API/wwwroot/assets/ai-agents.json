@@ -20,15 +20,12 @@
     "order": 1,
     "configuration": {
       "promptBased": true,
-      "modals": [
-        "text",
-        "multimodal"
-      ],
       "useEnabledFallbackImageModelIfNeeded": true,
       "useEnabledFallbackAudioModelIfNeeded": true,
       "apiKey": null,
       "models": [
         {
+          "modelType": "Text Generation",
           "modelName": "Gemini 3 Pro Preview",
           "modelVersion": "models/gemini-3-pro-preview",
           "description": "",
@@ -36,6 +33,7 @@
           "order": 0
         },
         {
+          "modelType": "Text Generation",
           "modelName": "Gemini 2.5 Flash Preview",
           "modelVersion": "models/gemini-2.5-flash-preview-09-2025",
           "description": "",
@@ -52,14 +50,12 @@
     "order": 2,
     "configuration": {
       "promptBased": true,
-      "modals": [
-        "text"
-      ],
       "useEnabledFallbackImageModelIfNeeded": false,
       "useEnabledFallbackAudioModelIfNeeded": false,
       "apiKey": null,
       "models": [
         {
+          "modelType": "Text Generation",
           "modelName": "Deepseek Chat",
           "modelVersion": "deepseek-chat",
           "description": "",
@@ -67,6 +63,7 @@
           "order": 0
         },
         {
+          "modelType": "Text Generation",
           "modelName": "Deepseek Reasoner",
           "modelVersion": "deepseek-reasoner",
           "description": "",
@@ -82,10 +79,10 @@
     "isEnabled": true,
     "order": 3,
     "configuration": {
+      "basedOnApiKey": true,
+      "apiKey": null,
+      "googleCloudProjectServiceId": null,
       "promptBased": true,
-      "modals": [
-        "image"
-      ],
       "models": [
         {
           "modelType": "Image Generation",
@@ -123,10 +120,10 @@
     "isEnabled": true,
     "order": 4,
     "configuration": {
+      "basedOnApiKey": true,
+      "apiKey": null,
+      "googleCloudProjectServiceId": null,
       "promptBased": true,
-      "modals": [
-        "audio"
-      ],
       "voices": [
         {
           "language": "English (India)",

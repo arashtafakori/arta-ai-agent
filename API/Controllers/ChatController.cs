@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Application;
 using System.Text.Json;
-
+ 
 namespace API.Controllers
 {
     [ApiController]
@@ -55,47 +55,46 @@ namespace API.Controllers
         [HttpPost]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request)
         {
-            if (request == null || string.IsNullOrWhiteSpace(request.AgentName))
+            if (request == null || string.IsNullOrWhiteSpace(request.AiAgentId) || string.IsNullOrWhiteSpace(request.ModelId))
             {
-                return BadRequest("Invalid request.");
+                return BadRequest("Invalid request. AiAgentId and ModelId are required.");
             }
 
             try 
             {
-                // Get the AI agent to retrieve API key
-                var agent = _aiAgentService.List().FirstOrDefault(a => 
-                    string.Equals(a.Name, request.AgentName, StringComparison.OrdinalIgnoreCase));
+                // Get the AI agent
+                var agent = _aiAgentService.GetById(request.AiAgentId);
                 
                 if (agent == null)
                 {
-                    return BadRequest($"Unknown agent: {request.AgentName}");
+                    return BadRequest($"Unknown agent ID: {request.AiAgentId}");
                 }
 
                 if (!agent.IsEnabled)
                 {
-                    return BadRequest($"Agent {request.AgentName} is disabled.");
+                    return BadRequest($"Agent {agent.Name} is disabled.");
                 }
 
                 ChatResponse response;
-                if (string.Equals(request.AgentName, "Gemini", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(agent.Type, "Gemini", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.Prompt);
+                    response = await _geminiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
-                else if (string.Equals(request.AgentName, "Deepseek", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(agent.Type, "Deepseek", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.Prompt);
+                    response = await _deepseekService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
-                else if (string.Equals(request.AgentName, "GoogleCloud VertexAI", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(agent.Type, "GoogleCloud VertexAI", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.ModelName, request.Prompt);
+                    response = await _vertexAiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
-                else if (string.Equals(request.AgentName, "GoogleCloud TextToSpeech", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(agent.Type, "GoogleCloud TextToSpeech", StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.Prompt);
+                    response = await _textToSpeechService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
                 else
                 {
-                    return BadRequest($"Unknown agent: {request.AgentName}");
+                    return BadRequest($"Unsupported agent service: {agent.Type}");
                 }
 
                 return Ok(response);
@@ -107,29 +106,6 @@ namespace API.Controllers
                 return StatusCode(500, new { error = ex.Message });
             }
         }
-    }
-
-    public class ChatRequest
-    {
-        public string AgentName { get; set; }
-        public string ModelName { get; set; }
-        public string Prompt { get; set; }
-    }
-
-    public class ChatResponse
-    {
-        public string Content { get; set; }
-        public ChatResponseType Type { get; set; }
-        public List<string>? ImageUrls { get; set; }
-        public List<string>? AudioUrls { get; set; }
-        public string? ErrorMessage { get; set; }
-    }
-
-    public enum ChatResponseType
-    {
-        Text,
-        Image,
-        Audio
     }
 
     public class PromptAnalysisResponse

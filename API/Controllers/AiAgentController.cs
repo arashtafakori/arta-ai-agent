@@ -6,6 +6,7 @@ using System.Linq;
 using Artasoft.Utils.Api;
 using Microsoft.AspNetCore.Authorization;
 using API.ChronicleClientService;
+using API.Controllers.DTOs;
 
 namespace API.Controllers
 {
@@ -34,6 +35,7 @@ namespace API.Controllers
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
+                Order = a.Order,
                 VersionId = a.VersionId,
                 UpdatedAt = a.UpdatedAt
             }).ToList();
@@ -58,6 +60,7 @@ namespace API.Controllers
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
+                Order = a.Order,
                 VersionId = a.VersionId,
                 UpdatedAt = a.UpdatedAt
             };
@@ -77,25 +80,33 @@ namespace API.Controllers
             if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Type))
                 return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Type are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
 
-            var a = _service.Create(request.Type!, request.Name!, request.Configuration, request.IsEnabled);
-            var dto = new AiAgentDto
+            try
             {
-                Id = a.Id,
-                Type = a.Type,
-                Name = a.Name,
-                Configuration = a.Configuration,
-                IsEnabled = a.IsEnabled,
-                VersionId = a.VersionId,
-                UpdatedAt = a.UpdatedAt
-            };
+                var a = _service.Create(request.Type!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
+                var dto = new AiAgentDto
+                {
+                    Id = a.Id,
+                    Type = a.Type,
+                    Name = a.Name,
+                    Configuration = a.Configuration,
+                    IsEnabled = a.IsEnabled,
+                    Order = a.Order,
+                    VersionId = a.VersionId,
+                    UpdatedAt = a.UpdatedAt
+                };
 
-            return CreatedAtAction(nameof(Get), new { }, new ApiResponse<AiAgentDto>
+                return CreatedAtAction(nameof(Get), new { }, new ApiResponse<AiAgentDto>
+                {
+                    Success = true,
+                    Data = dto,
+                    Error = null,
+                    Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
+                });
+            }
+            catch (ApplicationValidationException ex)
             {
-                Success = true,
-                Data = dto,
-                Error = null,
-                Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
-            });
+                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = ex.Message }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
+            }
         }
 
         [HttpPut]
@@ -112,26 +123,34 @@ namespace API.Controllers
                 });
             }
 
-            _service.UpdateInfo(request.Id!, request.Type, request.Name, request.Configuration, request.IsEnabled);
-            var updated = _service.GetById(request.Id!);
-            var dto = updated == null ? null : new AiAgentDto
+            try
             {
-                Id = updated.Id,
-                Type = updated.Type,
-                Name = updated.Name,
-                Configuration = updated.Configuration,
-                IsEnabled = updated.IsEnabled,
-                VersionId = updated.VersionId,
-                UpdatedAt = updated.UpdatedAt
-            };
+                _service.UpdateInfo(request.Id!, request.Type, request.Name, request.Configuration, request.IsEnabled, request.Order);
+                var updated = _service.GetById(request.Id!);
+                var dto = updated == null ? null : new AiAgentDto
+                {
+                    Id = updated.Id,
+                    Type = updated.Type,
+                    Name = updated.Name,
+                    Configuration = updated.Configuration,
+                    IsEnabled = updated.IsEnabled,
+                    Order = updated.Order,
+                    VersionId = updated.VersionId,
+                    UpdatedAt = updated.UpdatedAt
+                };
 
-            return Ok(new ApiResponse<AiAgentDto>
+                return Ok(new ApiResponse<AiAgentDto>
+                {
+                    Success = true,
+                    Data = dto,
+                    Error = null,
+                    Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
+                });
+            }
+            catch (ApplicationValidationException ex)
             {
-                Success = true,
-                Data = dto,
-                Error = null,
-                Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
-            });
+                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = ex.Message }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
+            }
         }
 
         [HttpDelete("{id}")]
