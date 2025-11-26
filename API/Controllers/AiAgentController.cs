@@ -6,7 +6,7 @@ using System.Linq;
 using Artasoft.Utils.Api;
 using Microsoft.AspNetCore.Authorization;
 using API.ChronicleClientService;
-using API.Controllers.DTOs;
+using Artasoft.Utils.Application;
 
 namespace API.Controllers
 {
