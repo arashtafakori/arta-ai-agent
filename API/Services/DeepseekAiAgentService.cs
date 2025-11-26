@@ -83,6 +83,10 @@ Determine:
 
             if (!response.IsSuccessStatusCode)
             {
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    throw new ConfigurationException("Invalid API key for Deepseek.", "Deepseek");
+                }
                 _logger.LogWarning("Failed to analyze prompt, falling back to text response. Error: {Error}", responseContent);
                 return new PromptAnalysisResponse
                 {
@@ -248,6 +252,10 @@ Determine:
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                    {
+                        throw new ConfigurationException("Invalid API key for Deepseek.", "Deepseek");
+                    }
                     _logger.LogError("Deepseek API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
                     throw new Exception($"Deepseek API error: {response.StatusCode} - {responseContent}");
                 }

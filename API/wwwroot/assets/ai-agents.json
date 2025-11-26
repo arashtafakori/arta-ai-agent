@@ -1,8 +1,23 @@
 [
   {
-    "type": "API key-based AI",
-    "name": "Gemini",
+    "service": "GoogleCloud Project",
+    "name": "my googlecloud project agent",
     "isEnabled": true,
+    "order": 0,
+    "configuration": {
+      "promptBased": false,
+      "projectId": "",
+      "location": "us-central1",
+      "serviceAccount": {
+        "jsonPath": "./files/"
+      }
+    }
+  },
+  {
+    "service": "Gemini",
+    "name": "my gemini agent",
+    "isEnabled": true,
+    "order": 1,
     "configuration": {
       "promptBased": true,
       "modals": [
@@ -14,26 +29,27 @@
       "apiKey": null,
       "models": [
         {
-          "name": "Gemini 3 Pro Preview",
-          "identifier": "models/gemini-3-pro-preview",
-          "api_parameters": {},
+          "modelName": "Gemini 3 Pro Preview",
+          "modelVersion": "models/gemini-3-pro-preview",
           "description": "",
-          "isEnabled": true
+          "isEnabled": true,
+          "order": 0
         },
         {
-          "name": "Gemini 2.5 Flash Preview",
-          "identifier": "models/gemini-2.5-flash-preview-09-2025",
-          "api_parameters": {},
+          "modelName": "Gemini 2.5 Flash Preview",
+          "modelVersion": "models/gemini-2.5-flash-preview-09-2025",
           "description": "",
-          "isEnabled": true
+          "isEnabled": true,
+          "order": 1
         }
       ]
     }
   },
   {
-    "type": "API key-based AI",
-    "name": "Deepseek",
+    "service": "Deepseek",
+    "name": "may deepseek agent",
     "isEnabled": true,
+    "order": 2,
     "configuration": {
       "promptBased": true,
       "modals": [
@@ -44,39 +60,27 @@
       "apiKey": null,
       "models": [
         {
-          "name": "Deepseek Chat",
-          "identifier": "deepseek-chat",
-          "api_parameters": {},
+          "modelName": "Deepseek Chat",
+          "modelVersion": "deepseek-chat",
           "description": "",
-          "isEnabled": true
+          "isEnabled": true,
+          "order": 0
         },
         {
-          "name": "Deepseek Reasoner",
-          "identifier": "deepseek-reasoner",
-          "api_parameters": {},
+          "modelName": "Deepseek Reasoner",
+          "modelVersion": "deepseek-reasoner",
           "description": "",
-          "isEnabled": true
+          "isEnabled": true,
+          "order": 1
         }
       ]
     }
   },
   {
-    "type": "Managed AI",
-    "name": "GoogleCloud Project",
+    "service": "GoogleCloud VertexAI",
+    "name": "my googlecloud vertexai agent",
     "isEnabled": true,
-    "configuration": {
-      "promptBased": false,
-      "projectId": "",
-      "location": "us-central1",
-      "serviceAccount": {
-        "jsonPath": "./files/"
-      }
-    }
-  },
-  {
-    "type": "Managed AI",
-    "name": "GoogleCloud VertexAI",
-    "isEnabled": true,
+    "order": 3,
     "configuration": {
       "promptBased": true,
       "modals": [
@@ -84,33 +88,40 @@
       ],
       "models": [
         {
-          "name": "Imagen 4 Ultra",
-          "identifier": "imagen-4.0-ultra-generate-001",
-          "api_parameters": {},
-          "description": "Price $0.06\nCapability: Highest quality generation.\nUse case: Highest possible quality and detail. As this is often in preview, its availability might be limited to specific projects.",
-          "isEnabled": true
+          "modelType": "Image Generation",
+          "modelName": "Imagen 4 Ultra for Image Generation",
+          "modelId": "publishers/google/models/imagen-4.0-ultra-generate-001",
+          "modelVersion": "google/imagen-4.0-ultra-generate-001",
+          "description": "Price $0.06\nImagen 4 for Image Generation brings Google's advanced text-to-image technology to application developers. Imagen boasts a variety of image generation features to help organizations create images that match their specific brand requirements with the same enterprise-grade reliability and governance you're used to with Imagen.\nhttps://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagen-4.0-ultra-generate-001",
+          "isEnabled": true,
+          "order": 0
         },
         {
-          "name": "imagen-4.0-generate-001",
-          "identifier": "imagen-4",
-          "api_parameters": {},
-          "description": "Price $0.04\nCapability: Standard high-quality.\nUse case: The primary, high-quality Imagen 4 model. Balances quality and performance. This is the recommended starting point for Imagen 4.",
-          "isEnabled": true
+          "modelType": "Image Generation",
+          "modelName": "Imagen 4 for Image Generation",
+          "modelId": "publishers/google/models/imagen-4.0-generate-001",
+          "modelVersion": "google/imagen-4.0-generate-001",
+          "description": "Price $0.04\nImagen 4 for Image Generation brings Google's advanced text-to-image technology to application developers. Imagen boasts a variety of image generation features to help organizations create images that match their specific brand requirements with the same enterprise-grade reliability and governance you're used to with Imagen.\nhttps://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagen-4.0-generate-001",
+          "isEnabled": true,
+          "order": 1
         },
         {
-          "name": "Imagen 4 Fast",
-          "identifier": "$$\text{imagen-4.0-fast-generate-001}$$",
-          "api_parameters": {},
-          "description": "Price $0.02\nCapability: Faster, optimized generation.\nUse case: The Fast capability is often a parameter or a feature of the base model rather than a separate model endpoint. You would typically use the imagen-4 model and optimize for speed if the API allows.",
-          "isEnabled": true
+          "modelType": "Image Generation",
+          "modelName": "Imagen 4 Fast for Image Generation",
+          "modelId": "publishers/google/models/imagen-4.0-fast-generate-001",
+          "modelVersion": "google/imagen-4.0-fast-generate-001",
+          "description": "Price $0.02\nImagen 4 for Image Generation brings Google's advanced text-to-image technology to application developers. Imagen boasts a variety of image generation features to help organizations create images that match their specific brand requirements with the same enterprise-grade reliability and governance you're used to with Imagen.\nhttps://console.cloud.google.com/vertex-ai/publishers/google/model-garden/imagen-4.0-fast-generate-001,,
+          "isEnabled": true,
+          "order": 2
         }
       ]
     }
   },
   {
-    "type": "Managed AI",
-    "name": "GoogleCloud TextToSpeech",
+    "service": "GoogleCloud TextToSpeech",
+    "name": "my googlecloud texttospeech agent",
     "isEnabled": true,
+    "order": 4,
     "configuration": {
       "promptBased": true,
       "modals": [
@@ -123,7 +134,8 @@
           "languageCode": "en-IN",
           "voiceName": "en-IN-Chirp3-HD-Kore",
           "ssmlGender": "FEMALE",
-          "isEnabled": true
+          "isEnabled": true,
+          "order": 0
         }
       ]
     }

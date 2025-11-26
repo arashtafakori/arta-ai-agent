@@ -96,6 +96,10 @@ Determine:
 
             if (!response.IsSuccessStatusCode)
             {
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    throw new ConfigurationException("Invalid API key for Gemini.", "Gemini");
+                }
                 _logger.LogWarning("Failed to analyze prompt, falling back to text response. Error: {Error}", responseContent);
                 return new PromptAnalysisResponse
                 {
@@ -372,6 +376,10 @@ Determine:
 
             if (!response.IsSuccessStatusCode)
             {
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    throw new ConfigurationException("Invalid API key for Gemini.", "Gemini");
+                }
                 _logger.LogError("Gemini API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
                 throw new Exception($"Gemini API error: {response.StatusCode} - {responseContent}");
             }
