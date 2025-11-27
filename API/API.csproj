@@ -9,12 +9,16 @@
   <ItemGroup>
     <Compile Remove="databases\**" />
     <Compile Remove="Infrastructure.PostgreSQL\**" />
+    <Compile Remove="wwwroot\assets\NewFolder\**" />
     <Content Remove="databases\**" />
     <Content Remove="Infrastructure.PostgreSQL\**" />
+    <Content Remove="wwwroot\assets\NewFolder\**" />
     <EmbeddedResource Remove="databases\**" />
     <EmbeddedResource Remove="Infrastructure.PostgreSQL\**" />
+    <EmbeddedResource Remove="wwwroot\assets\NewFolder\**" />
     <None Remove="databases\**" />
     <None Remove="Infrastructure.PostgreSQL\**" />
+    <None Remove="wwwroot\assets\NewFolder\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,7 +41,6 @@
   <ItemGroup>
     <Folder Include="files\" />
     <Folder Include="Seeders\" />
-    <Folder Include="wwwroot\" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,7 @@
+[
+  {"service": "Gemini", "iconPath":"assets/ai-agent-service-icons/gemini.png"},
+  {"service": "Deepseek", "iconPath":"assets/ai-agent-service-icons/deepseek.png"},
+  {"service": "GoogleCloud Project", "iconPath":"assets/ai-agent-service-icons/googlecloud_project.png"},
+  {"service": "GoogleCloud VertexAI", "iconPath":"assets/ai-agent-service-icons/googlecloud_vertex_ai.png"},
+  {"service": "GoogleCloud TextToSpeech", "iconPath":"assets/ai-agent-service-icons/googlecloud_text_to_speech.png"}
+]
