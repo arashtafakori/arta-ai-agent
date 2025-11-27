@@ -33,20 +33,20 @@ namespace Application
             return aiAgent!;
         }
 
-        public AiAgent Create(string type, string name, AiAgentConfiguration? configuration, bool isEnabled, int order)
+        public AiAgent Create(string service, string name, AiAgentConfiguration? configuration, bool isEnabled, int order)
         {
             var configurationJson = configuration != null ? JsonSerializer.Serialize(configuration) : null;
-            return Create(type, name, configurationJson, isEnabled, order);
+            return Create(service, name, configurationJson, isEnabled, order);
         }
 
-        public AiAgent Create(string type, string name, string? configuration, bool isEnabled, int order)
+        public AiAgent Create(string service, string name, string? configuration, bool isEnabled, int order)
         {
             // Check for duplicate name
             var existing = _aiAgentRepository.GetByName(name);
             if (existing != null)
                 throw new ApplicationValidationException("An AI Agent with this name already exists.");
 
-            var aiAgent = AiAgent.Create(type, name, configuration, isEnabled, order);
+            var aiAgent = AiAgent.Create(service, name, configuration, isEnabled, order);
             _aiAgentRepository.Add(aiAgent);
 
             var json = SerializeSnapshot(aiAgent);
@@ -55,7 +55,7 @@ namespace Application
             return aiAgent;
         }
 
-        public void UpdateInfo(string id, string? type, string? name, string? configuration, bool? isEnabled, int? order)
+        public void UpdateInfo(string id, string? service, string? name, string? configuration, bool? isEnabled, int? order)
         {
             var aiAgent = _aiAgentRepository.GetById(id);
             if (aiAgent == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.AiAgent);
@@ -68,7 +68,7 @@ namespace Application
                     throw new ApplicationValidationException("An AI Agent with this name already exists.");
             }
 
-            aiAgent.UpdateInfo(type, name, configuration, isEnabled, order);
+            aiAgent.UpdateInfo(service, name, configuration, isEnabled, order);
             _aiAgentRepository.UpdateInfo(aiAgent);
 
             var json = SerializeSnapshot(aiAgent);
@@ -93,7 +93,7 @@ namespace Application
             var payload = new Dictionary<string, object?>
             {
                 ["id"] = a.Id,
-                ["type"] = a.Type,
+                ["service"] = a.Service,
                 ["name"] = a.Name,
                 ["configuration"] = a.Configuration,
                 ["isEnabled"] = a.IsEnabled,

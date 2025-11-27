@@ -6,7 +6,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Application;
 using System.Text.Json;
- 
+using Domain;
+
 namespace API.Controllers
 {
     [ApiController]
@@ -47,7 +48,7 @@ namespace API.Controllers
             { 
                 agent.Id, 
                 agent.Name, 
-                agent.Type, 
+                agent.Service, 
                 Configuration = agent.Configuration 
             });
         }
@@ -76,25 +77,25 @@ namespace API.Controllers
                 }
 
                 ChatResponse response;
-                if (string.Equals(agent.Type, "Gemini", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(agent.Service, AiAgentServices.Gemini, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _geminiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
-                else if (string.Equals(agent.Type, "Deepseek", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(agent.Service, AiAgentServices.Deepseek, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _deepseekService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
-                else if (string.Equals(agent.Type, "GoogleCloud VertexAI", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(agent.Service, AiAgentServices.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _vertexAiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
-                else if (string.Equals(agent.Type, "GoogleCloud TextToSpeech", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(agent.Service, AiAgentServices.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _textToSpeechService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
                 }
                 else
                 {
-                    return BadRequest($"Unsupported agent service: {agent.Type}");
+                    return BadRequest($"Unsupported agent service: {agent.Service}");
                 }
 
                 return Ok(response);

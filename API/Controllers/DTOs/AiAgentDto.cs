@@ -3,7 +3,7 @@ namespace API.Controllers
     public class AiAgentDto
     {
         public string? Id { get; set; }
-        public string? Type { get; set; }
+        public string? Service { get; set; }
         public string? Name { get; set; }
         public string? Configuration { get; set; }
         public bool IsEnabled { get; set; }
@@ -14,7 +14,7 @@ namespace API.Controllers
 
     public class CreateAiAgentRequest
     {
-        public string? Type { get; set; }
+        public string? Service { get; set; }
         public string? Name { get; set; }
         public string? Configuration { get; set; }
         public bool IsEnabled { get; set; }
@@ -24,7 +24,7 @@ namespace API.Controllers
     public class UpdateAiAgentRequest
     {
         public string? Id { get; set; }
-        public string? Type { get; set; }
+        public string? Service { get; set; }
         public string? Name { get; set; }
         public string? Configuration { get; set; }
         public bool? IsEnabled { get; set; }

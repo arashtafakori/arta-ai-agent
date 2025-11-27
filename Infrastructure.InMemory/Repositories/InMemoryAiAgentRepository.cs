@@ -16,7 +16,7 @@ namespace Infrastructure.InMemory
             _db.Database.EnsureCreated();
             return _db.AiAgents.AsNoTracking()
                 .OrderBy(a => a.Name)
-                .Select(a => new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt))
+                .Select(a => new AiAgent(a.Id, a.Service, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt))
                 .ToList();
         }
 
@@ -24,14 +24,14 @@ namespace Infrastructure.InMemory
         {
             _db.Database.EnsureCreated();
             var a = _db.AiAgents.AsNoTracking().FirstOrDefault(x => x.Id == id);
-            return a == null ? null : new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt);
+            return a == null ? null : new AiAgent(a.Id, a.Service, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt);
         }
 
         public AiAgent? GetByName(string name)
         {
             _db.Database.EnsureCreated();
             var a = _db.AiAgents.AsNoTracking().FirstOrDefault(x => x.Name == name);
-            return a == null ? null : new AiAgent(a.Id, a.Type, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt);
+            return a == null ? null : new AiAgent(a.Id, a.Service, a.Name, a.Configuration, a.IsEnabled, a.Order, a.VersionId, a.UpdatedAt);
         }
 
         public void Add(AiAgent aiAgent)
@@ -40,7 +40,7 @@ namespace Infrastructure.InMemory
             _db.AiAgents.Add(new AiAgentEntity
             {
                 Id = aiAgent.Id,
-                Type = aiAgent.Type,
+                Service = aiAgent.Service,
                 Name = aiAgent.Name,
                 Configuration = aiAgent.Configuration,
                 IsEnabled = aiAgent.IsEnabled,
@@ -68,7 +68,7 @@ namespace Infrastructure.InMemory
             _db.Database.EnsureCreated();
             var entity = _db.AiAgents.FirstOrDefault(e => e.Id == aiAgent.Id);
             if (entity == null) return;
-            entity.Type = aiAgent.Type;
+            entity.Service = aiAgent.Service;
             entity.Name = aiAgent.Name;
             entity.Configuration = aiAgent.Configuration;
             entity.IsEnabled = aiAgent.IsEnabled;

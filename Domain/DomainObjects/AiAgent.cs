@@ -7,7 +7,7 @@ namespace Domain
     public class AiAgent
     {
         public string Id { get; }
-        public string Type { get; private set; }
+        public string Service { get; private set; }
         public string Name { get; private set; }
         public string? Configuration { get; private set; }
         public bool IsEnabled { get; private set; }
@@ -15,13 +15,13 @@ namespace Domain
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled, int order)
+        public AiAgent(string id, string service, string name, string? configuration, bool isEnabled, int order)
         {
-            // Validate Type
-            if (string.IsNullOrWhiteSpace(type))
-                throw ApplicationValidationException.RequiredField(nameof(Type));
-            if (type.Length > 50)
-                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Type), 0, 50);
+            // Validate Service
+            if (string.IsNullOrWhiteSpace(service))
+                throw ApplicationValidationException.RequiredField(nameof(Service));
+            if (service.Length > 50)
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Service), 0, 50);
 
             // Validate Name
             if (string.IsNullOrWhiteSpace(name))
@@ -34,7 +34,7 @@ namespace Domain
                 throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Configuration), 0, 20000);
 
             Id = id;
-            Type = type.Trim();
+            Service = service.Trim();
             Name = name.Trim();
             Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
             IsEnabled = isEnabled;
@@ -43,10 +43,10 @@ namespace Domain
             UpdatedAt = DateTime.UtcNow;
         }
 
-        public AiAgent(string id, string type, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
+        public AiAgent(string id, string service, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
         {
             Id = id;
-            Type = type;
+            Service = service;
             Name = name;
             Configuration = configuration;
             IsEnabled = isEnabled;
@@ -55,21 +55,21 @@ namespace Domain
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static AiAgent Create(string type, string name, string? configuration, bool isEnabled, int order)
+        public static AiAgent Create(string service, string name, string? configuration, bool isEnabled, int order)
         {
             var id = NanoId.NewNanoId();
-            return new AiAgent(id, type, name, configuration, isEnabled, order);
+            return new AiAgent(id, service, name, configuration, isEnabled, order);
         }
 
-        public void UpdateInfo(string? type, string? name, string? configuration, bool? isEnabled, int? order)
+        public void UpdateInfo(string? service, string? name, string? configuration, bool? isEnabled, int? order)
         {
-            if (type != null)
+            if (service != null)
             {
-                if (string.IsNullOrWhiteSpace(type))
-                    throw ApplicationValidationException.RequiredField(nameof(Type));
-                if (type.Length > 50)
-                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Type), 0, 50);
-                Type = type.Trim();
+                if (string.IsNullOrWhiteSpace(service))
+                    throw ApplicationValidationException.RequiredField(nameof(Service));
+                if (service.Length > 50)
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Service), 0, 50);
+                Service = service.Trim();
             }
             if (name != null)
             {

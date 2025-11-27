@@ -54,7 +54,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", aiAgent.Id },
-                { "type", aiAgent.Type },
+                { "service", aiAgent.Service },
                 { "name", aiAgent.Name },
                 { "configuration", aiAgent.Configuration != null ? BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value },
                 { "isenabled", aiAgent.IsEnabled },
@@ -75,7 +75,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", aiAgent.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("type", aiAgent.Type)
+                .Set("service", aiAgent.Service)
                 .Set("name", aiAgent.Name)
                 .Set("configuration", aiAgent.Configuration != null ? (BsonValue)BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value)
                 .Set("isenabled", aiAgent.IsEnabled)
@@ -96,7 +96,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             return new AiAgent(
                 doc["_id"].AsString,
-                doc.Contains("type") && !doc["type"].IsBsonNull ? doc["type"].AsString : string.Empty,
+                doc.Contains("service") && !doc["service"].IsBsonNull ? doc["service"].AsString : string.Empty,
                 doc["name"].AsString,
                 doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].ToJson() : null,
                 doc.Contains("isenabled") && !doc["isenabled"].IsBsonNull ? doc["isenabled"].AsBoolean : true,

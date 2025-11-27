@@ -31,7 +31,7 @@ namespace API.Controllers
             var list = items.Select(a => new AiAgentDto
             {
                 Id = a.Id,
-                Type = a.Type,
+                Service = a.Service,
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
@@ -56,7 +56,7 @@ namespace API.Controllers
             var dto = new AiAgentDto
             {
                 Id = a.Id,
-                Type = a.Type,
+                Service = a.Service,
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
@@ -77,16 +77,16 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<AiAgentDto>> Create([FromBody] CreateAiAgentRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Type))
-                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Type are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
+            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Service))
+                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Service are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
 
             try
             {
-                var a = _service.Create(request.Type!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
+                var a = _service.Create(request.Service!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
                 var dto = new AiAgentDto
                 {
                     Id = a.Id,
-                    Type = a.Type,
+                    Service = a.Service,
                     Name = a.Name,
                     Configuration = a.Configuration,
                     IsEnabled = a.IsEnabled,
@@ -125,12 +125,12 @@ namespace API.Controllers
 
             try
             {
-                _service.UpdateInfo(request.Id!, request.Type, request.Name, request.Configuration, request.IsEnabled, request.Order);
+                _service.UpdateInfo(request.Id!, request.Service, request.Name, request.Configuration, request.IsEnabled, request.Order);
                 var updated = _service.GetById(request.Id!);
                 var dto = updated == null ? null : new AiAgentDto
                 {
                     Id = updated.Id,
-                    Type = updated.Type,
+                    Service = updated.Service,
                     Name = updated.Name,
                     Configuration = updated.Configuration,
                     IsEnabled = updated.IsEnabled,
