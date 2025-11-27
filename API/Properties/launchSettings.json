@@ -17,7 +17,7 @@
       "applicationUrl": "http://localhost:5012",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "REPOSITORY_TYPE": "PostgreSQL"
+        "REPOSITORY_TYPE": "MongoDB"
       }
     },
     "IIS Express": {
@@ -27,7 +27,7 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         // Adjustable values: InMemory, PostgreSQL
-        "REPOSITORY_TYPE": "PostgreSQL"
+        "REPOSITORY_TYPE": "MongoDB"
       }
     }
   }
