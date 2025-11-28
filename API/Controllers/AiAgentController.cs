@@ -7,6 +7,10 @@ using Artasoft.Utils.Api;
 using Microsoft.AspNetCore.Authorization;
 using API.ChronicleClientService;
 using Artasoft.Utils.Application;
+using Microsoft.Extensions.Hosting;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace API.Controllers
 {
@@ -17,11 +21,27 @@ namespace API.Controllers
     {
         private readonly AiAgentService _service;
         private readonly IChronicleClient _chronicleClient;
+        private readonly IHostEnvironment _hostingEnvironment;
 
-        public AiAgentController(AiAgentService service, IChronicleClient chronicleClient)
+        public AiAgentController(AiAgentService service, IChronicleClient chronicleClient, IHostEnvironment hostingEnvironment)
         {
             _service = service;
             _chronicleClient = chronicleClient;
+            _hostingEnvironment = hostingEnvironment;
+        }
+
+        [HttpGet("service-types")]
+        public async Task<IActionResult> GetAiAgentServiceTypes()
+        {
+            var path = Path.Combine(_hostingEnvironment.ContentRootPath, "wwwroot", "assets", "ai-agent-services.json");
+            if (!System.IO.File.Exists(path))
+            {
+                return NotFound();
+            }
+
+            var json = await System.IO.File.ReadAllTextAsync(path);
+            var services = JsonSerializer.Deserialize<object>(json);
+            return Ok(services);
         }
 
         [HttpGet]
