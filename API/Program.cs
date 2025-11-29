@@ -202,6 +202,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 // Ensure CORS applies to static files and APIs
 app.UseCors("AllowAll");
 

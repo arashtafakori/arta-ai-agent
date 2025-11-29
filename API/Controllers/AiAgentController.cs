@@ -100,33 +100,26 @@ namespace API.Controllers
             if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Service))
                 return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Service are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
 
-            try
+            var a = _service.Create(request.Service!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
+            var dto = new AiAgentDto
             {
-                var a = _service.Create(request.Service!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
-                var dto = new AiAgentDto
-                {
-                    Id = a.Id,
-                    Service = a.Service,
-                    Name = a.Name,
-                    Configuration = a.Configuration,
-                    IsEnabled = a.IsEnabled,
-                    Order = a.Order,
-                    VersionId = a.VersionId,
-                    UpdatedAt = a.UpdatedAt
-                };
+                Id = a.Id,
+                Service = a.Service,
+                Name = a.Name,
+                Configuration = a.Configuration,
+                IsEnabled = a.IsEnabled,
+                Order = a.Order,
+                VersionId = a.VersionId,
+                UpdatedAt = a.UpdatedAt
+            };
 
-                return CreatedAtAction(nameof(Get), new { }, new ApiResponse<AiAgentDto>
-                {
-                    Success = true,
-                    Data = dto,
-                    Error = null,
-                    Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
-                });
-            }
-            catch (ApplicationValidationException ex)
+            return CreatedAtAction(nameof(Get), new { }, new ApiResponse<AiAgentDto>
             {
-                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = ex.Message }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
-            }
+                Success = true,
+                Data = dto,
+                Error = null,
+                Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
+            });
         }
 
         [HttpPut]
@@ -143,34 +136,27 @@ namespace API.Controllers
                 });
             }
 
-            try
+            _service.UpdateInfo(request.Id!, request.Service, request.Name, request.Configuration, request.IsEnabled, request.Order);
+            var updated = _service.GetById(request.Id!);
+            var dto = updated == null ? null : new AiAgentDto
             {
-                _service.UpdateInfo(request.Id!, request.Service, request.Name, request.Configuration, request.IsEnabled, request.Order);
-                var updated = _service.GetById(request.Id!);
-                var dto = updated == null ? null : new AiAgentDto
-                {
-                    Id = updated.Id,
-                    Service = updated.Service,
-                    Name = updated.Name,
-                    Configuration = updated.Configuration,
-                    IsEnabled = updated.IsEnabled,
-                    Order = updated.Order,
-                    VersionId = updated.VersionId,
-                    UpdatedAt = updated.UpdatedAt
-                };
+                Id = updated.Id,
+                Service = updated.Service,
+                Name = updated.Name,
+                Configuration = updated.Configuration,
+                IsEnabled = updated.IsEnabled,
+                Order = updated.Order,
+                VersionId = updated.VersionId,
+                UpdatedAt = updated.UpdatedAt
+            };
 
-                return Ok(new ApiResponse<AiAgentDto>
-                {
-                    Success = true,
-                    Data = dto,
-                    Error = null,
-                    Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
-                });
-            }
-            catch (ApplicationValidationException ex)
+            return Ok(new ApiResponse<AiAgentDto>
             {
-                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = ex.Message }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
-            }
+                Success = true,
+                Data = dto,
+                Error = null,
+                Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
+            });
         }
 
         [HttpDelete("{id}")]
