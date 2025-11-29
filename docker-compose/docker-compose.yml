@@ -14,7 +14,7 @@ services:
     ports:
       - "27019:27017"
     volumes:
-      - mongodata:/data/db
+      - mongodata-ai-agent-service:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 5s
@@ -57,6 +57,6 @@ networks:
     name: arta
 
 volumes:
-  mongodata:
+  mongodata-ai-agent-service:
 
 
