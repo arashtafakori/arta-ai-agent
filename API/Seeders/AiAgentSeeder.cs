@@ -41,9 +41,7 @@ namespace API.Seeders
             var jsonPath = Path.Combine(assetsDir, "ai-agents.json");
 
             if (!File.Exists(jsonPath))
-            {
                 return;
-            }
 
             var json = await File.ReadAllTextAsync(jsonPath, stoppingToken);
             var items = JsonSerializer.Deserialize<List<AiAgentSeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<AiAgentSeedItem>();
@@ -52,8 +50,10 @@ namespace API.Seeders
             {
                 return;
             }
+            
+            if (service.List().Any())
+                return;
 
-            // Idempotent: check by name before create
             foreach (var item in items)
             {
                 var existing = service.List().FirstOrDefault(a => string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
