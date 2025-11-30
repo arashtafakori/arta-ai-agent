@@ -233,7 +233,21 @@ if (!string.IsNullOrWhiteSpace(identityAuthority) && !disableAuth)
 app.UseAuthorization();
 
 // Lightweight health check endpoint for reachability probes
-app.MapGet("/health", () => Results.Ok());
+// Checks database connectivity
+app.MapGet("/health", (IServiceProvider sp) => 
+{
+    try
+    {
+        using var scope = sp.CreateScope();
+        // Resolving the repository triggers connection/index creation in MongoDB implementation
+        var repo = scope.ServiceProvider.GetRequiredService<Application.IAiAgentRepository>();
+        return Results.Ok();
+    }
+    catch
+    {
+        return Results.StatusCode(503);
+    }
+});
 
 app.MapControllers();
 

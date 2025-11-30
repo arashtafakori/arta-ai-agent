@@ -10,7 +10,7 @@ services:
       - .env
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-myuser}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-mypass}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-ai_agent_mypass}
     ports:
       - "27019:27017"
     volumes:
@@ -32,7 +32,7 @@ services:
     environment:
       ASPNETCORE_URLS: http://+:10022
       REPOSITORY_TYPE: MongoDB
-      MONGO_CONNECTION_STRING: ${MONGO_CONNECTION_STRING:-mongodb://myuser:mypass@mongo:27017/ai-agent-svc?authSource=admin}
+      MONGO_CONNECTION_STRING: ${MONGO_CONNECTION_STRING:-mongodb://myuser:ai_agent_mypass@mongo:27017/ai-agent-svc?authSource=admin}
       # Identity service/Authorization
       DISABLE_AUTH: "false"
       IDENTITY_AUTHORITY: http://arta-identity:10090
