@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
@@ -36,7 +37,7 @@ namespace API.Services
             return model.Contains("gemini", StringComparison.OrdinalIgnoreCase);
         }
 
-        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey)
+        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -91,8 +92,8 @@ Determine:
             var json = JsonSerializer.Serialize(requestBody);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await httpClient.PostAsync(url, content);
-            var responseContent = await response.Content.ReadAsStringAsync();
+            var response = await httpClient.PostAsync(url, content, cancellationToken);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -168,7 +169,7 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt, CancellationToken cancellationToken)
         {
             var agent = _aiAgentRepository.GetById(aiAgentId);
             if (agent == null)
@@ -216,7 +217,7 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey);
+                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey, cancellationToken);
                 var isMultimodal = IsMultimodal(modelIdentifier);
 
                 // If prompt needs image/audio but model is not multimodal, inform user
@@ -237,7 +238,7 @@ Determine:
                         };
                     }
                     // If responseText is empty but no image/audio needed, get a text response
-                    return await GetTextResponseAsync(modelIdentifier, prompt, apiKey);
+                    return await GetTextResponseAsync(modelIdentifier, prompt, apiKey, cancellationToken);
                 }
 
                 var httpClient = _httpClientFactory.CreateClient();
@@ -257,7 +258,7 @@ Determine:
                 {
                     try
                     {
-                        var imageResult = await GenerateImageAsync(prompt, apiKey);
+                        var imageResult = await GenerateImageAsync(prompt, apiKey, cancellationToken);
                         if (!string.IsNullOrEmpty(imageResult))
                         {
                             imageUrls.Add(imageResult);
@@ -283,7 +284,7 @@ Determine:
                 {
                     try
                     {
-                        var audioResult = await GenerateAudioAsync(prompt, apiKey);
+                        var audioResult = await GenerateAudioAsync(prompt, apiKey, cancellationToken);
                         if (!string.IsNullOrEmpty(audioResult))
                         {
                             audioUrls.Add(audioResult);
@@ -331,7 +332,7 @@ Determine:
             }
         }
 
-        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey)
+        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -368,8 +369,8 @@ Determine:
             var json = JsonSerializer.Serialize(requestBody);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await httpClient.PostAsync(url, content);
-            var responseContent = await response.Content.ReadAsStringAsync();
+            var response = await httpClient.PostAsync(url, content, cancellationToken);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -412,8 +413,9 @@ Determine:
             };
         }
 
-        private async Task<string?> GenerateImageAsync(string prompt, string apiKey)
+        private async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             // Note: Gemini doesn't have a built-in image generation API
             // This would need to integrate with Imagen API or another image generation service
             // For now, return null to indicate image generation is not available
@@ -421,8 +423,9 @@ Determine:
             return null;
         }
 
-        private async Task<string?> GenerateAudioAsync(string prompt, string apiKey)
+        private async Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             // Note: Gemini doesn't have a built-in audio generation API
             // This would need to integrate with Text-to-Speech API or another audio generation service
             // For now, return null to indicate audio generation is not available

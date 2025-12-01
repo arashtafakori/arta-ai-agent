@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
@@ -38,8 +39,9 @@ namespace API.Services
             return true;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string voiceId, string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string voiceId, string prompt, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var agent = _aiAgentRepository.GetById(aiAgentId);
             if (agent == null) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent not found.");
             if (!agent.IsEnabled) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent is disabled.");
@@ -121,8 +123,8 @@ namespace API.Services
                 var json = JsonSerializer.Serialize(requestBody);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                var response = await httpClient.PostAsync(url, content);
-                var responseContent = await response.Content.ReadAsStringAsync();
+                var response = await httpClient.PostAsync(url, content, cancellationToken);
+                var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 if (!response.IsSuccessStatusCode)
                 {

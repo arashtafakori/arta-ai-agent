@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Application;
 using System.Text.Json;
@@ -54,7 +55,7 @@ namespace API.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Chat([FromBody] ChatRequest request)
+        public async Task<IActionResult> Chat([FromBody] ChatRequest request, CancellationToken cancellationToken)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.AiAgentId) || string.IsNullOrWhiteSpace(request.ModelId))
             {
@@ -79,19 +80,19 @@ namespace API.Controllers
                 ChatResponse response;
                 if (string.Equals(agent.Service, AiAgentServices.Gemini, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
+                    response = await _geminiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
                 }
                 else if (string.Equals(agent.Service, AiAgentServices.Deepseek, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
+                    response = await _deepseekService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
                 }
                 else if (string.Equals(agent.Service, AiAgentServices.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
+                    response = await _vertexAiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
                 }
                 else if (string.Equals(agent.Service, AiAgentServices.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt);
+                    response = await _textToSpeechService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
                 }
                 else
                 {

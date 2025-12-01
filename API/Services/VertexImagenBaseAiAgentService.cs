@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
@@ -35,8 +36,10 @@ namespace API.Services
         public async Task<ChatResponse> GenerateImageAsync(
             string prompt,
             AiAgentConfiguration config,
-            ModelEntry model)
+            ModelEntry model,
+            CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             string? accessToken = null;
             string? projectId = null;
             string? location = null;
@@ -73,7 +76,7 @@ namespace API.Services
                 accessToken = await GetAccessTokenAsync(serviceAccountJsonPath);
             }
 
-            return await GenerateImageInternalAsync(prompt, projectId!, location!, accessToken!, model);
+            return await GenerateImageInternalAsync(prompt, projectId!, location!, accessToken!, model, cancellationToken);
         }
 
         private async Task<string> GetAccessTokenAsync(string serviceAccountJsonPath)
@@ -118,8 +121,9 @@ namespace API.Services
             }
         }
 
-        protected virtual async Task<ChatResponse> GenerateImageInternalAsync(string prompt, string projectId, string location, string accessToken, ModelEntry model)
+        protected virtual async Task<ChatResponse> GenerateImageInternalAsync(string prompt, string projectId, string location, string accessToken, ModelEntry model, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(5);
 
@@ -164,8 +168,8 @@ namespace API.Services
 
             httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
-            var response = await httpClient.PostAsync(url, content);
-            var responseContent = await response.Content.ReadAsStringAsync();
+            var response = await httpClient.PostAsync(url, content, cancellationToken);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {

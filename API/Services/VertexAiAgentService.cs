@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
@@ -33,7 +34,7 @@ namespace API.Services
             _fastService = fastService;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt, CancellationToken cancellationToken)
         {
             var agent = _aiAgentRepository.GetById(aiAgentId);
             if (agent == null)
@@ -73,16 +74,16 @@ namespace API.Services
             
             if (selectedModel.ModelName.Contains("Ultra", StringComparison.OrdinalIgnoreCase))
             {
-                return await _ultraService.GenerateImageAsync(prompt, config, selectedModel);
+                return await _ultraService.GenerateImageAsync(prompt, config, selectedModel, cancellationToken);
             }
             else if (selectedModel.ModelName.Contains("Fast", StringComparison.OrdinalIgnoreCase))
             {
-                return await _fastService.GenerateImageAsync(prompt, config, selectedModel);
+                return await _fastService.GenerateImageAsync(prompt, config, selectedModel, cancellationToken);
             }
             else
             {
                 // Default to normal Imagen 4 if not Ultra or Fast
-                return await _normalService.GenerateImageAsync(prompt, config, selectedModel);
+                return await _normalService.GenerateImageAsync(prompt, config, selectedModel, cancellationToken);
             }
         }
     }

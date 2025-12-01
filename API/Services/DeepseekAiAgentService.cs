@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
@@ -36,7 +37,7 @@ namespace API.Services
             return false;
         }
 
-        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey)
+        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -78,8 +79,8 @@ Determine:
             var json = JsonSerializer.Serialize(requestBody);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var response = await httpClient.PostAsync(url, content);
-            var responseContent = await response.Content.ReadAsStringAsync();
+            var response = await httpClient.PostAsync(url, content, cancellationToken);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -141,7 +142,7 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt)
+        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt, CancellationToken cancellationToken)
         {
             var agent = _aiAgentRepository.GetById(aiAgentId);
             if (agent == null)
@@ -189,7 +190,7 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey);
+                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey, cancellationToken);
                 var isMultimodal = IsMultimodal(modelIdentifier);
 
                 // Deepseek is text-only, so inform user if they request images/audio
@@ -244,8 +245,8 @@ Determine:
                 var json = JsonSerializer.Serialize(requestBody);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                var response = await httpClient.PostAsync(url, content);
-                var responseContent = await response.Content.ReadAsStringAsync();
+                var response = await httpClient.PostAsync(url, content, cancellationToken);
+                var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 if (!response.IsSuccessStatusCode)
                 {
