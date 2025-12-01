@@ -101,6 +101,15 @@ namespace API.Controllers
 
                 return Ok(response);
             }
+            catch (ConfigurationException ex)
+            {
+                return BadRequest(new 
+                { 
+                    type = "ConfigurationError", 
+                    message = ex.Message, 
+                    agentId = request.AiAgentId 
+                });
+            }
             catch (Exception ex)
             {
                 // In a real app, we might want to map specific exceptions to status codes
