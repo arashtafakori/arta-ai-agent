@@ -46,6 +46,12 @@ namespace Application
             if (existing != null)
                 throw new ApplicationValidationException("An AI Agent with this name already exists.");
 
+            if (order <= 0)
+            {
+                var allAgents = _aiAgentRepository.GetAll().ToList();
+                order = allAgents.Any() ? allAgents.Max(a => a.Order) + 1 : 1;
+            }
+
             var aiAgent = AiAgent.Create(service, name, configuration, isEnabled, order);
             _aiAgentRepository.Add(aiAgent);
 
