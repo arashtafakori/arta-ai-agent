@@ -83,32 +83,63 @@ namespace API.Services
         {
             try
             {
-                if (!File.Exists(serviceAccountJsonPath))
+                GoogleCredential credential;
+
+                // If the jsonPath is an HTTP/HTTPS URL, fetch the service account JSON over HTTP.
+                if (serviceAccountJsonPath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                    serviceAccountJsonPath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                 {
-                    var relativePath = Path.Combine(AppContext.BaseDirectory, serviceAccountJsonPath);
-                    if (File.Exists(relativePath))
+                    // Re-map localhost URLs to the internal MEDIA_SERVICE_URL when running in Docker.
+                    var originalUri = new Uri(serviceAccountJsonPath);
+                    var mediaBaseUrl = Environment.GetEnvironmentVariable("MEDIA_SERVICE_URL");
+                    string effectiveUrl;
+
+                    if (!string.IsNullOrWhiteSpace(mediaBaseUrl))
                     {
-                        serviceAccountJsonPath = relativePath;
+                        var baseUri = new Uri(mediaBaseUrl.TrimEnd('/'));
+                        effectiveUrl = new Uri(baseUri, originalUri.PathAndQuery).ToString();
                     }
-                    else if (serviceAccountJsonPath.StartsWith("./"))
+                    else
                     {
-                        relativePath = Path.Combine(AppContext.BaseDirectory, serviceAccountJsonPath.Substring(2));
+                        // Fallback to the original absolute URL (useful for local non-Docker runs).
+                        effectiveUrl = serviceAccountJsonPath;
+                    }
+
+                    var httpClient = _httpClientFactory.CreateClient();
+                    using var response = await httpClient.GetAsync(effectiveUrl);
+                    response.EnsureSuccessStatusCode();
+
+                    await using var stream = await response.Content.ReadAsStreamAsync();
+                    credential = GoogleCredential.FromStream(stream)
+                        .CreateScoped("https://www.googleapis.com/auth/cloud-platform");
+                }
+                else
+                {
+                    // File-system based resolution (original behaviour).
+                    if (!File.Exists(serviceAccountJsonPath))
+                    {
+                        var relativePath = Path.Combine(AppContext.BaseDirectory, serviceAccountJsonPath);
                         if (File.Exists(relativePath))
                         {
                             serviceAccountJsonPath = relativePath;
                         }
+                        else if (serviceAccountJsonPath.StartsWith("./"))
+                        {
+                            relativePath = Path.Combine(AppContext.BaseDirectory, serviceAccountJsonPath.Substring(2));
+                            if (File.Exists(relativePath))
+                            {
+                                serviceAccountJsonPath = relativePath;
+                            }
+                        }
                     }
-                }
 
-                if (!File.Exists(serviceAccountJsonPath))
-                {
-                    throw new ConfigurationException("ConfigurationError", $"Service account key file not found at: {serviceAccountJsonPath}");
-                }
+                    if (!File.Exists(serviceAccountJsonPath))
+                    {
+                        throw new ConfigurationException("ConfigurationError", $"Service account key file not found at: {serviceAccountJsonPath}");
+                    }
 
-                GoogleCredential credential;
-                using (var stream = new FileStream(serviceAccountJsonPath, FileMode.Open, FileAccess.Read))
-                {
-                    credential = GoogleCredential.FromStream(stream)
+                    using var fileStream = new FileStream(serviceAccountJsonPath, FileMode.Open, FileAccess.Read);
+                    credential = GoogleCredential.FromStream(fileStream)
                         .CreateScoped("https://www.googleapis.com/auth/cloud-platform");
                 }
 
