@@ -40,43 +40,52 @@ namespace API.Services
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
             string? accessToken = null;
             string? projectId = null;
             string? location = null;
 
-            if (config.BasedOnApiKey)
+            // We always need a Google Cloud Project agent for Vertex Imagen to resolve
+            // the Project ID and Location, regardless of whether we authenticate via
+            // API key or OAuth2 service account.
+            if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
+                throw new ConfigurationException("ConfigurationError", "Google Cloud Project Service ID is required for Vertex AI Imagen.");
+
+            var projectAgent = _aiAgentRepository.GetById(config.GoogleCloudProjectServiceId);
+            if (projectAgent == null)
+                throw new ConfigurationException("ConfigurationError", "Google Cloud Project Agent not found.");
+
+            if (!projectAgent.IsEnabled)
+                throw new ConfigurationException("ConfigurationError", "Google Cloud Project Agent is disabled.");
+
+            var projectConfig = JsonSerializer.Deserialize<AiAgentConfiguration>(projectAgent.Configuration!, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (projectConfig == null)
+                throw new ConfigurationException("ConfigurationError", "Invalid Google Cloud Project configuration.");
+
+            projectId = projectConfig.ProjectId;
+            location = projectConfig.Location;
+
+            if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(location))
+                throw new ConfigurationException("ConfigurationError", "Project ID and Location are required in the Google Cloud Project agent.");
+
+            // NOTE:
+            // The Vertex AI PredictionService (aiplatform.googleapis.com) does NOT support
+            // API key authentication. It requires OAuth2 credentials that assert a principal.
+            // Therefore, even if config.BasedOnApiKey is true, we still authenticate using
+            // the service account from the Google Cloud Project agent.
+            if (config.BasedOnApiKey && !string.IsNullOrWhiteSpace(config.ApiKey))
             {
-                // Placeholder for API Key support if applicable for Vertex AI Imagen
-                // Currently Vertex AI generally requires IAM
-                throw new ConfigurationException("ConfigurationError", "API Key authentication is not currently supported for Vertex AI Imagen. Please use Google Cloud Project Service.");
-            }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
-                    throw new ConfigurationException("ConfigurationError", "Google Cloud Project Service ID is required.");
-
-                var projectAgent = _aiAgentRepository.GetById(config.GoogleCloudProjectServiceId);
-                if (projectAgent == null)
-                    throw new ConfigurationException("ConfigurationError", "Google Cloud Project Agent not found.");
-
-                if (!projectAgent.IsEnabled)
-                     throw new ConfigurationException("ConfigurationError", "Google Cloud Project Agent is disabled.");
-
-                var projectConfig = JsonSerializer.Deserialize<AiAgentConfiguration>(projectAgent.Configuration!, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                if (projectConfig == null)
-                    throw new ConfigurationException("ConfigurationError", "Invalid Google Cloud Project configuration.");
-
-                projectId = projectConfig.ProjectId;
-                location = projectConfig.Location;
-                var serviceAccountJsonPath = projectConfig.ServiceAccount?.JsonPath;
-
-                if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(serviceAccountJsonPath))
-                    throw new ConfigurationException("ConfigurationError", "Project ID, Location, and Service Account JSON path are required in the Google Cloud Project agent.");
-
-                accessToken = await GetAccessTokenAsync(serviceAccountJsonPath);
+                _logger.LogWarning("Vertex AI Imagen does not support API key authentication. Falling back to OAuth2 service account credentials.");
             }
 
-            return await GenerateImageInternalAsync(prompt, projectId!, location!, accessToken!, model, cancellationToken);
+            var serviceAccountJsonPath = projectConfig.ServiceAccount?.JsonPath;
+
+            if (string.IsNullOrWhiteSpace(serviceAccountJsonPath))
+                throw new ConfigurationException("ConfigurationError", "Service Account JSON path is required in the Google Cloud Project agent for Vertex AI Imagen.");
+
+            accessToken = await GetAccessTokenAsync(serviceAccountJsonPath);
+
+            return await GenerateImageInternalAsync(prompt, projectId!, location!, accessToken, model, cancellationToken);
         }
 
         private async Task<string> GetAccessTokenAsync(string serviceAccountJsonPath)
@@ -152,7 +161,13 @@ namespace API.Services
             }
         }
 
-        protected virtual async Task<ChatResponse> GenerateImageInternalAsync(string prompt, string projectId, string location, string accessToken, ModelEntry model, CancellationToken cancellationToken)
+        protected virtual async Task<ChatResponse> GenerateImageInternalAsync(
+            string prompt,
+            string projectId,
+            string location,
+            string accessToken,
+            ModelEntry model,
+            CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var httpClient = _httpClientFactory.CreateClient();
