@@ -63,11 +63,11 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<Application.AiAgentService>();
 builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
 builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
-builder.Services.AddScoped<API.Services.VertexAiAgentService>();
+builder.Services.AddScoped<API.Services.GoogleCloudVertexAiAgentService>();
 builder.Services.AddScoped<API.Services.VertexImagen4UltraForImageGenerationAiAgentService>();
 builder.Services.AddScoped<API.Services.VertexImagen4ForImageGenerationAiAgentService>();
 builder.Services.AddScoped<API.Services.VertexImagen4FastForImageGenerationAiAgentService>();
-builder.Services.AddScoped<API.Services.TextToSpeechAiAgentService>();
+builder.Services.AddScoped<API.Services.GoogleCloudTextToSpeechAiAgentService>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)

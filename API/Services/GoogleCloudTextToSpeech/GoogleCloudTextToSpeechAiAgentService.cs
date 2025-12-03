@@ -17,14 +17,14 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class TextToSpeechAiAgentService
+    public class GoogleCloudTextToSpeechAiAgentService
     {
-        private readonly ILogger<TextToSpeechAiAgentService> _logger;
+        private readonly ILogger<GoogleCloudTextToSpeechAiAgentService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IAiAgentRepository _aiAgentRepository;
 
-        public TextToSpeechAiAgentService(
-            ILogger<TextToSpeechAiAgentService> logger, 
+        public GoogleCloudTextToSpeechAiAgentService(
+            ILogger<GoogleCloudTextToSpeechAiAgentService> logger, 
             IHttpClientFactory httpClientFactory,
             IAiAgentRepository aiAgentRepository)
         {

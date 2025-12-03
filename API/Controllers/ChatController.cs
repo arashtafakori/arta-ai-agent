@@ -17,15 +17,15 @@ namespace API.Controllers
     {
         private readonly GeminiAiAgentService _geminiService;
         private readonly DeepseekAiAgentService _deepseekService;
-        private readonly VertexAiAgentService _vertexAiService;
-        private readonly TextToSpeechAiAgentService _textToSpeechService;
+        private readonly GoogleCloudVertexAiAgentService _vertexAiService;
+        private readonly GoogleCloudTextToSpeechAiAgentService _textToSpeechService;
         private readonly AiAgentService _aiAgentService;
 
         public ChatController(
             GeminiAiAgentService geminiService, 
             DeepseekAiAgentService deepseekService,
-            VertexAiAgentService vertexAiService,
-            TextToSpeechAiAgentService textToSpeechService,
+            GoogleCloudVertexAiAgentService vertexAiService,
+            GoogleCloudTextToSpeechAiAgentService textToSpeechService,
             AiAgentService aiAgentService)
         {
             _geminiService = geminiService;

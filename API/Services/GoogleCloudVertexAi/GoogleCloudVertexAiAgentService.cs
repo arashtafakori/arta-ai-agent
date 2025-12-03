@@ -12,16 +12,16 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class VertexAiAgentService
+    public class GoogleCloudVertexAiAgentService
     {
-        private readonly ILogger<VertexAiAgentService> _logger;
+        private readonly ILogger<GoogleCloudVertexAiAgentService> _logger;
         private readonly IAiAgentRepository _aiAgentRepository;
         private readonly VertexImagen4UltraForImageGenerationAiAgentService _ultraService;
         private readonly VertexImagen4ForImageGenerationAiAgentService _normalService;
         private readonly VertexImagen4FastForImageGenerationAiAgentService _fastService;
 
-        public VertexAiAgentService(
-            ILogger<VertexAiAgentService> logger,
+        public GoogleCloudVertexAiAgentService(
+            ILogger<GoogleCloudVertexAiAgentService> logger,
             IAiAgentRepository aiAgentRepository,
             VertexImagen4UltraForImageGenerationAiAgentService ultraService,
             VertexImagen4ForImageGenerationAiAgentService normalService,
