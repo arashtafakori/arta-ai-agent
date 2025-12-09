@@ -78,19 +78,19 @@ namespace API.Controllers
                 }
 
                 ChatResponse response;
-                if (string.Equals(provider.Provider, AiProviderServices.Gemini, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(provider.Provider, AiProviderTypes.Gemini, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
-                else if (string.Equals(provider.Provider, AiProviderServices.Deepseek, StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(provider.Provider, AiProviderTypes.Deepseek, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
-                else if (string.Equals(provider.Provider, AiProviderServices.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
-                else if (string.Equals(provider.Provider, AiProviderServices.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                 {
                     response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }

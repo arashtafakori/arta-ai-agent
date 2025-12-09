@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 namespace API.Controllers
 {
     [ApiController] 
-    [Route("api/v1/ai-agents")]
+    [Route("api/v1/ai-providers")]
     [Authorize]
     public class AiProviderController : ControllerBase
     {
