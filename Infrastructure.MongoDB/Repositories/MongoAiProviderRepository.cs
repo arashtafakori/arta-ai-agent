@@ -14,17 +14,17 @@ namespace Infrastructure.MongoDB.Repositories
 
         public MongoAiProviderRepository(string connectionString) : base(connectionString)
         {
-            _collection = _database.GetCollection<BsonDocument>("ai_agents");
+            _collection = _database.GetCollection<BsonDocument>("ai_providers");
             EnsureIndexes();
         }
 
         protected override void EnsureIndexes()
         {
             var indexKeysName = Builders<BsonDocument>.IndexKeys.Ascending("name");
-            _database.GetCollection<BsonDocument>("ai_agents").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = true }));
+            _database.GetCollection<BsonDocument>("ai_providers").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = true }));
             
             var indexKeysOrder = Builders<BsonDocument>.IndexKeys.Ascending("order");
-            _database.GetCollection<BsonDocument>("ai_agents").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysOrder, new CreateIndexOptions { Unique = false }));
+            _database.GetCollection<BsonDocument>("ai_providers").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysOrder, new CreateIndexOptions { Unique = false }));
         }
 
         public IEnumerable<AiProvider> GetAll()
@@ -88,7 +88,7 @@ namespace Infrastructure.MongoDB.Repositories
 
         public void Clear()
         {
-            _database.DropCollection("ai_agents");
+            _database.DropCollection("ai_providers");
             EnsureIndexes();
         }
 

@@ -145,26 +145,26 @@ Determine:
 
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
         {
-            var agent = _aiProviderRepository.GetById(aiProviderId);
-            if (agent == null)
+            var provider = _aiProviderRepository.GetById(aiProviderId);
+            if (provider == null)
             {
-                throw new ConfigurationException("ConfigurationError", "Deepseek agent not found.");
+                throw new ConfigurationException("ConfigurationError", "Deepseek provider not found.");
             }
 
-            if (!agent.IsEnabled)
+            if (!provider.IsEnabled)
             {
-                throw new ConfigurationException("ConfigurationError", "Deepseek agent is disabled.");
+                throw new ConfigurationException("ConfigurationError", "Deepseek provider is disabled.");
             }
 
-            if (string.IsNullOrWhiteSpace(agent.Configuration))
+            if (string.IsNullOrWhiteSpace(provider.Configuration))
             {
-                throw new ConfigurationException("ConfigurationError", "Deepseek agent configuration is missing.");
+                throw new ConfigurationException("ConfigurationError", "Deepseek provider configuration is missing.");
             }
 
-            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(provider.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (config == null || config.Models.Count == 0)
             {
-                throw new ConfigurationException("ConfigurationError", "No models configured for Deepseek agent.");
+                throw new ConfigurationException("ConfigurationError", "No models configured for Deepseek provider.");
             }
 
             var selectedModel = config.Models.FirstOrDefault(m => m.Id == modelId);

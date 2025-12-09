@@ -42,13 +42,13 @@ namespace API.Services
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string voiceId, string prompt, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var agent = _aiProviderRepository.GetById(aiProviderId);
-            if (agent == null) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent not found.");
-            if (!agent.IsEnabled) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent is disabled.");
-            if (string.IsNullOrWhiteSpace(agent.Configuration)) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent configuration is missing.");
+            var provider = _aiProviderRepository.GetById(aiProviderId);
+            if (provider == null) throw new ConfigurationException("ConfigurationError", "TextToSpeech provider not found.");
+            if (!provider.IsEnabled) throw new ConfigurationException("ConfigurationError", "TextToSpeech provider is disabled.");
+            if (string.IsNullOrWhiteSpace(provider.Configuration)) throw new ConfigurationException("ConfigurationError", "TextToSpeech provider configuration is missing.");
 
-            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (config == null || config.Voices.Count == 0) throw new ConfigurationException("ConfigurationError", "No voices configured for TextToSpeech agent.");
+            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(provider.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (config == null || config.Voices.Count == 0) throw new ConfigurationException("ConfigurationError", "No voices configured for TextToSpeech provider.");
 
             var selectedVoice = config.Voices.FirstOrDefault(v => v.Id == voiceId);
             if (selectedVoice == null) throw new ConfigurationException("ConfigurationError", "Selected voice not found.");
@@ -73,12 +73,12 @@ namespace API.Services
                 if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
                      throw new ConfigurationException("ConfigurationError", "Google Cloud Project Provider ID is required.");
 
-                var googleProjectAgent = _aiProviderRepository.GetById(config.GoogleCloudProjectServiceId);
-                if (googleProjectAgent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent not found.");
-                if (!googleProjectAgent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent is disabled.");
-                if (string.IsNullOrWhiteSpace(googleProjectAgent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent configuration is missing.");
+                var googleProjectProvider = _aiProviderRepository.GetById(config.GoogleCloudProjectServiceId);
+                if (googleProjectProvider == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project provider not found.");
+                if (!googleProjectProvider.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project provider is disabled.");
+                if (string.IsNullOrWhiteSpace(googleProjectProvider.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project provider configuration is missing.");
 
-                var projectConfig = JsonSerializer.Deserialize<AiProviderConfiguration>(googleProjectAgent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var projectConfig = JsonSerializer.Deserialize<AiProviderConfiguration>(googleProjectProvider.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                 if (projectConfig == null) throw new ConfigurationException("ConfigurationError", "Invalid Google Cloud Project configuration.");
 
                 var serviceAccountJsonPath = projectConfig.ServiceAccount?.JsonPath;

@@ -44,19 +44,19 @@ namespace Application
             // Check for duplicate name
             var existing = _aiProviderRepository.GetByName(name);
             if (existing != null)
-                throw new ApplicationValidationException("An AI Agent with this name already exists.");
+                throw new ApplicationValidationException("An AI Provider with this name already exists.");
 
             if (order <= 0)
             {
-                var allAgents = _aiProviderRepository.GetAll().ToList();
-                order = allAgents.Any() ? allAgents.Max(a => a.Order) + 1 : 1;
+                var allProviders = _aiProviderRepository.GetAll().ToList();
+                order = allProviders.Any() ? allProviders.Max(a => a.Order) + 1 : 1;
             }
 
             var aiProvider = AiProvider.Create(provider, name, configuration, isEnabled, order);
             _aiProviderRepository.Add(aiProvider);
 
             var json = SerializeSnapshot(aiProvider);
-            var enhanced = AddAction(json, "AI Agent created");
+            var enhanced = AddAction(json, "AI Provider created");
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.AiProvider, aiProvider.Id, enhanced);
             return aiProvider;
         }
@@ -71,14 +71,14 @@ namespace Application
             {
                 var existing = _aiProviderRepository.GetByName(name);
                 if (existing != null && existing.Id != id)
-                    throw new ApplicationValidationException("An AI Agent with this name already exists.");
+                    throw new ApplicationValidationException("An AI Provider with this name already exists.");
             }
 
             aiProvider.UpdateInfo(provider, name, configuration, isEnabled, order);
             _aiProviderRepository.UpdateInfo(aiProvider);
 
             var json = SerializeSnapshot(aiProvider);
-            var enhanced = AddAction(json, "AI Agent updated");
+            var enhanced = AddAction(json, "AI Provider updated");
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.AiProvider, aiProvider.Id, enhanced);
         }
 
@@ -90,7 +90,7 @@ namespace Application
             _aiProviderRepository.Remove(aiProvider);
 
             var json = SerializeSnapshot(aiProvider, deleted: true);
-            var enhanced = AddAction(json, "AI Agent deleted");
+            var enhanced = AddAction(json, "AI Provider deleted");
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.AiProvider, aiProvider.Id, enhanced);
         }
 

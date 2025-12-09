@@ -35,22 +35,22 @@ namespace API.Controllers
             _aiProviderService = aiProviderService;
         }
 
-        [HttpGet("configuration/{agentId}")]
-        public IActionResult GetConfiguration(string agentId)
+        [HttpGet("configuration/{providerId}")]
+        public IActionResult GetConfiguration(string providerId)
         {
-            var agent = _aiProviderService.GetById(agentId);
+            var provider = _aiProviderService.GetById(providerId);
             
-            if (agent == null)
+            if (provider == null)
             {
-                return NotFound($"Agent with ID {agentId} not found.");
+                return NotFound($"Provider with ID {providerId} not found.");
             }
             
             return Ok(new 
             { 
-                agent.Id, 
-                agent.Name, 
-                agent.Provider, 
-                Configuration = agent.Configuration 
+                provider.Id, 
+                provider.Name, 
+                provider.Provider, 
+                Configuration = provider.Configuration 
             });
         }
 
@@ -64,17 +64,17 @@ namespace API.Controllers
 
             try 
             {
-                // Get the AI agent
+                // Get the AI provider
                 var provider = _aiProviderService.GetById(request.AiProviderId);
                 
                 if (provider == null)
                 {
-                    return BadRequest($"Unknown agent ID: {request.AiProviderId}");
+                    return BadRequest($"Unknown provider ID: {request.AiProviderId}");
                 }
 
                 if (!provider.IsEnabled)
                 {
-                    return BadRequest($"Agent {provider.Name} is disabled.");
+                    return BadRequest($"Provider {provider.Name} is disabled.");
                 }
 
                 ChatResponse response;
@@ -107,7 +107,7 @@ namespace API.Controllers
                 { 
                     type = "ConfigurationError", 
                     message = ex.Message, 
-                    agentId = request.AiProviderId 
+                    providerId = request.AiProviderId 
                 });
             }
             catch (Exception ex)
