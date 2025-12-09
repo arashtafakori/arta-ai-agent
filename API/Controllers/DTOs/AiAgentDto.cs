@@ -1,9 +1,9 @@
 namespace API.Controllers
 {
-    public class AiAgentDto
+    public class AiProviderDto
     {
         public string? Id { get; set; }
-        public string? Service { get; set; }
+        public string? Provider { get; set; }
         public string? Name { get; set; }
         public string? Configuration { get; set; }
         public bool IsEnabled { get; set; }
@@ -12,19 +12,19 @@ namespace API.Controllers
         public DateTime? UpdatedAt { get; set; }
     }
 
-    public class CreateAiAgentRequest
+    public class CreateAiProviderRequest
     {
-        public string? Service { get; set; }
+        public string? Provider { get; set; }
         public string? Name { get; set; }
         public string? Configuration { get; set; }
         public bool IsEnabled { get; set; }
         public int Order { get; set; }
     }
 
-    public class UpdateAiAgentRequest
+    public class UpdateAiProviderRequest
     {
         public string? Id { get; set; }
-        public string? Service { get; set; }
+        public string? Provider { get; set; }
         public string? Name { get; set; }
         public string? Configuration { get; set; }
         public bool? IsEnabled { get; set; }
@@ -33,7 +33,7 @@ namespace API.Controllers
     
     public class ChatRequest
     {
-        public string AiAgentId { get; set; } = default!;
+        public string AiProviderId { get; set; } = default!;
         public string ModelId { get; set; } = default!;
         public string Prompt { get; set; } = default!;
     }

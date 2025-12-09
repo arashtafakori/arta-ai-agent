@@ -8,15 +8,15 @@ namespace Infrastructure.InMemory.Data
         {
         }
 
-        public DbSet<AiAgentEntity> AiAgents { get; set; } = default!;
+        public DbSet<AiProviderEntity> AiProviders { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<AiAgentEntity>(entity =>
+            modelBuilder.Entity<AiProviderEntity>(entity =>
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
-                entity.Property(e => e.Service).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.Provider).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Configuration).HasMaxLength(20000);
                 entity.Property(e => e.IsEnabled).IsRequired();

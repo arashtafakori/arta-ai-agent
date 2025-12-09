@@ -1,6 +1,6 @@
 [
   {
-    "service": "GoogleCloud Project",
+    "provider": "GoogleCloud Project",
     "name": "my googlecloud project agent",
     "isEnabled": true,
     "order": 0,
@@ -15,7 +15,7 @@
     }
   },
   {
-    "service": "Gemini",
+    "provider": "Gemini",
     "name": "my gemini agent",
     "isEnabled": true,
     "order": 1,
@@ -45,7 +45,7 @@
     }
   },
   {
-    "service": "Deepseek",
+    "provider": "Deepseek",
     "name": "may deepseek agent",
     "isEnabled": true,
     "order": 2,
@@ -75,7 +75,7 @@
     }
   },
   {
-    "service": "GoogleCloud VertexAI",
+    "provider": "GoogleCloud VertexAI",
     "name": "my googlecloud vertexai agent",
     "isEnabled": true,
     "order": 3,
@@ -116,7 +116,7 @@
     }
   },
   {
-    "service": "GoogleCloud TextToSpeech",
+    "provider": "GoogleCloud TextToSpeech",
     "name": "my googlecloud texttospeech agent",
     "isEnabled": true,
     "order": 4,

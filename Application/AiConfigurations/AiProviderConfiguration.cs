@@ -2,9 +2,9 @@ using Artasoft.Utils.Domain;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace Application.AiModels
+namespace Application.AiConfigurations
 {
-    public class AiAgentConfiguration
+    public class AiProviderConfiguration
     {
         [JsonPropertyName("promptBased")]
         public bool PromptBased { get; set; }

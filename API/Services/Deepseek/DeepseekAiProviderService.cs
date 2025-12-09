@@ -9,26 +9,26 @@ using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
-using Application.AiModels;
+using Application.AiConfigurations;
 using Domain;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class DeepseekAiAgentService
+    public class DeepseekAiProviderService
     {
-        private readonly ILogger<DeepseekAiAgentService> _logger;
+        private readonly ILogger<DeepseekAiProviderService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
-        private readonly IAiAgentRepository _aiAgentRepository;
+        private readonly IAiProviderRepository _aiProviderRepository;
 
-        public DeepseekAiAgentService(
-            ILogger<DeepseekAiAgentService> logger, 
+        public DeepseekAiProviderService(
+            ILogger<DeepseekAiProviderService> logger, 
             IHttpClientFactory httpClientFactory,
-            IAiAgentRepository aiAgentRepository)
+            IAiProviderRepository aiProviderRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
-            _aiAgentRepository = aiAgentRepository;
+            _aiProviderRepository = aiProviderRepository;
         }
 
         public bool IsMultimodal(string model)
@@ -143,9 +143,9 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
         {
-            var agent = _aiAgentRepository.GetById(aiAgentId);
+            var agent = _aiProviderRepository.GetById(aiProviderId);
             if (agent == null)
             {
                 throw new ConfigurationException("ConfigurationError", "Deepseek agent not found.");
@@ -161,7 +161,7 @@ Determine:
                 throw new ConfigurationException("ConfigurationError", "Deepseek agent configuration is missing.");
             }
 
-            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (config == null || config.Models.Count == 0)
             {
                 throw new ConfigurationException("ConfigurationError", "No models configured for Deepseek agent.");

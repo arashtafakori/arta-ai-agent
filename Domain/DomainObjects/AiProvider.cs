@@ -4,10 +4,10 @@ using Artasoft.Utils.Domain;
 
 namespace Domain
 {
-    public class AiAgent
+    public class AiProvider
     {
         public string Id { get; }
-        public string Service { get; private set; }
+        public string Provider { get; private set; }
         public string Name { get; private set; }
         public string? Configuration { get; private set; }
         public bool IsEnabled { get; private set; }
@@ -15,26 +15,26 @@ namespace Domain
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public AiAgent(string id, string service, string name, string? configuration, bool isEnabled, int order)
+        public AiProvider(string id, string provider, string name, string? configuration, bool isEnabled, int order)
         {
-            // Validate Service
-            if (string.IsNullOrWhiteSpace(service))
-                throw ApplicationValidationException.RequiredField(nameof(Service));
-            if (service.Length > 50)
-                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Service), 0, 50);
+            // Validate Provider
+            if (string.IsNullOrWhiteSpace(provider))
+                throw ApplicationValidationException.RequiredField(nameof(Provider));
+            if (provider.Length > 50)
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Provider), 0, 50);
 
             // Validate Name
             if (string.IsNullOrWhiteSpace(name))
                 throw ApplicationValidationException.RequiredField(nameof(Name));
             if (name.Length > 100)
-                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Name), 0, 100);
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Name), 0, 100);
 
             // Validate Configuration length (optional)
             if (configuration != null && configuration.Length > 20000)
-                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Configuration), 0, 20000);
+                throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Configuration), 0, 20000);
 
             Id = id;
-            Service = service.Trim();
+            Provider = provider.Trim();
             Name = name.Trim();
             Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
             IsEnabled = isEnabled;
@@ -43,10 +43,10 @@ namespace Domain
             UpdatedAt = DateTime.UtcNow;
         }
 
-        public AiAgent(string id, string service, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
+        public AiProvider(string id, string provider, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
         {
             Id = id;
-            Service = service;
+            Provider = provider;
             Name = name;
             Configuration = configuration;
             IsEnabled = isEnabled;
@@ -55,34 +55,34 @@ namespace Domain
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static AiAgent Create(string service, string name, string? configuration, bool isEnabled, int order)
+        public static AiProvider Create(string provider, string name, string? configuration, bool isEnabled, int order)
         {
             var id = NanoId.NewNanoId();
-            return new AiAgent(id, service, name, configuration, isEnabled, order);
+            return new AiProvider(id, provider, name, configuration, isEnabled, order);
         }
 
-        public void UpdateInfo(string? service, string? name, string? configuration, bool? isEnabled, int? order)
+        public void UpdateInfo(string? provider, string? name, string? configuration, bool? isEnabled, int? order)
         {
-            if (service != null)
+            if (provider != null)
             {
-                if (string.IsNullOrWhiteSpace(service))
-                    throw ApplicationValidationException.RequiredField(nameof(Service));
-                if (service.Length > 50)
-                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Service), 0, 50);
-                Service = service.Trim();
+                if (string.IsNullOrWhiteSpace(provider))
+                    throw ApplicationValidationException.RequiredField(nameof(Provider));
+                if (provider.Length > 50)
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Provider), 0, 50);
+                Provider = provider.Trim();
             }
             if (name != null)
             {
                 if (string.IsNullOrWhiteSpace(name))
                     throw ApplicationValidationException.RequiredField(nameof(Name));
                 if (name.Length > 100)
-                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Name), 0, 100);
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Name), 0, 100);
                 Name = name.Trim();
             }
             if (configuration != null)
             {
                 if (configuration.Length > 20000)
-                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiAgent, nameof(Configuration), 0, 20000);
+                    throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Configuration), 0, 20000);
                 Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
             }
             if (isEnabled.HasValue)

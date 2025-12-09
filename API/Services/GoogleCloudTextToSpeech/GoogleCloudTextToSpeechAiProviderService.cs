@@ -10,27 +10,27 @@ using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
-using Application.AiModels;
+using Application.AiConfigurations;
 using Domain;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class GoogleCloudTextToSpeechAiAgentService
+    public class GoogleCloudTextToSpeechAiProviderService
     {
-        private readonly ILogger<GoogleCloudTextToSpeechAiAgentService> _logger;
+        private readonly ILogger<GoogleCloudTextToSpeechAiProviderService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
-        private readonly IAiAgentRepository _aiAgentRepository;
+        private readonly IAiProviderRepository _aiProviderRepository;
 
-        public GoogleCloudTextToSpeechAiAgentService(
-            ILogger<GoogleCloudTextToSpeechAiAgentService> logger, 
+        public GoogleCloudTextToSpeechAiProviderService(
+            ILogger<GoogleCloudTextToSpeechAiProviderService> logger, 
             IHttpClientFactory httpClientFactory,
-            IAiAgentRepository aiAgentRepository)
+            IAiProviderRepository aiProviderRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
-            _aiAgentRepository = aiAgentRepository;
+            _aiProviderRepository = aiProviderRepository;
         }
 
         public bool IsMultimodal(string model)
@@ -39,15 +39,15 @@ namespace API.Services
             return true;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string voiceId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string voiceId, string prompt, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var agent = _aiAgentRepository.GetById(aiAgentId);
+            var agent = _aiProviderRepository.GetById(aiProviderId);
             if (agent == null) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent not found.");
             if (!agent.IsEnabled) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent is disabled.");
             if (string.IsNullOrWhiteSpace(agent.Configuration)) throw new ConfigurationException("ConfigurationError", "TextToSpeech agent configuration is missing.");
 
-            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (config == null || config.Voices.Count == 0) throw new ConfigurationException("ConfigurationError", "No voices configured for TextToSpeech agent.");
 
             var selectedVoice = config.Voices.FirstOrDefault(v => v.Id == voiceId);
@@ -71,14 +71,14 @@ namespace API.Services
             {
                 // Get GoogleCloud Project config for credentials
                 if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
-                     throw new ConfigurationException("ConfigurationError", "Google Cloud Project Service ID is required.");
+                     throw new ConfigurationException("ConfigurationError", "Google Cloud Project Provider ID is required.");
 
-                var googleProjectAgent = _aiAgentRepository.GetById(config.GoogleCloudProjectServiceId);
+                var googleProjectAgent = _aiProviderRepository.GetById(config.GoogleCloudProjectServiceId);
                 if (googleProjectAgent == null) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent not found.");
                 if (!googleProjectAgent.IsEnabled) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent is disabled.");
                 if (string.IsNullOrWhiteSpace(googleProjectAgent.Configuration)) throw new ConfigurationException("ConfigurationError", "GoogleCloud Project agent configuration is missing.");
 
-                var projectConfig = JsonSerializer.Deserialize<AiAgentConfiguration>(googleProjectAgent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var projectConfig = JsonSerializer.Deserialize<AiProviderConfiguration>(googleProjectAgent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                 if (projectConfig == null) throw new ConfigurationException("ConfigurationError", "Invalid Google Cloud Project configuration.");
 
                 var serviceAccountJsonPath = projectConfig.ServiceAccount?.JsonPath;
@@ -205,7 +205,7 @@ namespace API.Services
 
                     if (!File.Exists(serviceAccountJsonPath))
                     {
-                        throw new ConfigurationException("ConfigurationError", $"Service account key file not found at: {serviceAccountJsonPath}");
+                        throw new ConfigurationException("ConfigurationError", $"Provider account key file not found at: {serviceAccountJsonPath}");
                     }
 
                     using var fileStream = new FileStream(serviceAccountJsonPath, FileMode.Open, FileAccess.Read);

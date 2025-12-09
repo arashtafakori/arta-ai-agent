@@ -9,26 +9,26 @@ using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
-using Application.AiModels;
+using Application.AiConfigurations;
 using Domain;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class GeminiAiAgentService
+    public class GeminiAiProviderService
     {
-        private readonly ILogger<GeminiAiAgentService> _logger;
+        private readonly ILogger<GeminiAiProviderService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
-        private readonly IAiAgentRepository _aiAgentRepository;
+        private readonly IAiProviderRepository _aiProviderRepository;
 
-        public GeminiAiAgentService(
-            ILogger<GeminiAiAgentService> logger, 
+        public GeminiAiProviderService(
+            ILogger<GeminiAiProviderService> logger, 
             IHttpClientFactory httpClientFactory,
-            IAiAgentRepository aiAgentRepository)
+            IAiProviderRepository aiProviderRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
-            _aiAgentRepository = aiAgentRepository;
+            _aiProviderRepository = aiProviderRepository;
         }
 
         public bool IsMultimodal(string model)
@@ -169,9 +169,9 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
         {
-            var agent = _aiAgentRepository.GetById(aiAgentId);
+            var agent = _aiProviderRepository.GetById(aiProviderId);
             if (agent == null)
             {
                 throw new ConfigurationException("ConfigurationError", "Gemini agent not found.");
@@ -187,7 +187,7 @@ Determine:
                 throw new ConfigurationException("ConfigurationError", "Gemini agent configuration is missing.");
             }
 
-            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (config == null || config.Models.Count == 0)
             {
                 throw new ConfigurationException("ConfigurationError", "No models configured for Gemini agent.");
@@ -266,7 +266,7 @@ Determine:
                         else
                         {
                             responseText = string.IsNullOrEmpty(responseText) 
-                                ? "I understand you want an image, but image generation is not currently available. Please use a service that supports image generation." 
+                                ? "I understand you want an image, but image generation is not currently available. Please use a provider that supports image generation." 
                                 : responseText;
                         }
                     }
@@ -274,7 +274,7 @@ Determine:
                     {
                         _logger.LogWarning(ex, "Image generation failed");
                         responseText = string.IsNullOrEmpty(responseText) 
-                            ? "I understand you want an image, but image generation failed. Please try again or use a different service." 
+                            ? "I understand you want an image, but image generation failed. Please try again or use a different provider."
                             : responseText;
                     }
                 }
@@ -292,7 +292,7 @@ Determine:
                         else
                         {
                             responseText = string.IsNullOrEmpty(responseText) 
-                                ? "I understand you want audio, but audio generation is not currently available. Please use a service that supports audio generation." 
+                                ? "I understand you want audio, but audio generation is not currently available. Please use a provider that supports audio generation."
                                 : responseText;
                         }
                     }
@@ -300,7 +300,7 @@ Determine:
                     {
                         _logger.LogWarning(ex, "Audio generation failed");
                         responseText = string.IsNullOrEmpty(responseText) 
-                            ? "I understand you want audio, but audio generation failed. Please try again or use a different service." 
+                            ? "I understand you want audio, but audio generation failed. Please try again or use a different provider."
                             : responseText;
                     }
                 }
@@ -417,7 +417,7 @@ Determine:
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Note: Gemini doesn't have a built-in image generation API
-            // This would need to integrate with Imagen API or another image generation service
+            // This would need to integrate with Imagen API or another image generation provider
             // For now, return null to indicate image generation is not available
             _logger.LogInformation("Image generation requested for prompt: {Prompt}", prompt);
             return null;
@@ -427,7 +427,7 @@ Determine:
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Note: Gemini doesn't have a built-in audio generation API
-            // This would need to integrate with Text-to-Speech API or another audio generation service
+            // This would need to integrate with Text-to-Speech API or another audio generation provider
             // For now, return null to indicate audio generation is not available
             _logger.LogInformation("Audio generation requested for prompt: {Prompt}", prompt);
             return null;

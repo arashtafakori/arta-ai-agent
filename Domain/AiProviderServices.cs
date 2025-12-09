@@ -1,6 +1,6 @@
 namespace Domain
 {
-    public static class AiAgentServices
+    public static class AiProviderServices
     {
         public const string Gemini = "Gemini";
         public const string Deepseek = "Deepseek";

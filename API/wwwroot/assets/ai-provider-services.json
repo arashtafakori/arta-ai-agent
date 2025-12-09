@@ -1,0 +1,22 @@
+[
+  {
+    "provider": "Gemini",
+    "iconPath": "assets/ai-provider-icons/gemini.png"
+  },
+  {
+    "provider": "Deepseek",
+    "iconPath": "assets/ai-provider-icons/deepseek.png"
+  },
+  {
+    "provider": "GoogleCloud Project",
+    "iconPath": "assets/ai-provider-icons/googlecloud_project.png"
+  },
+  {
+    "provider": "GoogleCloud VertexAI",
+    "iconPath": "assets/ai-provider-icons/googlecloud_vertex_ai.png"
+  },
+  {
+    "provider": "GoogleCloud TextToSpeech",
+    "iconPath": "assets/ai-provider-icons/googlecloud_text_to_speech.png"
+  }
+]

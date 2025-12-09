@@ -40,7 +40,6 @@
 
   <ItemGroup>
     <Folder Include="files\" />
-    <Folder Include="Seeders\" />
   </ItemGroup>
 
 </Project>

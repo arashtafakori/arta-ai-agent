@@ -11,7 +11,7 @@ namespace API.Controllers
 		{
 			return Ok(new
 			{
-				aiAgent = new { textFieldMax = Domain.DomainConstraints.TextFieldMaxLength,
+				aiProvider = new { textFieldMax = Domain.DomainConstraints.TextFieldMaxLength,
                 descriptionFieldMax = Domain.DomainConstraints.DescriptionFieldMaxLength }
 			});
 		}

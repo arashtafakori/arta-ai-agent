@@ -8,11 +8,11 @@ using System.Linq;
 
 namespace Infrastructure.MongoDB.Repositories
 {
-    public class MongoAiAgentRepository : MongoRepositoryBase, IAiAgentRepository
+    public class MongoAiProviderRepository : MongoRepositoryBase, IAiProviderRepository
     {
         private readonly IMongoCollection<BsonDocument> _collection;
 
-        public MongoAiAgentRepository(string connectionString) : base(connectionString)
+        public MongoAiProviderRepository(string connectionString) : base(connectionString)
         {
             _collection = _database.GetCollection<BsonDocument>("ai_agents");
             EnsureIndexes();
@@ -27,7 +27,7 @@ namespace Infrastructure.MongoDB.Repositories
             _database.GetCollection<BsonDocument>("ai_agents").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysOrder, new CreateIndexOptions { Unique = false }));
         }
 
-        public IEnumerable<AiAgent> GetAll()
+        public IEnumerable<AiProvider> GetAll()
         {
             return _collection.Find(new BsonDocument())
                 .Sort(Builders<BsonDocument>.Sort.Ascending("order"))
@@ -35,53 +35,53 @@ namespace Infrastructure.MongoDB.Repositories
                 .Select(MapToDomain);
         }
 
-        public AiAgent? GetById(string id)
+        public AiProvider? GetById(string id)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
             var doc = _collection.Find(filter).FirstOrDefault();
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public AiAgent? GetByName(string name)
+        public AiProvider? GetByName(string name)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("name", name);
             var doc = _collection.Find(filter).FirstOrDefault();
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public void Add(AiAgent aiAgent)
+        public void Add(AiProvider aiProvider)
         {
             var doc = new BsonDocument
             {
-                { "_id", aiAgent.Id },
-                { "service", aiAgent.Service },
-                { "name", aiAgent.Name },
-                { "configuration", aiAgent.Configuration != null ? BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value },
-                { "isenabled", aiAgent.IsEnabled },
-                { "order", aiAgent.Order },
-                { "versionid", aiAgent.VersionId },
-                { "updatedat", aiAgent.UpdatedAt }
+                { "_id", aiProvider.Id },
+                { "provider", aiProvider.Provider },
+                { "name", aiProvider.Name },
+                { "configuration", aiProvider.Configuration != null ? BsonDocument.Parse(aiProvider.Configuration) : BsonNull.Value },
+                { "isenabled", aiProvider.IsEnabled },
+                { "order", aiProvider.Order },
+                { "versionid", aiProvider.VersionId },
+                { "updatedat", aiProvider.UpdatedAt }
             };
             _collection.InsertOne(doc);
         }
 
-        public void Remove(AiAgent aiAgent)
+        public void Remove(AiProvider aiProvider)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", aiAgent.Id);
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", aiProvider.Id);
             _collection.DeleteOne(filter);
         }
 
-        public void UpdateInfo(AiAgent aiAgent)
+        public void UpdateInfo(AiProvider aiProvider)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", aiAgent.Id);
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", aiProvider.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("service", aiAgent.Service)
-                .Set("name", aiAgent.Name)
-                .Set("configuration", aiAgent.Configuration != null ? (BsonValue)BsonDocument.Parse(aiAgent.Configuration) : BsonNull.Value)
-                .Set("isenabled", aiAgent.IsEnabled)
-                .Set("order", aiAgent.Order)
-                .Set("versionid", aiAgent.VersionId)
-                .Set("updatedat", aiAgent.UpdatedAt);
+                .Set("provider", aiProvider.Provider)
+                .Set("name", aiProvider.Name)
+                .Set("configuration", aiProvider.Configuration != null ? (BsonValue)BsonDocument.Parse(aiProvider.Configuration) : BsonNull.Value)
+                .Set("isenabled", aiProvider.IsEnabled)
+                .Set("order", aiProvider.Order)
+                .Set("versionid", aiProvider.VersionId)
+                .Set("updatedat", aiProvider.UpdatedAt);
             
             _collection.UpdateOne(filter, update);
         }
@@ -92,11 +92,11 @@ namespace Infrastructure.MongoDB.Repositories
             EnsureIndexes();
         }
 
-        private static AiAgent MapToDomain(BsonDocument doc)
+        private static AiProvider MapToDomain(BsonDocument doc)
         {
-            return new AiAgent(
+            return new AiProvider(
                 doc["_id"].AsString,
-                doc.Contains("service") && !doc["service"].IsBsonNull ? doc["service"].AsString : string.Empty,
+                doc.Contains("provider") && !doc["provider"].IsBsonNull ? doc["provider"].AsString : string.Empty,
                 doc["name"].AsString,
                 doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].ToJson() : null,
                 doc.Contains("isenabled") && !doc["isenabled"].IsBsonNull ? doc["isenabled"].AsBoolean : true,

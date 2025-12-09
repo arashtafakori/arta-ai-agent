@@ -1,5 +1,5 @@
 using Application;
-using Application.AiModels;
+using Application.AiConfigurations;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -12,11 +12,11 @@ using System.Threading.Tasks;
 
 namespace API.Seeders
 {
-    public class AiAgentSeeder : BackgroundService
+    public class AiProviderSeeder : BackgroundService
     {
         private readonly IServiceProvider _services;
 
-        public AiAgentSeeder(IServiceProvider services)
+        public AiProviderSeeder(IServiceProvider services)
         {
             _services = services;
         }
@@ -28,7 +28,7 @@ namespace API.Seeders
             // Seed only when NOT using InMemory to avoid polluting transient in-memory DBs in tests
             if (string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase)) return;
 
-            var service = scope.ServiceProvider.GetRequiredService<AiAgentService>();
+            var provider = scope.ServiceProvider.GetRequiredService<AiProviderService>();
             var environment = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
 
             var webRoot = environment.WebRootPath;
@@ -38,30 +38,30 @@ namespace API.Seeders
             }
 
             var assetsDir = Path.Combine(webRoot, "assets");
-            var jsonPath = Path.Combine(assetsDir, "ai-agents.json");
+            var jsonPath = Path.Combine(assetsDir, "ai-providers.json");
 
             if (!File.Exists(jsonPath))
                 return;
 
             var json = await File.ReadAllTextAsync(jsonPath, stoppingToken);
-            var items = JsonSerializer.Deserialize<List<AiAgentSeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<AiAgentSeedItem>();
+            var items = JsonSerializer.Deserialize<List<AiProviderSeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<AiProviderSeedItem>();
 
             if (items.Count == 0)
             {
                 return;
             }
             
-            if (service.List().Any())
+            if (provider.List().Any())
                 return;
 
             foreach (var item in items)
             {
-                var existing = service.List().FirstOrDefault(a => string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
+                var existing = provider.List().FirstOrDefault(a => string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
                 if (existing == null)
                 {
                     try
                     {
-                        service.Create(item.Service, item.Name, item.Configuration, item.IsEnabled, item.Order);
+                        provider.Create(item.Provider, item.Name, item.Configuration, item.IsEnabled, item.Order);
                     }
                     catch (Exception e)
                     {
@@ -73,11 +73,11 @@ namespace API.Seeders
             await Task.CompletedTask;
         }
 
-        private class AiAgentSeedItem
+        private class AiProviderSeedItem
         {
-            public string Service { get; set; } = default!;
+            public string Provider { get; set; } = default!;
             public string Name { get; set; } = default!;
-            public AiAgentConfiguration? Configuration { get; set; }
+            public AiProviderConfiguration? Configuration { get; set; }
             public bool IsEnabled { get; set; }
             public int Order { get; set; }
         }

@@ -17,41 +17,41 @@ namespace API.Controllers
     [ApiController] 
     [Route("api/v1/ai-agents")]
     [Authorize]
-    public class AiAgentController : ControllerBase
+    public class AiProviderController : ControllerBase
     {
-        private readonly AiAgentService _service;
+        private readonly AiProviderService _service;
         private readonly IChronicleClient _chronicleClient;
         private readonly IHostEnvironment _hostingEnvironment;
 
-        public AiAgentController(AiAgentService service, IChronicleClient chronicleClient, IHostEnvironment hostingEnvironment)
+        public AiProviderController(AiProviderService service, IChronicleClient chronicleClient, IHostEnvironment hostingEnvironment)
         {
             _service = service;
             _chronicleClient = chronicleClient;
             _hostingEnvironment = hostingEnvironment;
         }
 
-        [HttpGet("service-types")]
-        public async Task<IActionResult> GetAiAgentServiceTypes()
+        [HttpGet("provider-types")]
+        public async Task<IActionResult> GetAiProviderTypes()
         {
-            var path = Path.Combine(_hostingEnvironment.ContentRootPath, "wwwroot", "assets", "ai-agent-services.json");
+            var path = Path.Combine(_hostingEnvironment.ContentRootPath, "wwwroot", "assets", "ai-provider-services.json");
             if (!System.IO.File.Exists(path))
             {
                 return NotFound();
             }
 
             var json = await System.IO.File.ReadAllTextAsync(path);
-            var services = JsonSerializer.Deserialize<object>(json);
-            return Ok(services);
+            var providers = JsonSerializer.Deserialize<object>(json);
+            return Ok(providers);
         }
 
         [HttpGet]
-        public ActionResult<ApiResponse<List<AiAgentDto>>> Get()
+        public ActionResult<ApiResponse<List<AiProviderDto>>> Get()
         {
             var items = _service.List().ToList();
-            var list = items.Select(a => new AiAgentDto
+            var list = items.Select(a => new AiProviderDto
             {
                 Id = a.Id,
-                Service = a.Service,
+                Provider = a.Provider,
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
@@ -60,7 +60,7 @@ namespace API.Controllers
                 UpdatedAt = a.UpdatedAt
             }).ToList();
 
-            return Ok(new ApiResponse<List<AiAgentDto>>
+            return Ok(new ApiResponse<List<AiProviderDto>>
             {
                 Success = true,
                 Data = list,
@@ -70,13 +70,13 @@ namespace API.Controllers
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ApiResponse<AiAgentDto>> GetById(string id)
+        public ActionResult<ApiResponse<AiProviderDto>> GetById(string id)
         {
             var a = _service.GetById(id, throwIfNotFound: true);
-            var dto = new AiAgentDto
+            var dto = new AiProviderDto
             {
                 Id = a.Id,
-                Service = a.Service,
+                Provider = a.Provider,
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
@@ -85,7 +85,7 @@ namespace API.Controllers
                 UpdatedAt = a.UpdatedAt
             };
 
-            return Ok(new ApiResponse<AiAgentDto>
+            return Ok(new ApiResponse<AiProviderDto>
             {
                 Success = true,
                 Data = dto,
@@ -95,16 +95,16 @@ namespace API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<ApiResponse<AiAgentDto>> Create([FromBody] CreateAiAgentRequest request)
+        public ActionResult<ApiResponse<AiProviderDto>> Create([FromBody] CreateAiProviderRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Service))
-                return BadRequest(new ApiResponse<AiAgentDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Service are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
+            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Provider))
+                return BadRequest(new ApiResponse<AiProviderDto> { Success = false, Data = null, Error = new ApiError { Code = "ValidationError", Message = "Name and Provider are required" }, Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier } });
 
-            var a = _service.Create(request.Service!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
-            var dto = new AiAgentDto
+            var a = _service.Create(request.Provider!, request.Name!, request.Configuration, request.IsEnabled, request.Order);
+            var dto = new AiProviderDto
             {
                 Id = a.Id,
-                Service = a.Service,
+                Provider = a.Provider,
                 Name = a.Name,
                 Configuration = a.Configuration,
                 IsEnabled = a.IsEnabled,
@@ -113,7 +113,7 @@ namespace API.Controllers
                 UpdatedAt = a.UpdatedAt
             };
 
-            return CreatedAtAction(nameof(Get), new { }, new ApiResponse<AiAgentDto>
+            return CreatedAtAction(nameof(Get), new { }, new ApiResponse<AiProviderDto>
             {
                 Success = true,
                 Data = dto,
@@ -123,11 +123,11 @@ namespace API.Controllers
         }
 
         [HttpPut]
-        public ActionResult<ApiResponse<AiAgentDto>> Update([FromBody] UpdateAiAgentRequest request)
+        public ActionResult<ApiResponse<AiProviderDto>> Update([FromBody] UpdateAiProviderRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.Id))
             {
-                return BadRequest(new ApiResponse<AiAgentDto>
+                return BadRequest(new ApiResponse<AiProviderDto>
                 {
                     Success = false,
                     Data = null,
@@ -136,12 +136,12 @@ namespace API.Controllers
                 });
             }
 
-            _service.UpdateInfo(request.Id!, request.Service, request.Name, request.Configuration, request.IsEnabled, request.Order);
+            _service.UpdateInfo(request.Id!, request.Provider, request.Name, request.Configuration, request.IsEnabled, request.Order);
             var updated = _service.GetById(request.Id!);
-            var dto = updated == null ? null : new AiAgentDto
+            var dto = updated == null ? null : new AiProviderDto
             {
                 Id = updated.Id,
-                Service = updated.Service,
+                Provider = updated.Provider,
                 Name = updated.Name,
                 Configuration = updated.Configuration,
                 IsEnabled = updated.IsEnabled,
@@ -150,7 +150,7 @@ namespace API.Controllers
                 UpdatedAt = updated.UpdatedAt
             };
 
-            return Ok(new ApiResponse<AiAgentDto>
+            return Ok(new ApiResponse<AiProviderDto>
             {
                 Success = true,
                 Data = dto,
@@ -176,7 +176,7 @@ namespace API.Controllers
         public async Task<ActionResult<ApiResponse<List<ChronicleDraftDto>>>> ListDrafts(string id)
         {
             var a = _service.GetById(id, throwIfNotFound: true);
-            var drafts = await _chronicleClient.ListDraftsAsync(DomainObjectsNames.AiAgent, id);
+            var drafts = await _chronicleClient.ListDraftsAsync(DomainObjectsNames.AiProvider, id);
             var ordered = drafts.Where(d => d.IsDraft).OrderByDescending(d => d.CreatedAt).ToList();
 
             var results = ordered.Select(d => new ChronicleDraftDto
@@ -215,7 +215,7 @@ namespace API.Controllers
         public async Task<ActionResult<ApiResponse<object>>> DeleteDrafts(string id)
         {
             var a = _service.GetById(id, throwIfNotFound: true);
-            var result = await _chronicleClient.DeleteDraftsAsync(DomainObjectsNames.AiAgent, id);
+            var result = await _chronicleClient.DeleteDraftsAsync(DomainObjectsNames.AiProvider, id);
             return Ok(new ApiResponse<object>
             {
                 Success = true,

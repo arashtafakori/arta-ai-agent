@@ -15,30 +15,30 @@ namespace API.Controllers
     [Route("api/[controller]")]
     public class ChatController : ControllerBase
     {
-        private readonly GeminiAiAgentService _geminiService;
-        private readonly DeepseekAiAgentService _deepseekService;
-        private readonly GoogleCloudVertexAiAgentService _vertexAiService;
-        private readonly GoogleCloudTextToSpeechAiAgentService _textToSpeechService;
-        private readonly AiAgentService _aiAgentService;
+        private readonly GeminiAiProviderService _geminiService;
+        private readonly DeepseekAiProviderService _deepseekService;
+        private readonly GoogleCloudVertexAiProviderService _vertexAiService;
+        private readonly GoogleCloudTextToSpeechAiProviderService _textToSpeechService;
+        private readonly AiProviderService _aiProviderService;
 
         public ChatController(
-            GeminiAiAgentService geminiService, 
-            DeepseekAiAgentService deepseekService,
-            GoogleCloudVertexAiAgentService vertexAiService,
-            GoogleCloudTextToSpeechAiAgentService textToSpeechService,
-            AiAgentService aiAgentService)
+            GeminiAiProviderService geminiService, 
+            DeepseekAiProviderService deepseekService,
+            GoogleCloudVertexAiProviderService vertexAiService,
+            GoogleCloudTextToSpeechAiProviderService textToSpeechService,
+            AiProviderService aiProviderService)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
             _vertexAiService = vertexAiService;
             _textToSpeechService = textToSpeechService;
-            _aiAgentService = aiAgentService;
+            _aiProviderService = aiProviderService;
         }
 
         [HttpGet("configuration/{agentId}")]
         public IActionResult GetConfiguration(string agentId)
         {
-            var agent = _aiAgentService.GetById(agentId);
+            var agent = _aiProviderService.GetById(agentId);
             
             if (agent == null)
             {
@@ -49,7 +49,7 @@ namespace API.Controllers
             { 
                 agent.Id, 
                 agent.Name, 
-                agent.Service, 
+                agent.Provider, 
                 Configuration = agent.Configuration 
             });
         }
@@ -57,46 +57,46 @@ namespace API.Controllers
         [HttpPost]
         public async Task<IActionResult> Chat([FromBody] ChatRequest request, CancellationToken cancellationToken)
         {
-            if (request == null || string.IsNullOrWhiteSpace(request.AiAgentId) || string.IsNullOrWhiteSpace(request.ModelId))
+            if (request == null || string.IsNullOrWhiteSpace(request.AiProviderId) || string.IsNullOrWhiteSpace(request.ModelId))
             {
-                return BadRequest("Invalid request. AiAgentId and ModelId are required.");
+                return BadRequest("Invalid request. AiProviderId and ModelId are required.");
             }
 
             try 
             {
                 // Get the AI agent
-                var agent = _aiAgentService.GetById(request.AiAgentId);
+                var provider = _aiProviderService.GetById(request.AiProviderId);
                 
-                if (agent == null)
+                if (provider == null)
                 {
-                    return BadRequest($"Unknown agent ID: {request.AiAgentId}");
+                    return BadRequest($"Unknown agent ID: {request.AiProviderId}");
                 }
 
-                if (!agent.IsEnabled)
+                if (!provider.IsEnabled)
                 {
-                    return BadRequest($"Agent {agent.Name} is disabled.");
+                    return BadRequest($"Agent {provider.Name} is disabled.");
                 }
 
                 ChatResponse response;
-                if (string.Equals(agent.Service, AiAgentServices.Gemini, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(provider.Provider, AiProviderServices.Gemini, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
-                else if (string.Equals(agent.Service, AiAgentServices.Deepseek, StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(provider.Provider, AiProviderServices.Deepseek, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
-                else if (string.Equals(agent.Service, AiAgentServices.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(provider.Provider, AiProviderServices.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
-                else if (string.Equals(agent.Service, AiAgentServices.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(provider.Provider, AiProviderServices.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.AiAgentId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
                 }
                 else
                 {
-                    return BadRequest($"Unsupported agent service: {agent.Service}");
+                    return BadRequest($"Unsupported provider: {provider.Provider}");
                 }
 
                 return Ok(response);
@@ -107,7 +107,7 @@ namespace API.Controllers
                 { 
                     type = "ConfigurationError", 
                     message = ex.Message, 
-                    agentId = request.AiAgentId 
+                    agentId = request.AiProviderId 
                 });
             }
             catch (Exception ex)

@@ -6,37 +6,37 @@ using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
-using Application.AiModels;
+using Application.AiConfigurations;
 using Domain;
 using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class GoogleCloudVertexAiAgentService
+    public class GoogleCloudVertexAiProviderService
     {
-        private readonly ILogger<GoogleCloudVertexAiAgentService> _logger;
-        private readonly IAiAgentRepository _aiAgentRepository;
-        private readonly VertexImagen4UltraForImageGenerationAiAgentService _ultraService;
-        private readonly VertexImagen4ForImageGenerationAiAgentService _normalService;
-        private readonly VertexImagen4FastForImageGenerationAiAgentService _fastService;
+        private readonly ILogger<GoogleCloudVertexAiProviderService> _logger;
+        private readonly IAiProviderRepository _aiProviderRepository;
+        private readonly VertexImagen4UltraForImageGenerationAiProviderService _ultraService;
+        private readonly VertexImagen4ForImageGenerationAiProviderService _normalService;
+        private readonly VertexImagen4FastForImageGenerationAiProviderService _fastService;
 
-        public GoogleCloudVertexAiAgentService(
-            ILogger<GoogleCloudVertexAiAgentService> logger,
-            IAiAgentRepository aiAgentRepository,
-            VertexImagen4UltraForImageGenerationAiAgentService ultraService,
-            VertexImagen4ForImageGenerationAiAgentService normalService,
-            VertexImagen4FastForImageGenerationAiAgentService fastService)
+        public GoogleCloudVertexAiProviderService(
+            ILogger<GoogleCloudVertexAiProviderService> logger,
+            IAiProviderRepository aiProviderRepository,
+            VertexImagen4UltraForImageGenerationAiProviderService ultraService,
+            VertexImagen4ForImageGenerationAiProviderService normalService,
+            VertexImagen4FastForImageGenerationAiProviderService fastService)
         {
             _logger = logger;
-            _aiAgentRepository = aiAgentRepository;
+            _aiProviderRepository = aiProviderRepository;
             _ultraService = ultraService;
             _normalService = normalService;
             _fastService = fastService;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiAgentId, string modelId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
         {
-            var agent = _aiAgentRepository.GetById(aiAgentId);
+            var agent = _aiProviderRepository.GetById(aiProviderId);
             if (agent == null)
             {
                 throw new ConfigurationException("ConfigurationError", "VertexAI agent not found.");
@@ -52,7 +52,7 @@ namespace API.Services
                 throw new ConfigurationException("ConfigurationError", "VertexAI agent configuration is missing.");
             }
 
-            var config = JsonSerializer.Deserialize<AiAgentConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var config = JsonSerializer.Deserialize<AiProviderConfiguration>(agent.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (config == null || config.Models.Count == 0)
             {
                 throw new ConfigurationException("ConfigurationError", "No models configured for VertexAI agent.");

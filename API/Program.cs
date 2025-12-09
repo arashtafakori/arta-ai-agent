@@ -48,11 +48,11 @@ var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
 
 if (repositoryType == "InMemory")
 {
-    builder.Services.AddScoped<IAiAgentRepository>(sp => new Infrastructure.InMemory.InMemoryAiAgentRepository("InMemoryDb"));
+    builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.InMemory.InMemoryAiProviderRepository("InMemoryDb"));
 }
 else
 {
-    builder.Services.AddScoped<IAiAgentRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiAgentRepository(mongoConn!));
+    builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -60,20 +60,20 @@ builder.Services.AddScoped<Application.ICurrentUserService, CurrentUserService>(
 builder.Services.AddHttpClient();
 
 // Application services
-builder.Services.AddScoped<Application.AiAgentService>();
-builder.Services.AddScoped<API.Services.GeminiAiAgentService>();
-builder.Services.AddScoped<API.Services.DeepseekAiAgentService>();
-builder.Services.AddScoped<API.Services.GoogleCloudVertexAiAgentService>();
-builder.Services.AddScoped<API.Services.VertexImagen4UltraForImageGenerationAiAgentService>();
-builder.Services.AddScoped<API.Services.VertexImagen4ForImageGenerationAiAgentService>();
-builder.Services.AddScoped<API.Services.VertexImagen4FastForImageGenerationAiAgentService>();
-builder.Services.AddScoped<API.Services.GoogleCloudTextToSpeechAiAgentService>();
+builder.Services.AddScoped<Application.AiProviderService>();
+builder.Services.AddScoped<API.Services.GeminiAiProviderService>();
+builder.Services.AddScoped<API.Services.DeepseekAiProviderService>();
+builder.Services.AddScoped<API.Services.GoogleCloudVertexAiProviderService>();
+builder.Services.AddScoped<API.Services.VertexImagen4UltraForImageGenerationAiProviderService>();
+builder.Services.AddScoped<API.Services.VertexImagen4ForImageGenerationAiProviderService>();
+builder.Services.AddScoped<API.Services.VertexImagen4FastForImageGenerationAiProviderService>();
+builder.Services.AddScoped<API.Services.GoogleCloudTextToSpeechAiProviderService>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
 if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase))
 {
-    builder.Services.AddHostedService<API.Seeders.AiAgentSeeder>();
+    builder.Services.AddHostedService<API.Seeders.AiProviderSeeder>();
 }
 
 // Chronicle HTTP client
@@ -240,7 +240,7 @@ app.MapGet("/health", (IServiceProvider sp) =>
     {
         using var scope = sp.CreateScope();
         // Resolving the repository triggers connection/index creation in MongoDB implementation
-        var repo = scope.ServiceProvider.GetRequiredService<Application.IAiAgentRepository>();
+        var repo = scope.ServiceProvider.GetRequiredService<Application.IAiProviderRepository>();
         return Results.Ok();
     }
     catch

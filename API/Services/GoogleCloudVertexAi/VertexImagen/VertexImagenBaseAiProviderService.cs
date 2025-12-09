@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using API.Controllers;
 using Application;
-using Application.AiModels;
+using Application.AiConfigurations;
 using Domain;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Util.Store;
@@ -17,25 +17,25 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public abstract class VertexImagenBaseAiAgentService
+    public abstract class VertexImagenBaseAiProviderService
     {
         protected readonly ILogger _logger;
         protected readonly IHttpClientFactory _httpClientFactory;
-        protected readonly IAiAgentRepository _aiAgentRepository;
+        protected readonly IAiProviderRepository _aiProviderRepository;
 
-        protected VertexImagenBaseAiAgentService(
+        protected VertexImagenBaseAiProviderService(
             ILogger logger,
             IHttpClientFactory httpClientFactory,
-            IAiAgentRepository aiAgentRepository)
+            IAiProviderRepository aiProviderRepository)
         {
             _logger = logger;
             _httpClientFactory = httpClientFactory;
-            _aiAgentRepository = aiAgentRepository;
+            _aiProviderRepository = aiProviderRepository;
         }
 
         public async Task<ChatResponse> GenerateImageAsync(
             string prompt,
-            AiAgentConfiguration config,
+            AiProviderConfiguration config,
             ModelEntry model,
             CancellationToken cancellationToken)
         {
@@ -47,18 +47,18 @@ namespace API.Services
 
             // We always need a Google Cloud Project agent for Vertex Imagen to resolve
             // the Project ID and Location, regardless of whether we authenticate via
-            // API key or OAuth2 service account.
+            // API key or OAuth2 provider account.
             if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
-                throw new ConfigurationException("ConfigurationError", "Google Cloud Project Service ID is required for Vertex AI Imagen.");
+                throw new ConfigurationException("ConfigurationError", "Google Cloud Project Provider ID is required for Vertex AI Imagen.");
 
-            var projectAgent = _aiAgentRepository.GetById(config.GoogleCloudProjectServiceId);
+            var projectAgent = _aiProviderRepository.GetById(config.GoogleCloudProjectServiceId);
             if (projectAgent == null)
                 throw new ConfigurationException("ConfigurationError", "Google Cloud Project Agent not found.");
 
             if (!projectAgent.IsEnabled)
                 throw new ConfigurationException("ConfigurationError", "Google Cloud Project Agent is disabled.");
 
-            var projectConfig = JsonSerializer.Deserialize<AiAgentConfiguration>(projectAgent.Configuration!, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var projectConfig = JsonSerializer.Deserialize<AiProviderConfiguration>(projectAgent.Configuration!, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (projectConfig == null)
                 throw new ConfigurationException("ConfigurationError", "Invalid Google Cloud Project configuration.");
 
@@ -72,16 +72,16 @@ namespace API.Services
             // The Vertex AI PredictionService (aiplatform.googleapis.com) does NOT support
             // API key authentication. It requires OAuth2 credentials that assert a principal.
             // Therefore, even if config.BasedOnApiKey is true, we still authenticate using
-            // the service account from the Google Cloud Project agent.
+            // the provider account from the Google Cloud Project agent.
             if (config.BasedOnApiKey && !string.IsNullOrWhiteSpace(config.ApiKey))
             {
-                _logger.LogWarning("Vertex AI Imagen does not support API key authentication. Falling back to OAuth2 service account credentials.");
+                _logger.LogWarning("Vertex AI Imagen does not support API key authentication. Falling back to OAuth2 provider account credentials.");
             }
 
             var serviceAccountJsonPath = projectConfig.ServiceAccount?.JsonPath;
 
             if (string.IsNullOrWhiteSpace(serviceAccountJsonPath))
-                throw new ConfigurationException("ConfigurationError", "Service Account JSON path is required in the Google Cloud Project agent for Vertex AI Imagen.");
+                throw new ConfigurationException("ConfigurationError", "Provider Account JSON path is required in the Google Cloud Project agent for Vertex AI Imagen.");
 
             accessToken = await GetAccessTokenAsync(serviceAccountJsonPath);
 
@@ -94,7 +94,7 @@ namespace API.Services
             {
                 GoogleCredential credential;
 
-                // If the jsonPath is an HTTP/HTTPS URL, fetch the service account JSON over HTTP.
+                // If the jsonPath is an HTTP/HTTPS URL, fetch the provider account JSON over HTTP.
                 if (serviceAccountJsonPath.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                     serviceAccountJsonPath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
                 {
@@ -144,7 +144,7 @@ namespace API.Services
 
                     if (!File.Exists(serviceAccountJsonPath))
                     {
-                        throw new ConfigurationException("ConfigurationError", $"Service account key file not found at: {serviceAccountJsonPath}");
+                        throw new ConfigurationException("ConfigurationError", $"Provider account key file not found at: {serviceAccountJsonPath}");
                     }
 
                     using var fileStream = new FileStream(serviceAccountJsonPath, FileMode.Open, FileAccess.Read);
@@ -156,7 +156,7 @@ namespace API.Services
             }
             catch (Exception ex) when (!(ex is ConfigurationException))
             {
-                _logger.LogError(ex, "Failed to obtain OAuth2 token from service account.");
+                _logger.LogError(ex, "Failed to obtain OAuth2 token from provider account.");
                 throw new ConfigurationException("ConfigurationError", $"Authentication failed: {ex.Message}");
             }
         }
