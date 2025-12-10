@@ -1,0 +1,99 @@
+{
+  "title": "My profile",
+  "profileVersion": 1,
+  "isEnabled": true,
+
+  "identity": {
+    "displayName": "Arash",
+    "preferredName": "Dear",
+    "roles": [ "professional", "student" ], // use the tags with more 1-choice capability with the default value // values: "professional", "student"
+    "industries": [ "general" ] // use the tags with more 1-choice capability with the default value // values: "general", "medical", "education", "software"
+  },
+
+  "localization": {
+    "primaryLanguage": "en", // >> use the tags with the 1-choice capability with the default value // values: "en"
+    "fallbackLanguages": [ "fa" ], // use the tags with more 1-choice capability with the default value // values: "fa"
+    "region": "US", // use the tags with the 1-choice capability with the default value // values: "US"
+    "dateFormat": "YYYY-MM-DD", // use the tags with the 1-choice capability with the default value // values: "YYYY-MM-DD"
+    "timeFormat": "24h", // use the tags with the 1-choice capability with the default value // values: "24h"
+    "currency": "USD" // use the tags with the 1-choice capability with the default value // values: "USD"
+  },
+
+  "communication": {
+    "tone": "formal", // use the tags with the 1-choice capability with the default value // values: "formal", "neutral", "informal", "friendly"
+    "verbosity": "medium", // use the tags with the 1-choice capability with the default value // values: "short", "medium", "long"
+    "technicalLevel": "intermediate", // use the tags with the 1-choice capability with the default value // values: "beginner", "intermediate", "expert"
+    "directness": "direct", // use the tags with the 1-choice capability with the default value // values: "direct", "neutral", "diplomatic"
+    "humor": "none", // use the tags with the 1-choice capability with the default value // values:  "none", "light", "casual"
+    "emojiUsage": "never" // use the tags with the 1-choice capability with the default value // values: "never", "minimal", "frequent"
+  },
+
+  "domainPreferences": {
+    "primaryDomains": [ "general" ], // use the tags with more 1-choice capability with the default value // values: "medical", "education", "finance"
+    "secondaryDomains": [], // use the tags with more 1-choice capability
+    "specializations": [], // use the tags with more 1-choice capability // values: "cardiology", "math_education"
+    "toolsOrSystems": [], // use the tags with more 1-choice capability // values: "Epic EMR", "Moodle", "Excel" 
+    "practicesOrFrameworks": [] // use the tags with more 1-choice capability // values: "Agile", "Montessori", "Evidence_based_medicine"
+  },
+
+  "outputFormatting": {
+    "markdownAllowed": true,
+    "showSummaryFirst": true,
+    "useHeadings": true,
+    "useBulletPoints": true,
+    "includeStepByStep": true,
+    "codeStyle": {
+      "preferredLanguages": [], // use the tags with more 1-choice capability
+      "includeComments": true,
+      "showTests": "when_relevant" // use the tags with more 1-choice capability with the default value // values: "never", "sometimes", "when_relevant", "always"
+    },
+    "examples": {
+      "includeExamples": "when_helpful", // use the tags with the 1-choice capability with the default value // values: "never", "when_helpful", "always" 
+      "exampleComplexity": "simple" // use the tags with the 1-choice capability with the default value // values: "simple", "mixed", "advanced" 
+    }
+  },
+
+  "interactionStyle": {
+    "proactivity": "medium", // use the tags with the 1-choice capability with the default value // values: "low", "medium", "high"
+    "askClarifyingQuestions": "often", // use the tags with the 1-choice capability with the default value // values: "never", "sometimes", "often", "critical_only" 
+    "suggestNextSteps": "often" // use the tags with the 1-choice capability with the default value
+  },
+
+  "constraints": {
+    "maxResponseTokens": 800,
+    "preferredMaxParagraphs": 6,
+    "unsafeTopics": [], // use the tags with more 1-choice capability
+    "disallowedContent": [], // use the tags with more 1-choice capability
+    "safetyLevel": "normal" // use the tags with the 1-choice capability with the default value // values: "low", "normal", "high", "very_high" 
+  },
+
+  "summarization": {
+    "enabled": true,
+    "targetLength": "short", // use the tags with the 1-choice capability with the default value// values: "short", "medium", "long"
+    "structure": [
+      "brief_overview", // use the tags with the 1-choice capability with the default value
+      "key_points", // use the tags with the 1-choice capability with the default value
+      "decisions", // use the tags with the 1-choice capability with the default value
+      "action_items", // use the tags with the 1-choice capability with the default value
+      "important_numbers_and_dates" // use the tags with the 1-choice capability with the default value
+    ],
+    "style": {
+      "useHeadings": true,
+      "useBulletPoints": true,
+      "highlightDecisions": true,
+      "highlightDatesAndNumbers": true
+    }
+  },
+
+  "memory": {
+    "doNotForget": [] // long-term important notes // use the tags with the 1-choice capability
+  },
+
+  "conversationDefaults": {
+    "defaultAssistantRole": "general_assistant", // use the tags with the 1-choice capability with the default value
+    "autoSummarize": {
+      "enabled": true,
+      "messagesBetweenSummaries": 20
+    }
+  }
+}
