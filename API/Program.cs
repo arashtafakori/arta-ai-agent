@@ -49,10 +49,14 @@ var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
 if (repositoryType == "InMemory")
 {
     builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.InMemory.InMemoryAiProviderRepository("InMemoryDb"));
+    builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.InMemory.InMemoryConversationProfileRepository("InMemoryDb"));
+    builder.Services.AddScoped<IConversationTagRepository>(sp => new Infrastructure.InMemory.InMemoryConversationTagRepository("InMemoryDb"));
 }
 else
 {
     builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!));
+    builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationProfileRepository(mongoConn!));
+    builder.Services.AddScoped<IConversationTagRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationTagRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -61,6 +65,8 @@ builder.Services.AddHttpClient();
 
 // Application services
 builder.Services.AddScoped<Application.AiProviderService>();
+builder.Services.AddScoped<Application.ConversationProfileService>();
+builder.Services.AddScoped<Application.ConversationTagService>();
 builder.Services.AddScoped<API.Services.GeminiAiProviderService>();
 builder.Services.AddScoped<API.Services.DeepseekAiProviderService>();
 builder.Services.AddScoped<API.Services.GoogleCloudVertexAiProviderService>();
@@ -74,6 +80,7 @@ var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? s
 if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase))
 {
     builder.Services.AddHostedService<API.Seeders.AiProviderSeeder>();
+    builder.Services.AddHostedService<API.Seeders.ConversationProfilesSeeder>();
 }
 
 // Chronicle HTTP client
