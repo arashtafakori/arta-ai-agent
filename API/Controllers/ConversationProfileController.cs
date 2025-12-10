@@ -52,7 +52,8 @@ namespace API.Controllers
 
                     foreach (var kv in root)
                     {
-                        dto[kv.Key] = kv.Value;
+                        // Clone node before attaching to avoid \"node already has a parent\" errors
+                        dto[kv.Key] = kv.Value?.DeepClone();
                     }
 
                     return (object)dto;
@@ -82,7 +83,7 @@ namespace API.Controllers
 
             foreach (var kv in root)
             {
-                dto[kv.Key] = kv.Value;
+                dto[kv.Key] = kv.Value?.DeepClone();
             }
 
             return Ok(new ApiResponse<object> { Success = true, Data = dto });
@@ -210,7 +211,8 @@ namespace API.Controllers
                 newSection = body;
             }
 
-            root[sectionName] = newSection;
+            // Clone node before attaching to a different tree
+            root[sectionName] = newSection?.DeepClone();
 
             var updated = _service.UpdateFromNamesPayload(id, root.ToJsonString(), actionMessage);
             var updatedPayloadJson = _service.GetPayloadWithNames(updated);
@@ -229,7 +231,7 @@ namespace API.Controllers
 
             foreach (var kv in updatedRoot)
             {
-                dto[kv.Key] = kv.Value;
+                dto[kv.Key] = kv.Value?.DeepClone();
             }
 
             return Ok(new ApiResponse<object> { Success = true, Data = dto });
@@ -258,7 +260,7 @@ namespace API.Controllers
 
             foreach (var kv in root)
             {
-                dto[kv.Key] = kv.Value;
+                dto[kv.Key] = kv.Value?.DeepClone();
             }
 
             return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = dto });
