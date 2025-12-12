@@ -4,8 +4,5 @@ namespace Domain
     {
         public const string AiProvider = "AiProvider";
         public const string ConversationProfile = "ConversationProfile";
-        public const string ConversationTag = "ConversationTag";
     }
 }
-
-

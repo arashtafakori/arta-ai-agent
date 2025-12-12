@@ -1,0 +1,201 @@
+{
+  "basic": {
+    "name": "my profile",
+    "name_help": "The name of this conversation profile.",
+    "enabled": true,
+    "enabled_help": "Determines if this profile is currently active.",
+    "description": "",
+    "description_help": "A brief description of what this profile is used for."
+  },
+  "basic_help": "Basic configuration settings for the profile.",
+
+  "identity": {
+    "displayName": "Arash",
+    "displayName_help": "The name the AI should use when addressing you.",
+    "preferredName": "Dear",
+    "preferredName_help": "The preferred title or nickname for the AI to use.",
+    "roles": [ "professional" ],
+    "roles_options": [ "professional", "student" ],
+    "roles_help": "The roles you assume during the conversation.",
+    "industries": [ "general" ],
+    "industries_options": [ "general", "medical", "education", "software" ],
+    "industries_help": "The industries or sectors relevant to the conversation."
+  },
+  "identity_help": "Information about your identity to tailor the AI's responses.",
+
+  "localization": {
+    "primaryLanguage": "en",
+    "primaryLanguage_options": [ "en" ],
+    "primaryLanguage_help": "The main language for communication.",
+    "fallbackLanguages": [ "fa" ],
+    "fallbackLanguages_options": [ "fa" ],
+    "fallbackLanguages_help": "Languages to use if the primary language is not supported.",
+    "region": "US",
+    "region_options": [ "US" ],
+    "region_help": "The geographic region for cultural and formatting context.",
+    "dateFormat": "YYYY-MM-DD",
+    "dateFormat_options": [ "YYYY-MM-DD" ],
+    "dateFormat_help": "The preferred format for displaying dates.",
+    "timeFormat": "24h",
+    "timeFormat_options": [ "24h" ],
+    "timeFormat_help": "The preferred format for displaying time.",
+    "currency": "USD",
+    "currency_options": [ "USD" ],
+    "currency_help": "The preferred currency for financial figures."
+  },
+  "localization_help": "Settings for language, region, and data formatting.",
+
+  "communication": {
+    "tone": "formal",
+    "tone_options": [ "formal", "neutral", "informal", "friendly" ],
+    "tone_help": "The desired emotional tone of the AI's responses.",
+    "verbosity": "medium",
+    "verbosity_options": [ "short", "medium", "long" ],
+    "verbosity_help": "The desired length and detail level of responses.",
+    "technicalLevel": "intermediate",
+    "technicalLevel_options": [ "beginner", "intermediate", "expert" ],
+    "technicalLevel_help": "The complexity of technical explanations.",
+    "directness": "direct",
+    "directness_options": [ "direct", "neutral", "diplomatic" ],
+    "directness_help": "How direct or polite the AI should be.",
+    "humor": "none",
+    "humor_options": [ "none", "light", "casual" ],
+    "humor_help": "The amount of humor to include in responses.",
+    "emojiUsage": "never",
+    "emojiUsage_options": [ "never", "minimal", "frequent" ],
+    "emojiUsage_help": "The frequency of emoji usage in responses."
+  },
+  "communication_help": "Preferences for how the AI communicates with you.",
+
+  "domainPreferences": {
+    "primaryDomains": [ "general" ],
+    "primaryDomains_options": [ "medical", "education", "finance" ],
+    "primaryDomains_help": "The main subject areas for the conversation.",
+    "secondaryDomains": [],
+    "secondaryDomains_options": [],
+    "secondaryDomains_help": "Additional subject areas of interest.",
+    "specializations": [],
+    "specializations_options": [ "cardiology", "math_education" ],
+    "specializations_help": "Specific niches or specializations within the domains.",
+    "toolsOrSystems": [],
+    "toolsOrSystems_options": [ "Epic EMR", "Moodle", "Excel" ],
+    "toolsOrSystems_help": "Software tools or systems you use.",
+    "practicesOrFrameworks": [],
+    "practicesOrFrameworks_options": [ "Agile", "Montessori", "Evidence_based_medicine" ],
+    "practicesOrFrameworks_help": "Methodologies or frameworks you prefer."
+  },
+  "domainPreferences_help": "Preferences related to your professional domains and tools.",
+
+  "outputFormatting": {
+    "markdownAllowed": true,
+    "markdownAllowed_help": "Whether the AI can use Markdown formatting.",
+    "showSummaryFirst": true,
+    "showSummaryFirst_help": "Whether to start responses with a summary.",
+    "useHeadings": true,
+    "useHeadings_help": "Whether to use headings to structure the output.",
+    "useBulletPoints": true,
+    "useBulletPoints_help": "Whether to use bullet points for lists.",
+    "includeStepByStep": true,
+    "includeStepByStep_help": "Whether to include step-by-step instructions.",
+    "codeStyle": {
+      "preferredLanguages": [],
+      "preferredLanguages_options": [],
+      "preferredLanguages_help": "Preferred programming languages for code snippets.",
+      "includeComments": true,
+      "includeComments_help": "Whether to include comments in code.",
+      "showTests": "when_relevant",
+      "showTests_options": [ "never", "sometimes", "when_relevant", "always" ],
+      "showTests_help": "When to include unit tests or examples."
+    },
+    "codeStyle_help": "Preferences for how code should be formatted.",
+    "examples": {
+      "includeExamples": "when_helpful",
+      "includeExamples_options": [ "never", "when_helpful", "always" ],
+      "includeExamples_help": "When to include illustrative examples.",
+      "exampleComplexity": "simple",
+      "exampleComplexity_options": [ "simple", "mixed", "advanced" ],
+      "exampleComplexity_help": "The complexity level of provided examples."
+    },
+    "examples_help": "Settings for generating examples."
+  },
+  "outputFormatting_help": "Rules for structuring the AI's output.",
+
+  "interactionStyle": {
+    "proactivity": "medium",
+    "proactivity_options": [ "low", "medium", "high" ],
+    "proactivity_help": "How proactive the AI should be in offering suggestions.",
+    "askClarifyingQuestions": "often",
+    "askClarifyingQuestions_options": [ "never", "sometimes", "often", "critical_only" ],
+    "askClarifyingQuestions_help": "How frequently the AI should ask for clarification.",
+    "suggestNextSteps": "often",
+    "suggestNextSteps_options": [ "often" ],
+    "suggestNextSteps_help": "Whether the AI should suggest next steps."
+  },
+  "interactionStyle_help": "Preferences for the interaction flow.",
+
+  "constraints": {
+    "maxResponseTokens": 800,
+    "maxResponseTokens_help": "The maximum number of tokens per response.",
+    "preferredMaxParagraphs": 6,
+    "preferredMaxParagraphs_help": "The preferred maximum number of paragraphs.",
+    "unsafeTopics": [],
+    "unsafeTopics_options": [],
+    "unsafeTopics_help": "Topics that the AI should avoid.",
+    "disallowedContent": [],
+    "disallowedContent_options": [],
+    "disallowedContent_help": "Content types that are not allowed.",
+    "safetyLevel": "normal",
+    "safetyLevel_options": [ "low", "normal", "high", "very_high" ],
+    "safetyLevel_help": "The strictness of content safety filters."
+  },
+  "constraints_help": "Limitations and safety boundaries for the AI.",
+
+  "summarization": {
+    "enabled": true,
+    "enabled_help": "Whether summarization features are active.",
+    "targetLength": "short",
+    "targetLength_options": [ "short", "medium", "long" ],
+    "targetLength_help": "The target length for summaries.",
+    "structure": [
+      "brief_overview",
+      "key_points",
+      "decisions",
+      "action_items",
+      "important_numbers_and_dates"
+    ],
+    "structure_options": [ "brief_overview", "key_points", "decisions", "action_items", "important_numbers_and_dates" ],
+    "structure_help": "The sections to include in the summary.",
+    "style": {
+      "useHeadings": true,
+      "useHeadings_help": "Whether to use headings in summaries.",
+      "useBulletPoints": true,
+      "useBulletPoints_help": "Whether to use bullet points in summaries.",
+      "highlightDecisions": true,
+      "highlightDecisions_help": "Whether to visually highlight decisions.",
+      "highlightDatesAndNumbers": true,
+      "highlightDatesAndNumbers_help": "Whether to highlight dates and numbers."
+    },
+    "style_help": "Styling preferences for summaries."
+  },
+  "summarization_help": "Configuration for conversation summaries.",
+
+  "memory": {
+    "doNotForget": [],
+    "doNotForget_help": "Key facts the AI should persist across conversations."
+  },
+  "memory_help": "Settings for the AI's long-term memory.",
+
+  "conversationDefaults": {
+    "defaultAssistantRole": "general_assistant",
+    "defaultAssistantRole_options": [ "general_assistant" ],
+    "defaultAssistantRole_help": "The default role the assistant assumes.",
+    "autoSummarize": {
+      "enabled": true,
+      "enabled_help": "Whether to automatically summarize the conversation periodically.",
+      "messagesBetweenSummaries": 20,
+      "messagesBetweenSummaries_help": "The number of messages between automatic summaries."
+    },
+    "autoSummarize_help": "Configuration for automatic background summarization."
+  },
+  "conversationDefaults_help": "Default settings for new conversations."
+}

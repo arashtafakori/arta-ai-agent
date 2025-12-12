@@ -20,16 +20,16 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
-            var titleIndex = Builders<BsonDocument>.IndexKeys.Ascending("title");
-            _database.GetCollection<BsonDocument>("conversation_profiles")
-                .Indexes
-                .CreateOne(new CreateIndexModel<BsonDocument>(titleIndex, new CreateIndexOptions { Unique = false }));
+            // Indexes for title removed as title is no longer a top-level field
+            // Maybe index userId?
+            var userIdIndex = Builders<BsonDocument>.IndexKeys.Ascending("userId");
+            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(userIdIndex));
         }
 
         public IEnumerable<ConversationProfile> GetAll()
         {
             return _collection.Find(new BsonDocument())
-                .Sort(Builders<BsonDocument>.Sort.Ascending("title"))
+                .Sort(Builders<BsonDocument>.Sort.Descending("updatedAt"))
                 .ToList()
                 .Select(MapToDomain);
         }
@@ -46,9 +46,6 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", profile.Id },
-                { "title", profile.Title },
-                { "profileVersion", profile.ProfileVersion },
-                { "isEnabled", profile.IsEnabled },
                 { "userId", profile.UserId },
                 { "payloadJson", profile.PayloadJson },
                 { "versionId", profile.VersionId },
@@ -62,9 +59,6 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", profile.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("title", profile.Title)
-                .Set("profileVersion", profile.ProfileVersion)
-                .Set("isEnabled", profile.IsEnabled)
                 .Set("userId", profile.UserId)
                 .Set("payloadJson", profile.PayloadJson)
                 .Set("versionId", profile.VersionId)
@@ -88,17 +82,12 @@ namespace Infrastructure.MongoDB.Repositories
         private static ConversationProfile MapToDomain(BsonDocument doc)
         {
             var id = doc["_id"].AsString;
-            var title = doc.Contains("title") && !doc["title"].IsBsonNull ? doc["title"].AsString : string.Empty;
-            var profileVersion = doc.Contains("profileVersion") && !doc["profileVersion"].IsBsonNull ? doc["profileVersion"].AsInt32 : 1;
-            var isEnabled = doc.Contains("isEnabled") && !doc["isEnabled"].IsBsonNull && doc["isEnabled"].ToBoolean();
             var userId = doc.Contains("userId") && !doc["userId"].IsBsonNull ? doc["userId"].AsString : string.Empty;
             var payloadJson = doc.Contains("payloadJson") && !doc["payloadJson"].IsBsonNull ? doc["payloadJson"].AsString : "{}";
             var versionId = doc.Contains("versionId") && !doc["versionId"].IsBsonNull ? doc["versionId"].AsString : string.Empty;
             var updatedAt = doc.Contains("updatedAt") && !doc["updatedAt"].IsBsonNull ? doc["updatedAt"].ToUniversalTime() : DateTime.MinValue;
 
-            return new ConversationProfile(id, title, profileVersion, isEnabled, userId, payloadJson, versionId, updatedAt);
+            return new ConversationProfile(id, userId, payloadJson, versionId, updatedAt);
         }
     }
 }
-
-

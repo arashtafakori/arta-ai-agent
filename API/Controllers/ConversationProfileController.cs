@@ -34,30 +34,7 @@ namespace API.Controllers
         public ActionResult<ApiResponse<List<object>>> Get()
         {
             var items = _service.ListRaw()
-                .Select(p =>
-                {
-                    var payloadJson = _service.GetPayloadWithNames(p);
-                    var root = JsonNode.Parse(payloadJson) as JsonObject ?? new JsonObject();
-
-                    var dto = new JsonObject
-                    {
-                        ["id"] = p.Id,
-                        ["title"] = p.Title,
-                        ["profileVersion"] = p.ProfileVersion,
-                        ["isEnabled"] = p.IsEnabled,
-                        ["userId"] = p.UserId,
-                        ["versionId"] = p.VersionId,
-                        ["updatedAt"] = p.UpdatedAt
-                    };
-
-                    foreach (var kv in root)
-                    {
-                        // Clone node before attaching to avoid \"node already has a parent\" errors
-                        dto[kv.Key] = kv.Value?.DeepClone();
-                    }
-
-                    return (object)dto;
-                })
+                .Select(p => MapToDto(p))
                 .ToList();
 
             return Ok(new ApiResponse<List<object>> { Success = true, Data = items });
@@ -67,26 +44,25 @@ namespace API.Controllers
         public ActionResult<ApiResponse<object>> GetById(string id)
         {
             var profile = _service.GetById(id, throwIfNotFound: true);
-            var payloadJson = _service.GetPayloadWithNames(profile);
-            var root = JsonNode.Parse(payloadJson) as JsonObject ?? new JsonObject();
+            return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
+        }
 
-            var dto = new JsonObject
+        [HttpPost("from-json")]
+        public ActionResult<ApiResponse<object>> CreateFromJson([FromBody] object body)
+        {
+            try
             {
-                ["id"] = profile.Id,
-                ["title"] = profile.Title,
-                ["profileVersion"] = profile.ProfileVersion,
-                ["isEnabled"] = profile.IsEnabled,
-                ["userId"] = profile.UserId,
-                ["versionId"] = profile.VersionId,
-                ["updatedAt"] = profile.UpdatedAt
-            };
+            var jsonContent = System.Text.Json.JsonSerializer.Serialize(body);
+            var userId = _currentUser.UserId ?? "test-user";
 
-            foreach (var kv in root)
-            {
-                dto[kv.Key] = kv.Value?.DeepClone();
+                var profile = _service.CreateFromJson(jsonContent, userId);
+
+                return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
             }
-
-            return Ok(new ApiResponse<object> { Success = true, Data = dto });
+            catch (Exception ex)
+            {
+                return BadRequest(new ApiResponse<object> { Success = false, Error = new Artasoft.Utils.Api.ApiError { Message = ex.ToString() } });
+            }
         }
 
         [HttpPost]
@@ -95,175 +71,63 @@ namespace API.Controllers
             var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? string.Empty : req.UserId!;
             var profile = _service.CreateBase(req.Title!, userId, req.ProfileVersion);
 
-            var dto = new
-            {
-                id = profile.Id,
-                title = profile.Title,
-                profileVersion = profile.ProfileVersion,
-                isEnabled = profile.IsEnabled,
-                userId = profile.UserId,
-                versionId = profile.VersionId,
-                updatedAt = profile.UpdatedAt
-            };
-
-            return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = dto });
+            return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ApiResponse<object>> UpdateBase(string id, [FromBody] UpdateConversationProfileRequest req)
+        public ActionResult<ApiResponse<object>> UpdateContent(string id, [FromBody] JsonObject body)
         {
-            var profile = _service.UpdateBase(
-                id,
-                req.Title,
-                req.IsEnabled,
-                req.ProfileVersion,
-                req.UserId);
-
-            var dto = new
-            {
-                id = profile.Id,
-                title = profile.Title,
-                profileVersion = profile.ProfileVersion,
-                isEnabled = profile.IsEnabled,
-                userId = profile.UserId,
-                versionId = profile.VersionId,
-                updatedAt = profile.UpdatedAt
-            };
-
-            return Ok(new ApiResponse<object> { Success = true, Data = dto });
-        }
-
-        [HttpPut("{id}/identity")]
-        public ActionResult<ApiResponse<object>> UpdateIdentity(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "identity", "Conversation profile identity updated");
-        }
-
-        [HttpPut("{id}/localization")]
-        public ActionResult<ApiResponse<object>> UpdateLocalization(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "localization", "Conversation profile localization updated");
-        }
-
-        [HttpPut("{id}/communication")]
-        public ActionResult<ApiResponse<object>> UpdateCommunication(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "communication", "Conversation profile communication updated");
-        }
-
-        [HttpPut("{id}/domain-preferences")]
-        public ActionResult<ApiResponse<object>> UpdateDomainPreferences(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "domainPreferences", "Conversation profile domain preferences updated");
-        }
-
-        [HttpPut("{id}/output-formatting")]
-        public ActionResult<ApiResponse<object>> UpdateOutputFormatting(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "outputFormatting", "Conversation profile output formatting updated");
-        }
-
-        [HttpPut("{id}/interaction-style")]
-        public ActionResult<ApiResponse<object>> UpdateInteractionStyle(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "interactionStyle", "Conversation profile interaction style updated");
-        }
-
-        [HttpPut("{id}/constraints")]
-        public ActionResult<ApiResponse<object>> UpdateConstraints(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "constraints", "Conversation profile constraints updated");
-        }
-
-        [HttpPut("{id}/summarization")]
-        public ActionResult<ApiResponse<object>> UpdateSummarization(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "summarization", "Conversation profile summarization updated");
-        }
-
-        [HttpPut("{id}/memory")]
-        public ActionResult<ApiResponse<object>> UpdateMemory(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "memory", "Conversation profile memory updated");
-        }
-
-        [HttpPut("{id}/conversation-defaults")]
-        public ActionResult<ApiResponse<object>> UpdateConversationDefaults(string id, [FromBody] JsonObject body)
-        {
-            return UpdateSection(id, body, "conversationDefaults", "Conversation profile conversation defaults updated");
-        }
-
-        private ActionResult<ApiResponse<object>> UpdateSection(string id, JsonObject body, string sectionName, string actionMessage)
-        {
-            var profile = _service.GetById(id, throwIfNotFound: true);
-            var payloadJson = _service.GetPayloadWithNames(profile);
-            var root = JsonNode.Parse(payloadJson) as JsonObject ?? new JsonObject();
-
-            JsonNode? newSection;
-
-            if (body.ContainsKey(sectionName))
-            {
-                newSection = body[sectionName];
-            }
-            else
-            {
-                // Assume the body itself is the section object
-                newSection = body;
-            }
-
-            // Clone node before attaching to a different tree
-            root[sectionName] = newSection?.DeepClone();
-
-            var updated = _service.UpdateFromNamesPayload(id, root.ToJsonString(), actionMessage);
-            var updatedPayloadJson = _service.GetPayloadWithNames(updated);
-            var updatedRoot = JsonNode.Parse(updatedPayloadJson) as JsonObject ?? new JsonObject();
-
-            var dto = new JsonObject
-            {
-                ["id"] = updated.Id,
-                ["title"] = updated.Title,
-                ["profileVersion"] = updated.ProfileVersion,
-                ["isEnabled"] = updated.IsEnabled,
-                ["userId"] = updated.UserId,
-                ["versionId"] = updated.VersionId,
-                ["updatedAt"] = updated.UpdatedAt
-            };
-
-            foreach (var kv in updatedRoot)
-            {
-                dto[kv.Key] = kv.Value?.DeepClone();
-            }
-
-            return Ok(new ApiResponse<object> { Success = true, Data = dto });
-        }
-
-        [HttpPost("from-json")]
-        public ActionResult<ApiResponse<object>> CreateFromJson([FromBody] JsonObject body)
-        {
+            // If body is valid JSON for content
             var jsonContent = body.ToJsonString();
-            var userId = _currentUser.UserId ?? string.Empty;
-            var profile = _service.CreateFromNamesJson(jsonContent, userId);
+            var updated = _service.UpdatePayload(id, jsonContent, "Conversation profile content updated");
+            return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(updated) });
+        }
 
-            var payloadJson = _service.GetPayloadWithNames(profile);
-            var root = JsonNode.Parse(payloadJson) as JsonObject ?? new JsonObject();
+        // We should support UpdateBase too if old clients or UI parts use it, 
+        // but now it just updates the JSON behind the scenes.
+        // The endpoint signature was UpdateBase(string id, [FromBody] UpdateConversationProfileRequest req)
+        // Note: The previous turn removed "UpdateBase" endpoint mapping and replaced PUT {id} with UpdateContent.
+        // Wait, the previous turn had:
+        // [HttpPut("{id}")] public ActionResult ... UpdateContent
+        // And removed UpdateBase endpoint (since PUT {id} was UpdateBase before).
+        // So UpdateBase is effectively gone from API surface for PUT {id}, replaced by UpdateContent.
+        // However, CreateBase (POST /) is still there.
 
-            var dto = new JsonObject
+        [HttpPost("{id}/duplicate")]
+        public ActionResult<ApiResponse<object>> Duplicate(string id)
+        {
+            var original = _service.GetById(id, throwIfNotFound: true);
+            var payload = original.PayloadJson;
+            var userId = _currentUser.UserId ?? original.UserId;
+
+            // Update basic.name with random suffix
+            var root = JsonNode.Parse(payload) as JsonObject;
+            if (root != null)
             {
-                ["id"] = profile.Id,
-                ["title"] = profile.Title,
-                ["profileVersion"] = profile.ProfileVersion,
-                ["isEnabled"] = profile.IsEnabled,
-                ["userId"] = profile.UserId,
-                ["versionId"] = profile.VersionId,
-                ["updatedAt"] = profile.UpdatedAt
-            };
+                var random = new System.Random().Next(1000, 9999);
+                
+                // Extract current title
+                var currentTitle = root["basic"]?["name"]?.GetValue<string>() ?? root["title"]?.GetValue<string>() ?? "Profile";
+                var newName = $"{currentTitle} - {random}";
 
-            foreach (var kv in root)
-            {
-                dto[kv.Key] = kv.Value?.DeepClone();
+                if (root["basic"] is JsonObject basic)
+                {
+                    basic["name"] = newName;
+                }
+                else
+                {
+                     // If structure is weird, try creating it or fallback
+                     if (root["basic"] == null)
+                     {
+                         root["basic"] = new JsonObject { ["name"] = newName, ["enabled"] = true };
+                     }
+                }
+                
+                payload = root.ToJsonString();
             }
 
-            return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = dto });
+            var profile = _service.CreateFromJson(payload, userId);
+            return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
 
         [HttpGet("{id}/drafts")]
@@ -300,6 +164,37 @@ namespace API.Controllers
             _ = await _chronicleClient.DeleteDraftsAsync(DomainObjectsNames.ConversationProfile, id);
             return Ok(new ApiResponse<object> { Success = true });
         }
+
+        private object MapToDto(ConversationProfile p)
+        {
+            var root = JsonNode.Parse(p.PayloadJson) as JsonObject ?? new JsonObject();
+            
+            // Extract meta fields from JSON or defaults
+            var title = root["basic"]?["name"]?.GetValue<string>() ?? root["title"]?.GetValue<string>();
+            var isEnabled = root["basic"]?["enabled"]?.GetValue<bool?>() ?? root["isEnabled"]?.GetValue<bool?>() ?? true;
+            var profileVersion = root["profileVersion"]?.GetValue<int?>() ?? 1;
+
+            var dto = new JsonObject
+            {
+                ["id"] = p.Id,
+                ["title"] = title,
+                ["profileVersion"] = profileVersion,
+                ["isEnabled"] = isEnabled,
+                ["userId"] = p.UserId,
+                ["versionId"] = p.VersionId,
+                ["updatedAt"] = p.UpdatedAt
+            };
+
+            foreach (var kv in root)
+            {
+                // Avoid overwriting our top-level keys if they exist in root, or overwrite?
+                // The root is the source of truth for dynamic fields.
+                // We should merge them.
+                dto[kv.Key] = kv.Value?.DeepClone();
+            }
+
+            return dto;
+        }
     }
 
     public class CreateConversationProfileRequest
@@ -317,5 +212,3 @@ namespace API.Controllers
         public string? UserId { get; set; }
     }
 }
-
-

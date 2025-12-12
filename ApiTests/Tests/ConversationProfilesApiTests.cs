@@ -22,9 +22,7 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         _factory = factory;
         using var scope = _factory.Services.CreateScope();
         var profileRepo = scope.ServiceProvider.GetRequiredService<IConversationProfileRepository>();
-        var tagRepo = scope.ServiceProvider.GetRequiredService<IConversationTagRepository>();
         profileRepo.Clear();
-        tagRepo.Clear();
     }
 
     private HttpClient CreateClient() => _factory.CreateClient();
@@ -72,9 +70,11 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         using var client = CreateClient();
 
         const string json = @"{
-  ""title"": ""Template profile"",
+  ""basic"": {
+    ""name"": ""Template profile"",
+    ""enabled"": true
+  },
   ""profileVersion"": 1,
-  ""isEnabled"": true,
   ""identity"": {
     ""displayName"": ""User"",
     ""preferredName"": ""Friend"",
@@ -86,28 +86,37 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         var obj = JsonSerializer.Deserialize<Dictionary<string, object?>>(json, JsonTestHelper.Options)!;
         var payload = new StringContent(JsonSerializer.Serialize(obj), Encoding.UTF8, "application/json");
         var resp = await client.PostAsync("/api/v1/conversation-profiles/from-json", payload);
-        resp.EnsureSuccessStatusCode();
 
-        var created = JsonSerializer.Deserialize<ApiResponse<Dictionary<string, object?>>>(await resp.Content.ReadAsStringAsync(), JsonTestHelper.Options);
+        var responseContent = await resp.Content.ReadAsStringAsync();
+        var created = JsonSerializer.Deserialize<ApiResponse<System.Text.Json.JsonElement>>(responseContent, JsonTestHelper.Options);
         Assert.NotNull(created);
-        Assert.True(created!.Success);
-        Assert.Equal("Template profile", created.Data!["title"] as string);
 
-        using var scope = _factory.Services.CreateScope();
-        var tagRepo = scope.ServiceProvider.GetRequiredService<IConversationTagRepository>();
-        var tags = tagRepo.GetForScope("ConversationProfile", "identity.roles");
-        Assert.Contains(tags, t => string.Equals(t.TagName, "professional", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(tags, t => string.Equals(t.TagName, "student", StringComparison.OrdinalIgnoreCase));
+        if (!resp.IsSuccessStatusCode)
+        {
+            // Debug: print the error message
+            Assert.True(false, $"Request failed: {resp.StatusCode}, Message: {created!.Error?.Message ?? "No message"}");
+        }
+
+        Assert.True(created!.Success);
+        
+        // Since the response merges metadata and payload, "basic" should be present
+        var data = created.Data!;
+        var basic = data.GetProperty("basic");
+        Assert.NotNull(basic);
+        
+        var name = basic.GetProperty("name").GetString();
+        Assert.Equal("Template profile", name);
     }
 
     public void Dispose()
     {
         using var scope = _factory.Services.CreateScope();
         var profileRepo = scope.ServiceProvider.GetRequiredService<IConversationProfileRepository>();
-        var tagRepo = scope.ServiceProvider.GetRequiredService<IConversationTagRepository>();
         profileRepo.Clear();
-        tagRepo.Clear();
     }
 }
+
+
+
 
 

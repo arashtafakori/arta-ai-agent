@@ -15,7 +15,7 @@ namespace Infrastructure.InMemory
         public IEnumerable<ConversationProfile> GetAll()
         {
             return _db.ConversationProfiles
-                .OrderBy(p => p.Title)
+                .OrderByDescending(p => p.UpdatedAt)
                 .Select(FromEntity)
                 .ToList();
         }
@@ -37,9 +37,6 @@ namespace Infrastructure.InMemory
             var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == profile.Id);
             if (e != null)
             {
-                e.Title = profile.Title;
-                e.ProfileVersion = profile.ProfileVersion;
-                e.IsEnabled = profile.IsEnabled;
                 e.UserId = profile.UserId;
                 e.PayloadJson = profile.PayloadJson;
                 e.VersionId = profile.VersionId;
@@ -67,9 +64,6 @@ namespace Infrastructure.InMemory
         private static ConversationProfileEntity ToEntity(ConversationProfile p) => new ConversationProfileEntity
         {
             Id = p.Id,
-            Title = p.Title,
-            ProfileVersion = p.ProfileVersion,
-            IsEnabled = p.IsEnabled,
             UserId = p.UserId,
             PayloadJson = p.PayloadJson,
             VersionId = p.VersionId,
@@ -77,8 +71,6 @@ namespace Infrastructure.InMemory
         };
 
         private static ConversationProfile FromEntity(ConversationProfileEntity e) =>
-            new ConversationProfile(e.Id, e.Title, e.ProfileVersion, e.IsEnabled, e.UserId, e.PayloadJson, e.VersionId, e.UpdatedAt);
+            new ConversationProfile(e.Id, e.UserId, e.PayloadJson, e.VersionId, e.UpdatedAt);
     }
 }
-
-
