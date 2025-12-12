@@ -38,7 +38,7 @@ namespace Application
             return profile!;
         }
 
-        public ConversationProfile CreateBase(string title, string userId, int? profileVersion = null)
+        public ConversationProfile CreateBase(string title, string userId)
         {
             if (string.IsNullOrWhiteSpace(title))
                 throw ApplicationValidationException.RequiredField(nameof(title));
@@ -52,8 +52,7 @@ namespace Application
                 {
                     ["name"] = title,
                     ["enabled"] = true
-                },
-                ["profileVersion"] = profileVersion ?? 1
+                }
             };
 
             var profile = ConversationProfile.CreateBase(userId, payload.ToJsonString(_jsonOptions));
@@ -66,14 +65,14 @@ namespace Application
             return profile;
         }
 
-        public ConversationProfile UpdateBase(string id, string? title, bool? isEnabled, int? profileVersion, string? userId)
+        public ConversationProfile UpdateBase(string id, string? title, bool? isEnabled, string? userId)
         {
             var profile = _profiles.GetById(id);
             if (profile == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ConversationProfile);
 
             // Update JSON if title/enabled/profileVersion provided
-            if (title != null || isEnabled != null || profileVersion != null)
+            if (title != null || isEnabled != null)
             {
                 var root = ParseToObject(profile.PayloadJson);
                 
@@ -86,7 +85,6 @@ namespace Application
 
                 if (title != null) basic["name"] = title;
                 if (isEnabled != null) basic["enabled"] = isEnabled;
-                if (profileVersion != null) root["profileVersion"] = profileVersion;
 
                 profile.UpdatePayload(root.ToJsonString(_jsonOptions));
             }
@@ -166,7 +164,6 @@ namespace Application
             {
                 ["id"] = profile.Id,
                 ["userId"] = profile.UserId,
-                ["versionId"] = profile.VersionId,
                 ["updatedAt"] = profile.UpdatedAt,
                 ["payloadJson"] = profile.PayloadJson
             };

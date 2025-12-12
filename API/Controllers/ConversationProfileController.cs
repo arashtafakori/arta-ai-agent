@@ -69,7 +69,7 @@ namespace API.Controllers
         public ActionResult<ApiResponse<object>> CreateBase([FromBody] CreateConversationProfileRequest req)
         {
             var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? string.Empty : req.UserId!;
-            var profile = _service.CreateBase(req.Title!, userId, req.ProfileVersion);
+            var profile = _service.CreateBase(req.Title!, userId);
 
             return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
@@ -170,14 +170,11 @@ namespace API.Controllers
             var root = JsonNode.Parse(p.PayloadJson) as JsonObject ?? new JsonObject();
             
             // Extract meta fields from JSON or defaults
-            var profileVersion = root["profileVersion"]?.GetValue<int?>() ?? 1;
 
             var dto = new JsonObject
             {
                 ["id"] = p.Id,
-                ["profileVersion"] = profileVersion,
                 ["userId"] = p.UserId,
-                ["versionId"] = p.VersionId,
                 ["updatedAt"] = p.UpdatedAt
             };
 
@@ -196,14 +193,12 @@ namespace API.Controllers
     public class CreateConversationProfileRequest
     {
         public string? Title { get; set; }
-        public int? ProfileVersion { get; set; }
         public string? UserId { get; set; }
     }
 
     public class UpdateConversationProfileRequest
     {
         public string? Title { get; set; }
-        public int? ProfileVersion { get; set; }
         public bool? IsEnabled { get; set; }
         public string? UserId { get; set; }
     }

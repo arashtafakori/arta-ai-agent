@@ -31,7 +31,6 @@ namespace Infrastructure.InMemory.Data
                 entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
                 entity.Property(e => e.UserId).IsRequired().HasMaxLength(Domain.DomainConstraints.Length100);
                 entity.Property(e => e.PayloadJson).IsRequired().HasMaxLength(Domain.DomainConstraints.Length20000);
-                entity.Property(e => e.VersionId).HasMaxLength(Domain.DomainConstraints.VersionIdMaxLength);
                 entity.Property(e => e.UpdatedAt).IsRequired();
 
                 entity.HasIndex(e => e.UserId);

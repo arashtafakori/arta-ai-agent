@@ -15,7 +15,6 @@ namespace Domain
     {
         public string Id { get; }
         public string UserId { get; private set; }
-        public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
         /// <summary>
@@ -35,7 +34,6 @@ namespace Domain
                 id,
                 userId,
                 payloadJson,
-                NanoId.NewNanoId(),
                 DateTime.UtcNow)
         {
         }
@@ -44,7 +42,6 @@ namespace Domain
             string id,
             string userId,
             string payloadJson,
-            string versionId,
             DateTime updatedAt)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
@@ -52,7 +49,6 @@ namespace Domain
             UserId = NormalizeRequired(userId, nameof(UserId), DomainConstraints.Length100);
             PayloadJson = payloadJson ?? "{}";
 
-            VersionId = string.IsNullOrWhiteSpace(versionId) ? NanoId.NewNanoId() : versionId;
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
@@ -95,7 +91,6 @@ namespace Domain
 
         private void BumpVersion()
         {
-            VersionId = NanoId.NewNanoId();
             UpdatedAt = DateTime.UtcNow;
         }
     }

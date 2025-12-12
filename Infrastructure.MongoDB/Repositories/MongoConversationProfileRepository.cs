@@ -48,7 +48,6 @@ namespace Infrastructure.MongoDB.Repositories
                 { "_id", profile.Id },
                 { "userId", profile.UserId },
                 { "payloadJson", profile.PayloadJson },
-                { "versionId", profile.VersionId },
                 { "updatedAt", profile.UpdatedAt }
             };
 
@@ -61,7 +60,6 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("userId", profile.UserId)
                 .Set("payloadJson", profile.PayloadJson)
-                .Set("versionId", profile.VersionId)
                 .Set("updatedAt", profile.UpdatedAt);
 
             _collection.UpdateOne(filter, update);
@@ -84,10 +82,9 @@ namespace Infrastructure.MongoDB.Repositories
             var id = doc["_id"].AsString;
             var userId = doc.Contains("userId") && !doc["userId"].IsBsonNull ? doc["userId"].AsString : string.Empty;
             var payloadJson = doc.Contains("payloadJson") && !doc["payloadJson"].IsBsonNull ? doc["payloadJson"].AsString : "{}";
-            var versionId = doc.Contains("versionId") && !doc["versionId"].IsBsonNull ? doc["versionId"].AsString : string.Empty;
             var updatedAt = doc.Contains("updatedAt") && !doc["updatedAt"].IsBsonNull ? doc["updatedAt"].ToUniversalTime() : DateTime.MinValue;
 
-            return new ConversationProfile(id, userId, payloadJson, versionId, updatedAt);
+            return new ConversationProfile(id, userId, payloadJson, updatedAt);
         }
     }
 }
