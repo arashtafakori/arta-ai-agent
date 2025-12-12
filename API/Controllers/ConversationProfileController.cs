@@ -170,16 +170,12 @@ namespace API.Controllers
             var root = JsonNode.Parse(p.PayloadJson) as JsonObject ?? new JsonObject();
             
             // Extract meta fields from JSON or defaults
-            var title = root["basic"]?["name"]?.GetValue<string>() ?? root["title"]?.GetValue<string>();
-            var isEnabled = root["basic"]?["enabled"]?.GetValue<bool?>() ?? root["isEnabled"]?.GetValue<bool?>() ?? true;
             var profileVersion = root["profileVersion"]?.GetValue<int?>() ?? 1;
 
             var dto = new JsonObject
             {
                 ["id"] = p.Id,
-                ["title"] = title,
                 ["profileVersion"] = profileVersion,
-                ["isEnabled"] = isEnabled,
                 ["userId"] = p.UserId,
                 ["versionId"] = p.VersionId,
                 ["updatedAt"] = p.UpdatedAt
