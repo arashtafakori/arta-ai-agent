@@ -22,8 +22,8 @@ namespace Infrastructure.MongoDB.Repositories
         {
             // Indexes for title removed as title is no longer a top-level field
             // Maybe index userId?
-            var userIdIndex = Builders<BsonDocument>.IndexKeys.Ascending("userId");
-            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(userIdIndex));
+            //var userIdIndex = Builders<BsonDocument>.IndexKeys.Ascending("userId");
+            //_collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(userIdIndex));
         }
 
         public IEnumerable<ConversationProfile> GetAll()
