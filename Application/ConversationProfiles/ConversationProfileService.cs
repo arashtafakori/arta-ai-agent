@@ -133,7 +133,7 @@ namespace Application
                 var name = basic["name"]?.ToString();
                 if (string.IsNullOrWhiteSpace(name))
                 {
-                    throw ApplicationValidationException.RequiredField("basic.name");
+                    throw ApplicationValidationException.RequiredField("basic >> name");
                 }
                 
                 // Check if the new name is different from current name
