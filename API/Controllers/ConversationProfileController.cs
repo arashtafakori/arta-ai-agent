@@ -187,10 +187,25 @@ namespace API.Controllers
 
             foreach (var kv in root)
             {
-                // Avoid overwriting our top-level keys if they exist in root, or overwrite?
-                // The root is the source of truth for dynamic fields.
-                // We should merge them.
+                // Skip id, userId, updatedAt fields from payload JSON
+                // These should only come from the ConversationProfile entity metadata
+                if (kv.Key == "id" || kv.Key == "userId" || kv.Key == "updatedAt")
+                {
+                    continue;
+                }
+                
                 dto[kv.Key] = kv.Value?.DeepClone();
+            }
+
+            // For backward compatibility, add Title from basic.name if it exists
+            if (root["basic"] is JsonObject basic)
+            {
+                var nameNode = basic["name"];
+                if (nameNode != null)
+                {
+                    dto["Title"] = nameNode.DeepClone();
+                    dto["title"] = nameNode.DeepClone();
+                }
             }
 
             return dto;

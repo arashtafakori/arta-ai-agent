@@ -71,7 +71,7 @@ namespace Application
             if (profile == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ConversationProfile);
 
-            // Update JSON if title/enabled/profileVersion provided
+            // Update JSON if title/enabled provided
             if (title != null || isEnabled != null)
             {
                 var root = ParseToObject(profile.PayloadJson);
@@ -85,6 +85,12 @@ namespace Application
 
                 if (title != null) basic["name"] = title;
                 if (isEnabled != null) basic["enabled"] = isEnabled;
+
+                // Remove id, userId, updatedAt from payload JSON if present
+                // These fields should only come from ConversationProfile entity metadata
+                root.Remove("id");
+                root.Remove("userId");
+                root.Remove("updatedAt");
 
                 profile.UpdatePayload(root.ToJsonString(_jsonOptions));
             }
@@ -105,7 +111,18 @@ namespace Application
             if (profile == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ConversationProfile);
 
-            profile.UpdatePayload(payloadJson);
+            // Parse and clean the payload JSON
+            JsonObject root = ParseToObject(payloadJson);
+            
+            // Remove id, userId, updatedAt from payload JSON if present
+            // These fields should only come from ConversationProfile entity metadata
+            root.Remove("id");
+            root.Remove("userId");
+            root.Remove("updatedAt");
+
+            var cleanedPayloadJson = root.ToJsonString(_jsonOptions);
+            
+            profile.UpdatePayload(cleanedPayloadJson);
             _profiles.Update(profile);
 
             var json = SerializeSnapshot(profile);
@@ -123,12 +140,20 @@ namespace Application
                 throw ApplicationValidationException.RequiredField(nameof(userId));
 
             // Validate structure loosely (must be object)
-            JsonNode? root = ParseToObject(jsonContent);
+            JsonObject root = ParseToObject(jsonContent);
+
+            // Remove id, userId, updatedAt from payload JSON if present
+            // These fields should only come from ConversationProfile entity metadata
+            root.Remove("id");
+            root.Remove("userId");
+            root.Remove("updatedAt");
+
+            var cleanedJsonContent = root.ToJsonString(_jsonOptions);
 
             var profile = new ConversationProfile(
                 id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 userId: userId,
-                payloadJson: jsonContent);
+                payloadJson: cleanedJsonContent);
 
             _profiles.Add(profile);
 

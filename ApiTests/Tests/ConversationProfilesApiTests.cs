@@ -31,7 +31,6 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
     {
         public string? Id { get; set; }
         public string? Title { get; set; }
-        public int ProfileVersion { get; set; }
         public bool IsEnabled { get; set; }
     }
 
@@ -43,7 +42,6 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         var create = new
         {
             Title = "My profile",
-            ProfileVersion = 1,
             UserId = "user-1"
         };
 
@@ -51,17 +49,70 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         var resp = await client.PostAsync("/api/v1/conversation-profiles", payload);
         resp.EnsureSuccessStatusCode();
 
-        var created = JsonSerializer.Deserialize<ApiResponse<ConversationProfileDto>>(await resp.Content.ReadAsStringAsync(), JsonTestHelper.Options);
+        var responseText = await resp.Content.ReadAsStringAsync();
+        
+        // Deserialize as JsonElement to inspect structure
+        var createdWrapper = JsonSerializer.Deserialize<ApiResponse<System.Text.Json.JsonElement>>(responseText, JsonTestHelper.Options);
+        Assert.NotNull(createdWrapper);
+        Assert.True(createdWrapper!.Success);
+        
+        var data = createdWrapper.Data!;
+        
+        // Check that we have id, userId, updatedAt (metadata)
+        Assert.True(data.TryGetProperty("id", out _));
+        Assert.True(data.TryGetProperty("userId", out _));
+        Assert.True(data.TryGetProperty("updatedAt", out _));
+        
+        // Check that we have basic.name
+        Assert.True(data.TryGetProperty("basic", out var basic));
+        Assert.True(basic.TryGetProperty("name", out var name));
+        Assert.Equal("My profile", name.GetString());
+        
+        // Also check Title for backward compatibility
+        if (data.TryGetProperty("Title", out var title))
+        {
+            Assert.Equal("My profile", title.GetString());
+        }
+        else if (data.TryGetProperty("title", out var titleLower))
+        {
+            Assert.Equal("My profile", titleLower.GetString());
+        }
+        
+        // Now deserialize as ConversationProfileDto for the rest of the test
+        var created = JsonSerializer.Deserialize<ApiResponse<ConversationProfileDto>>(responseText, JsonTestHelper.Options);
         Assert.NotNull(created);
         Assert.True(created!.Success);
-        Assert.Equal("My profile", created.Data!.Title);
 
-        var get = await client.GetAsync($"/api/v1/conversation-profiles/{created.Data!.Id}");
+        var get = await client.GetAsync($"/api/v1/conversation-profiles/{createdWrapper.Data.GetProperty("id").GetString()}");
         get.EnsureSuccessStatusCode();
-        var got = JsonSerializer.Deserialize<ApiResponse<ConversationProfileDto>>(await get.Content.ReadAsStringAsync(), JsonTestHelper.Options);
-        Assert.NotNull(got);
-        Assert.True(got!.Success);
-        Assert.Equal("My profile", got.Data!.Title);
+        var gotResponseText = await get.Content.ReadAsStringAsync();
+        
+        // Deserialize as JsonElement to inspect structure
+        var gotWrapper = JsonSerializer.Deserialize<ApiResponse<System.Text.Json.JsonElement>>(gotResponseText, JsonTestHelper.Options);
+        Assert.NotNull(gotWrapper);
+        Assert.True(gotWrapper!.Success);
+        
+        var gotData = gotWrapper.Data!;
+        
+        // Check that we have id, userId, updatedAt (metadata)
+        Assert.True(gotData.TryGetProperty("id", out _));
+        Assert.True(gotData.TryGetProperty("userId", out _));
+        Assert.True(gotData.TryGetProperty("updatedAt", out _));
+        
+        // Check that we have basic.name
+        Assert.True(gotData.TryGetProperty("basic", out var gotBasic));
+        Assert.True(gotBasic.TryGetProperty("name", out var gotName));
+        Assert.Equal("My profile", gotName.GetString());
+        
+        // Also check Title for backward compatibility
+        if (gotData.TryGetProperty("Title", out var gotTitle))
+        {
+            Assert.Equal("My profile", gotTitle.GetString());
+        }
+        else if (gotData.TryGetProperty("title", out var gotTitleLower))
+        {
+            Assert.Equal("My profile", gotTitleLower.GetString());
+        }
     }
 
     [Fact]
@@ -74,7 +125,6 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
     ""name"": ""Template profile"",
     ""enabled"": true
   },
-  ""profileVersion"": 1,
   ""identity"": {
     ""displayName"": ""User"",
     ""preferredName"": ""Friend"",
