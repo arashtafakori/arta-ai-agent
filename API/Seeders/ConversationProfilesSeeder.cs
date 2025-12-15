@@ -2,6 +2,7 @@ using Application;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,10 +14,12 @@ namespace API.Seeders
     public class ConversationProfilesSeeder : BackgroundService
     {
         private readonly IServiceProvider _services;
+        private readonly ILogger<ConversationProfilesSeeder> _logger;
 
-        public ConversationProfilesSeeder(IServiceProvider services)
+        public ConversationProfilesSeeder(IServiceProvider services, ILogger<ConversationProfilesSeeder> logger)
         {
             _services = services;
+            _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -68,9 +71,10 @@ namespace API.Seeders
                     // Use the same JSON contract as the public \"from-json\" endpoint
                     profileService.CreateFromJson(jsonWithoutComments, userId: "system");
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Intentionally swallow exceptions to avoid breaking app startup due to seed data
+                    // Log the error but don't break app startup due to invalid seed data
+                    _logger.LogWarning(ex, "Failed to seed conversation profile from file {FileName}: {ErrorMessage}", file, ex.Message);
                 }
             }
 

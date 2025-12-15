@@ -86,6 +86,12 @@ namespace Application
 
                 basic["enabled"] = isEnabled;
 
+                // Ensure name exists in basic object
+                if (!basic.ContainsKey("name") || string.IsNullOrWhiteSpace(basic["name"]?.ToString()))
+                {
+                    basic["name"] = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
+                }
+
                 // Remove id, userId, updatedAt from payload JSON if present
                 // These fields should only come from ConversationProfile entity metadata
                 root.Remove("id");
@@ -114,13 +120,29 @@ namespace Application
             // Parse and clean the payload JSON
             JsonObject root = ParseToObject(payloadJson);
             
-            // Validate that basic.name exists and is not empty
+            // Validate that basic object exists
             if (root["basic"] is JsonObject basic)
             {
+                // Validate that basic.name exists and is not empty
                 var name = basic["name"]?.ToString();
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     throw ApplicationValidationException.RequiredField("basic >> name");
+                }
+                
+                // Validate that basic.enabled exists (must be a boolean)
+                if (!basic.ContainsKey("enabled"))
+                {
+                    throw ApplicationValidationException.RequiredField("basic.enabled");
+                }
+                
+                // Check if enabled is a valid boolean
+                var enabledValue = basic["enabled"];
+                if (enabledValue == null || 
+                    (enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.True && 
+                     enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.False))
+                {
+                    throw new ApplicationValidationException("basic.enabled must be a boolean value (true or false)");
                 }
                 
                 // Check if the new name is different from current name
@@ -169,13 +191,29 @@ namespace Application
             // Validate structure loosely (must be object)
             JsonObject root = ParseToObject(jsonContent);
 
-            // Validate that basic.name exists and is not empty
+            // Validate that basic object exists
             if (root["basic"] is JsonObject basic)
             {
+                // Validate that basic.name exists and is not empty
                 var name = basic["name"]?.ToString();
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     throw ApplicationValidationException.RequiredField("basic.name");
+                }
+                
+                // Validate that basic.enabled exists (must be a boolean)
+                if (!basic.ContainsKey("enabled"))
+                {
+                    throw ApplicationValidationException.RequiredField("basic.enabled");
+                }
+                
+                // Check if enabled is a valid boolean
+                var enabledValue = basic["enabled"];
+                if (enabledValue == null || 
+                    (enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.True && 
+                     enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.False))
+                {
+                    throw new ApplicationValidationException("basic.enabled must be a boolean value (true or false)");
                 }
                 
                 // Check uniqueness for the name
