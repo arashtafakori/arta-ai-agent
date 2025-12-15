@@ -75,12 +75,19 @@ namespace API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ApiResponse<object>> UpdateContent(string id, [FromBody] JsonObject body)
+        public ActionResult<ApiResponse<object>> UpdateContent(string id, [FromBody] object body)
         {
-            // If body is valid JSON for content
-            var jsonContent = body.ToJsonString();
-            var updated = _service.UpdatePayload(id, jsonContent, "Conversation profile content updated");
-            return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(updated) });
+            try
+            {
+                // Serialize the object to JSON string
+                var jsonContent = System.Text.Json.JsonSerializer.Serialize(body);
+                var updated = _service.UpdatePayload(id, jsonContent, "Conversation profile content updated");
+                return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(updated) });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new ApiResponse<object> { Success = false, Error = new Artasoft.Utils.Api.ApiError { Message = ex.ToString() } });
+            }
         }
 
         // We should support UpdateBase too if old clients or UI parts use it, 
@@ -174,7 +181,15 @@ namespace API.Controllers
 
         private object MapToDto(ConversationProfile p)
         {
-            var root = JsonNode.Parse(p.PayloadJson) as JsonObject ?? new JsonObject();
+            JsonObject root;
+            try
+            {
+                root = JsonNode.Parse(p.PayloadJson) as JsonObject ?? new JsonObject();
+            }
+            catch
+            {
+                root = new JsonObject();
+            }
             
             // Extract meta fields from JSON or defaults
 

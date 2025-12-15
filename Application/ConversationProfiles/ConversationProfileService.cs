@@ -119,6 +119,9 @@ namespace Application
             root.Remove("id");
             root.Remove("userId");
             root.Remove("updatedAt");
+            // Also remove title/Title as they are derived from basic.name
+            root.Remove("title");
+            root.Remove("Title");
 
             var cleanedPayloadJson = root.ToJsonString(_jsonOptions);
             
@@ -147,6 +150,9 @@ namespace Application
             root.Remove("id");
             root.Remove("userId");
             root.Remove("updatedAt");
+            // Also remove title/Title as they are derived from basic.name
+            root.Remove("title");
+            root.Remove("Title");
 
             var cleanedJsonContent = root.ToJsonString(_jsonOptions);
 
@@ -173,8 +179,34 @@ namespace Application
 
             try 
             {
+                // Try to parse with JsonNode.Parse first
                 var node = JsonNode.Parse(json);
                 if (node is JsonObject obj) return obj;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // If parsing fails due to duplicate keys or other JSON issues,
+                // try to deserialize as dictionary which might handle duplicates
+                try
+                {
+                    var dict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+                    if (dict != null)
+                    {
+                        var jsonObject = new JsonObject();
+                        foreach (var kv in dict)
+                        {
+                            // Convert the value to JsonNode
+                            var valueJson = System.Text.Json.JsonSerializer.Serialize(kv.Value);
+                            var valueNode = JsonNode.Parse(valueJson);
+                            jsonObject[kv.Key] = valueNode;
+                        }
+                        return jsonObject;
+                    }
+                }
+                catch
+                {
+                    // Fallback
+                }
             }
             catch
             {
