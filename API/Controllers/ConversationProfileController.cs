@@ -50,19 +50,12 @@ namespace API.Controllers
         [HttpPost("from-json")]
         public ActionResult<ApiResponse<object>> CreateFromJson([FromBody] object body)
         {
-            try
-            {
             var jsonContent = System.Text.Json.JsonSerializer.Serialize(body);
             var userId = _currentUser.UserId ?? "test-user";
 
-                var profile = _service.CreateFromJson(jsonContent, userId);
+            var profile = _service.CreateFromJson(jsonContent, userId);
 
-                return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new ApiResponse<object> { Success = false, Error = new Artasoft.Utils.Api.ApiError { Message = ex.ToString() } });
-            }
+            return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
 
         [HttpPost]
@@ -77,17 +70,10 @@ namespace API.Controllers
         [HttpPut("{id}")]
         public ActionResult<ApiResponse<object>> UpdateContent(string id, [FromBody] object body)
         {
-            try
-            {
-                // Serialize the object to JSON string
-                var jsonContent = System.Text.Json.JsonSerializer.Serialize(body);
-                var updated = _service.UpdatePayload(id, jsonContent, "Conversation profile content updated");
-                return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(updated) });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new ApiResponse<object> { Success = false, Error = new Artasoft.Utils.Api.ApiError { Message = ex.ToString() } });
-            }
+            // Serialize the object to JSON string
+            var jsonContent = System.Text.Json.JsonSerializer.Serialize(body);
+            var updated = _service.UpdatePayload(id, jsonContent, "Conversation profile content updated");
+            return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(updated) });
         }
 
         // We should support UpdateBase too if old clients or UI parts use it, 

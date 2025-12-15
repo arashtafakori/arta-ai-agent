@@ -20,6 +20,9 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
+            // Create a unique index on the basic.name field within payloadJson
+            // Since payloadJson is stored as a string, we need to use a computed field or store name separately
+            // For now, we'll rely on application-level validation
             // Indexes for title removed as title is no longer a top-level field
             // Maybe index userId?
             //var userIdIndex = Builders<BsonDocument>.IndexKeys.Ascending("userId");

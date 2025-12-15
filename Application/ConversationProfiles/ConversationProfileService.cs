@@ -45,6 +45,9 @@ namespace Application
             if (string.IsNullOrWhiteSpace(userId))
                 throw ApplicationValidationException.RequiredField(nameof(userId));
 
+            // Check if a conversation profile with the same name already exists
+            CheckNameUniqueness(title);
+
             // Construct minimal JSON payload
             var payload = new JsonObject
             {
@@ -83,7 +86,17 @@ namespace Application
                     root["basic"] = basic;
                 }
 
-                if (title != null) basic["name"] = title;
+                if (title != null)
+                {
+                    // Check if the new name is different from current name
+                    var currentName = basic["name"]?.ToString();
+                    if (title != currentName)
+                    {
+                        // Check uniqueness for the new name
+                        CheckNameUniqueness(title, excludeId: profile.Id);
+                    }
+                    basic["name"] = title;
+                }
                 if (isEnabled != null) basic["enabled"] = isEnabled;
 
                 // Remove id, userId, updatedAt from payload JSON if present
@@ -114,6 +127,33 @@ namespace Application
             // Parse and clean the payload JSON
             JsonObject root = ParseToObject(payloadJson);
             
+            // Validate that basic.name exists and is not empty
+            if (root["basic"] is JsonObject basic)
+            {
+                var name = basic["name"]?.ToString();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    throw ApplicationValidationException.RequiredField("basic.name");
+                }
+                
+                // Check if the new name is different from current name
+                var currentRoot = ParseToObject(profile.PayloadJson);
+                var currentBasic = currentRoot["basic"] as JsonObject;
+                var currentName = currentBasic?["name"]?.ToString();
+                
+                if (name != currentName)
+                {
+                    // Check uniqueness for the new name
+                    CheckNameUniqueness(name, excludeId: profile.Id);
+                }
+            }
+            else
+            {
+                // If basic object doesn't exist, we should create it with a default name
+                // But according to requirements, basic object is required
+                throw ApplicationValidationException.RequiredField("basic");
+            }
+
             // Remove id, userId, updatedAt from payload JSON if present
             // These fields should only come from ConversationProfile entity metadata
             root.Remove("id");
@@ -144,6 +184,25 @@ namespace Application
 
             // Validate structure loosely (must be object)
             JsonObject root = ParseToObject(jsonContent);
+
+            // Validate that basic.name exists and is not empty
+            if (root["basic"] is JsonObject basic)
+            {
+                var name = basic["name"]?.ToString();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    throw ApplicationValidationException.RequiredField("basic.name");
+                }
+                
+                // Check uniqueness for the name
+                CheckNameUniqueness(name);
+            }
+            else
+            {
+                // If basic object doesn't exist, we should create it with a default name
+                // But according to requirements, basic object is required
+                throw ApplicationValidationException.RequiredField("basic");
+            }
 
             // Remove id, userId, updatedAt from payload JSON if present
             // These fields should only come from ConversationProfile entity metadata
@@ -258,6 +317,27 @@ namespace Application
             var json = SerializeSnapshot(profile, deleted: true);
             var enhanced = AddAction(json, "Conversation profile deleted");
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
+        }
+
+        private void CheckNameUniqueness(string name, string? excludeId = null)
+        {
+            var allProfiles = _profiles.GetAll();
+            foreach (var profile in allProfiles)
+            {
+                // Skip the profile being updated
+                if (excludeId != null && profile.Id == excludeId)
+                    continue;
+
+                var root = ParseToObject(profile.PayloadJson);
+                if (root["basic"] is JsonObject basic)
+                {
+                    var existingName = basic["name"]?.ToString();
+                    if (existingName == name)
+                    {
+                        throw new ApplicationValidationException($"A conversation profile with the name '{name}' already exists.");
+                    }
+                }
+            }
         }
     }
 }
