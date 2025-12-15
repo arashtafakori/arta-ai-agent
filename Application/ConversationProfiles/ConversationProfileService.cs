@@ -38,22 +38,20 @@ namespace Application
             return profile!;
         }
 
-        public ConversationProfile CreateBase(string title, string userId)
+        public ConversationProfile CreateBase(string userId)
         {
-            if (string.IsNullOrWhiteSpace(title))
-                throw ApplicationValidationException.RequiredField(nameof(title));
             if (string.IsNullOrWhiteSpace(userId))
                 throw ApplicationValidationException.RequiredField(nameof(userId));
 
-            // Check if a conversation profile with the same name already exists
-            CheckNameUniqueness(title);
+            // Generate a default name
+            var defaultName = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
 
             // Construct minimal JSON payload
             var payload = new JsonObject
             {
                 ["basic"] = new JsonObject
                 {
-                    ["name"] = title,
+                    ["name"] = defaultName,
                     ["enabled"] = true
                 }
             };
@@ -68,14 +66,14 @@ namespace Application
             return profile;
         }
 
-        public ConversationProfile UpdateBase(string id, string? title, bool? isEnabled, string? userId)
+        public ConversationProfile UpdateBase(string id, bool? isEnabled, string? userId)
         {
             var profile = _profiles.GetById(id);
             if (profile == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ConversationProfile);
 
-            // Update JSON if title/enabled provided
-            if (title != null || isEnabled != null)
+            // Update JSON if enabled provided
+            if (isEnabled != null)
             {
                 var root = ParseToObject(profile.PayloadJson);
                 
@@ -86,18 +84,7 @@ namespace Application
                     root["basic"] = basic;
                 }
 
-                if (title != null)
-                {
-                    // Check if the new name is different from current name
-                    var currentName = basic["name"]?.ToString();
-                    if (title != currentName)
-                    {
-                        // Check uniqueness for the new name
-                        CheckNameUniqueness(title, excludeId: profile.Id);
-                    }
-                    basic["name"] = title;
-                }
-                if (isEnabled != null) basic["enabled"] = isEnabled;
+                basic["enabled"] = isEnabled;
 
                 // Remove id, userId, updatedAt from payload JSON if present
                 // These fields should only come from ConversationProfile entity metadata
@@ -159,9 +146,6 @@ namespace Application
             root.Remove("id");
             root.Remove("userId");
             root.Remove("updatedAt");
-            // Also remove title/Title as they are derived from basic.name
-            root.Remove("title");
-            root.Remove("Title");
 
             var cleanedPayloadJson = root.ToJsonString(_jsonOptions);
             
@@ -209,9 +193,6 @@ namespace Application
             root.Remove("id");
             root.Remove("userId");
             root.Remove("updatedAt");
-            // Also remove title/Title as they are derived from basic.name
-            root.Remove("title");
-            root.Remove("Title");
 
             var cleanedJsonContent = root.ToJsonString(_jsonOptions);
 

@@ -13,7 +13,7 @@
     "displayName": "Arash",
     "displayName_help": "The name the AI should use when addressing you.",
     "preferredName": "Dear",
-    "preferredName_help": "The preferred title or nickname for the AI to use.",
+    "preferredName_help": "The preferred name for the AI to use.",
     "roles": [ "professional" ],
     "roles_options": [ "professional", "student" ],
     "roles_help": "The roles you assume during the conversation.",

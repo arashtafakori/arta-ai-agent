@@ -30,7 +30,6 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
     private class ConversationProfileDto
     {
         public string? Id { get; set; }
-        public string? Title { get; set; }
         public bool IsEnabled { get; set; }
     }
 
@@ -41,7 +40,6 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
 
         var create = new
         {
-            Title = "My profile",
             UserId = "user-1"
         };
 
@@ -66,17 +64,8 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         // Check that we have basic.name
         Assert.True(data.TryGetProperty("basic", out var basic));
         Assert.True(basic.TryGetProperty("name", out var name));
-        Assert.Equal("My profile", name.GetString());
-        
-        // Also check Title for backward compatibility
-        if (data.TryGetProperty("Title", out var title))
-        {
-            Assert.Equal("My profile", title.GetString());
-        }
-        else if (data.TryGetProperty("title", out var titleLower))
-        {
-            Assert.Equal("My profile", titleLower.GetString());
-        }
+        // Should have a default name like "Profile yyyyMMdd-HHmmss"
+        Assert.StartsWith("Profile ", name.GetString());
         
         // Now deserialize as ConversationProfileDto for the rest of the test
         var created = JsonSerializer.Deserialize<ApiResponse<ConversationProfileDto>>(responseText, JsonTestHelper.Options);
@@ -102,17 +91,8 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         // Check that we have basic.name
         Assert.True(gotData.TryGetProperty("basic", out var gotBasic));
         Assert.True(gotBasic.TryGetProperty("name", out var gotName));
-        Assert.Equal("My profile", gotName.GetString());
-        
-        // Also check Title for backward compatibility
-        if (gotData.TryGetProperty("Title", out var gotTitle))
-        {
-            Assert.Equal("My profile", gotTitle.GetString());
-        }
-        else if (gotData.TryGetProperty("title", out var gotTitleLower))
-        {
-            Assert.Equal("My profile", gotTitleLower.GetString());
-        }
+        // Should have a default name like "Profile yyyyMMdd-HHmmss"
+        Assert.StartsWith("Profile ", gotName.GetString());
     }
 
     [Fact]

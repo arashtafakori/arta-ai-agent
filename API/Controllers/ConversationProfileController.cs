@@ -62,7 +62,7 @@ namespace API.Controllers
         public ActionResult<ApiResponse<object>> CreateBase([FromBody] CreateConversationProfileRequest req)
         {
             var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? string.Empty : req.UserId!;
-            var profile = _service.CreateBase(req.Title!, userId);
+            var profile = _service.CreateBase(userId);
 
             return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
@@ -99,9 +99,9 @@ namespace API.Controllers
             {
                 var random = new System.Random().Next(1000, 9999);
                 
-                // Extract current title
-                var currentTitle = root["basic"]?["name"]?.GetValue<string>() ?? root["title"]?.GetValue<string>() ?? "Profile";
-                var newName = $"{currentTitle} - {random}";
+                // Extract current name from basic.name
+                var currentName = root["basic"]?["name"]?.GetValue<string>() ?? "Profile";
+                var newName = $"{currentName} - {random}";
 
                 if (root["basic"] is JsonObject basic)
                 {
@@ -198,16 +198,6 @@ namespace API.Controllers
                 dto[kv.Key] = kv.Value?.DeepClone();
             }
 
-            // For backward compatibility, add Title from basic.name if it exists
-            if (root["basic"] is JsonObject basic)
-            {
-                var nameNode = basic["name"];
-                if (nameNode != null)
-                {
-                    dto["Title"] = nameNode.DeepClone();
-                    dto["title"] = nameNode.DeepClone();
-                }
-            }
 
             return dto;
         }
@@ -215,14 +205,7 @@ namespace API.Controllers
 
     public class CreateConversationProfileRequest
     {
-        public string? Title { get; set; }
         public string? UserId { get; set; }
     }
 
-    public class UpdateConversationProfileRequest
-    {
-        public string? Title { get; set; }
-        public bool? IsEnabled { get; set; }
-        public string? UserId { get; set; }
-    }
 }
