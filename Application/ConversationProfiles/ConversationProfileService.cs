@@ -189,5 +189,18 @@ namespace Application
 
             return snapshotJson;
         }
+
+        public void Delete(string id)
+        {
+            var profile = _profiles.GetById(id);
+            if (profile == null)
+                throw new EntityNotFoundApplicationException(DomainObjectsNames.ConversationProfile);
+
+            _profiles.Remove(profile);
+
+            var json = SerializeSnapshot(profile, deleted: true);
+            var enhanced = AddAction(json, "Conversation profile deleted");
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
+        }
     }
 }

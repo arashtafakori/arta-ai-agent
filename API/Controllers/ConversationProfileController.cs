@@ -165,6 +165,13 @@ namespace API.Controllers
             return Ok(new ApiResponse<object> { Success = true });
         }
 
+        [HttpDelete("{id}")]
+        public ActionResult<ApiResponse<object>> Delete(string id)
+        {
+            _service.Delete(id);
+            return Ok(new ApiResponse<object> { Success = true });
+        }
+
         private object MapToDto(ConversationProfile p)
         {
             var root = JsonNode.Parse(p.PayloadJson) as JsonObject ?? new JsonObject();
