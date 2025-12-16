@@ -90,6 +90,38 @@ namespace Application
             // Parse and clean the payload JSON
             JsonObject root = ParseToObject(payloadJson);
 
+            // Extract name from JSON if present
+            string? nameToUpdate = null;
+            if (root.TryGetPropertyValue("name", out var nameNode))
+            {
+                nameToUpdate = nameNode?.ToString();
+            }
+            else if (root["basic"] is JsonObject basic && basic.TryGetPropertyValue("name", out var basicNameNode))
+            {
+                nameToUpdate = basicNameNode?.ToString();
+            }
+
+            // Extract enabled from JSON if present
+            bool? enabledToUpdate = null;
+            if (root["enabled"] != null && 
+                (root["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
+                 root["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
+            {
+                enabledToUpdate = root["enabled"]!.GetValue<bool>();
+            }
+            else if (root["basic"] is JsonObject basic2 && basic2["enabled"] != null &&
+                     (basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
+                      basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
+            {
+                enabledToUpdate = basic2["enabled"]!.GetValue<bool>();
+            }
+
+            // Check name uniqueness if name is being updated
+            if (nameToUpdate != null && nameToUpdate != profile.Name)
+            {
+                CheckNameUniqueness(nameToUpdate, excludeId: profile.Id);
+            }
+
             // Extract description if present
             string? descriptionToUpdate = null;
             bool descriptionFound = false;
@@ -123,10 +155,10 @@ namespace Application
             var cleanedPayloadJson = root.ToJsonString(_jsonOptions);
             
             // Update entity
-            // Use UpdateBase for description if found
-            if (descriptionFound)
+            // Use UpdateBase for extracted fields
+            if (nameToUpdate != null || enabledToUpdate != null || descriptionFound)
             {
-                profile.UpdateBase(null, null, null, descriptionToUpdate);
+                profile.UpdateBase(null, nameToUpdate, enabledToUpdate, descriptionToUpdate);
             }
 
             profile.UpdatePayload(cleanedPayloadJson);
@@ -150,19 +182,20 @@ namespace Application
             JsonObject root = ParseToObject(jsonContent);
 
             // Extract name and enabled from JSON (they can be at root level or in basic object for backward compatibility)
-            string name;
+            string? name = null;
             bool enabled;
             
             // Try to get name from root first, then from basic object
-            if (root["name"] != null && !string.IsNullOrWhiteSpace(root["name"]?.ToString()))
+            if (root.TryGetPropertyValue("name", out var nameNode))
             {
-                name = root["name"]!.ToString()!;
+                name = nameNode?.ToString();
             }
-            else if (root["basic"] is JsonObject basic && basic["name"] != null && !string.IsNullOrWhiteSpace(basic["name"]?.ToString()))
+            else if (root["basic"] is JsonObject basic && basic.TryGetPropertyValue("name", out var basicNameNode))
             {
-                name = basic["name"]!.ToString()!;
+                name = basicNameNode?.ToString();
             }
-            else
+            
+            if (name == null)
             {
                 // Generate a default name
                 name = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
