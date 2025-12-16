@@ -157,6 +157,14 @@ namespace API.Controllers
             return Ok(new ApiResponse<object> { Success = true });
         }
 
+        [HttpGet("{id}/preview")]
+        public ActionResult<ApiResponse<object>> GetPreview(string id)
+        {
+            var profile = _service.GetById(id, throwIfNotFound: true);
+            var previewData = _service.GetPreviewData(profile);
+            return Ok(new ApiResponse<object> { Success = true, Data = previewData });
+        }
+
         private object MapToDto(ConversationProfile p)
         {
             JsonObject root;

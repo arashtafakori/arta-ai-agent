@@ -376,5 +376,76 @@ namespace Application
                 }
             }
         }
+
+        public object GetPreviewData(ConversationProfile profile)
+        {
+            // Parse the payload JSON
+            JsonObject root;
+            try
+            {
+                root = JsonNode.Parse(profile.PayloadJson) as JsonObject ?? new JsonObject();
+            }
+            catch
+            {
+                root = new JsonObject();
+            }
+
+            // Create a copy for preview
+            var preview = new JsonObject();
+
+            // Add metadata fields
+            preview["id"] = profile.Id;
+            preview["name"] = profile.Name;
+            preview["description"] = profile.Description;
+            preview["enabled"] = profile.Enabled;
+            preview["userId"] = profile.UserId;
+            preview["updatedAt"] = profile.UpdatedAt;
+
+            // Copy all fields from payload, excluding those ending with "_options" or "_help"
+            foreach (var kv in root)
+            {
+                if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
+                    kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Recursively filter nested objects
+                preview[kv.Key] = FilterMetaFields(kv.Value);
+            }
+
+            return preview;
+        }
+
+        private JsonNode? FilterMetaFields(JsonNode? node)
+        {
+            if (node is JsonObject obj)
+            {
+                var filtered = new JsonObject();
+                foreach (var kv in obj)
+                {
+                    if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
+                        kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                    filtered[kv.Key] = FilterMetaFields(kv.Value);
+                }
+                return filtered;
+            }
+            else if (node is JsonArray array)
+            {
+                var filteredArray = new JsonArray();
+                foreach (var item in array)
+                {
+                    filteredArray.Add(FilterMetaFields(item));
+                }
+                return filteredArray;
+            }
+            else
+            {
+                return node?.DeepClone();
+            }
+        }
     }
 }
