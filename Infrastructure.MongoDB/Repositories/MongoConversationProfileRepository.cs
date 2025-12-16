@@ -20,12 +20,13 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
-            // Create a unique index on the basic.name field within payloadJson
-            // Since payloadJson is stored as a string, we need to use a computed field or store name separately
-            // For now, we'll rely on application-level validation
-            // Maybe index userId?
-            //var userIdIndex = Builders<BsonDocument>.IndexKeys.Ascending("userId");
-            //_collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(userIdIndex));
+            // Create a unique index on the name field
+            var nameIndex = Builders<BsonDocument>.IndexKeys.Ascending("name");
+            _database.GetCollection<BsonDocument>("conversation_profiles").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(nameIndex, new CreateIndexOptions { Unique = true }));
+            
+            // Index userId for faster queries
+            var userIdIndex = Builders<BsonDocument>.IndexKeys.Ascending("userId");
+            _database.GetCollection<BsonDocument>("conversation_profiles").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(userIdIndex));
         }
 
         public IEnumerable<ConversationProfile> GetAll()
@@ -49,6 +50,9 @@ namespace Infrastructure.MongoDB.Repositories
             {
                 { "_id", profile.Id },
                 { "userId", profile.UserId },
+                { "name", profile.Name },
+                { "enabled", profile.Enabled },
+                { "description", profile.Description },
                 { "payloadJson", profile.PayloadJson },
                 { "updatedAt", profile.UpdatedAt }
             };
@@ -61,6 +65,9 @@ namespace Infrastructure.MongoDB.Repositories
             var filter = Builders<BsonDocument>.Filter.Eq("_id", profile.Id);
             var update = Builders<BsonDocument>.Update
                 .Set("userId", profile.UserId)
+                .Set("name", profile.Name)
+                .Set("enabled", profile.Enabled)
+                .Set("description", profile.Description)
                 .Set("payloadJson", profile.PayloadJson)
                 .Set("updatedAt", profile.UpdatedAt);
 
@@ -83,10 +90,13 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var id = doc["_id"].AsString;
             var userId = doc.Contains("userId") && !doc["userId"].IsBsonNull ? doc["userId"].AsString : string.Empty;
+            var name = doc.Contains("name") && !doc["name"].IsBsonNull ? doc["name"].AsString : $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
+            var enabled = doc.Contains("enabled") && !doc["enabled"].IsBsonNull ? doc["enabled"].AsBoolean : true;
+            var description = doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : string.Empty;
             var payloadJson = doc.Contains("payloadJson") && !doc["payloadJson"].IsBsonNull ? doc["payloadJson"].AsString : "{}";
             var updatedAt = doc.Contains("updatedAt") && !doc["updatedAt"].IsBsonNull ? doc["updatedAt"].ToUniversalTime() : DateTime.MinValue;
 
-            return new ConversationProfile(id, userId, payloadJson, updatedAt);
+            return new ConversationProfile(id, userId, name, enabled, payloadJson, description, updatedAt);
         }
     }
 }

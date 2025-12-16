@@ -62,7 +62,7 @@ namespace API.Controllers
         public ActionResult<ApiResponse<object>> CreateBase([FromBody] CreateConversationProfileRequest req)
         {
             var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? string.Empty : req.UserId!;
-            var profile = _service.CreateBase(userId);
+            var profile = _service.CreateBase(userId, req.Name, req.Description);
 
             return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
@@ -93,33 +93,25 @@ namespace API.Controllers
             var payload = original.PayloadJson;
             var userId = _currentUser.UserId ?? original.UserId;
 
-            // Update basic.name with random suffix
-            var root = JsonNode.Parse(payload) as JsonObject;
-            if (root != null)
+            // Create new name with random suffix
+            var random = new System.Random().Next(1000, 9999);
+            var newName = $"{original.Name} - {random}";
+
+            // Create JSON with the new name
+            var root = JsonNode.Parse(payload) as JsonObject ?? new JsonObject();
+            var jsonToSend = new JsonObject();
+            
+            // Copy all fields from root
+            foreach (var kv in root)
             {
-                var random = new System.Random().Next(1000, 9999);
-                
-                // Extract current name from basic.name
-                var currentName = root["basic"]?["name"]?.GetValue<string>() ?? "Profile";
-                var newName = $"{currentName} - {random}";
-
-                if (root["basic"] is JsonObject basic)
-                {
-                    basic["name"] = newName;
-                }
-                else
-                {
-                     // If structure is weird, try creating it or fallback
-                     if (root["basic"] == null)
-                     {
-                         root["basic"] = new JsonObject { ["name"] = newName, ["enabled"] = true };
-                     }
-                }
-                
-                payload = root.ToJsonString();
+                jsonToSend[kv.Key] = kv.Value?.DeepClone();
             }
+            
+            // Add name and enabled at root level
+            jsonToSend["name"] = newName;
+            jsonToSend["enabled"] = original.Enabled;
 
-            var profile = _service.CreateFromJson(payload, userId);
+            var profile = _service.CreateFromJson(jsonToSend.ToJsonString(), userId);
             return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
         }
 
@@ -183,14 +175,17 @@ namespace API.Controllers
             {
                 ["id"] = p.Id,
                 ["userId"] = p.UserId,
+                ["name"] = p.Name,
+                ["enabled"] = p.Enabled,
+                ["description"] = p.Description,
                 ["updatedAt"] = p.UpdatedAt
             };
 
             foreach (var kv in root)
             {
-                // Skip id, userId, updatedAt fields from payload JSON
+                // Skip id, userId, updatedAt, name, enabled, description fields from payload JSON
                 // These should only come from the ConversationProfile entity metadata
-                if (kv.Key == "id" || kv.Key == "userId" || kv.Key == "updatedAt")
+                if (kv.Key == "id" || kv.Key == "userId" || kv.Key == "updatedAt" || kv.Key == "name" || kv.Key == "enabled" || kv.Key == "description")
                 {
                     continue;
                 }
@@ -206,6 +201,8 @@ namespace API.Controllers
     public class CreateConversationProfileRequest
     {
         public string? UserId { get; set; }
+        public string? Name { get; set; }
+        public string? Description { get; set; }
     }
 
 }

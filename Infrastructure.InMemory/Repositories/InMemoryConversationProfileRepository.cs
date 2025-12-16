@@ -38,6 +38,9 @@ namespace Infrastructure.InMemory
             if (e != null)
             {
                 e.UserId = profile.UserId;
+                e.Name = profile.Name;
+                e.Enabled = profile.Enabled;
+                e.Description = profile.Description;
                 e.PayloadJson = profile.PayloadJson;
                 e.UpdatedAt = profile.UpdatedAt;
                 _db.SaveChanges();
@@ -64,11 +67,14 @@ namespace Infrastructure.InMemory
         {
             Id = p.Id,
             UserId = p.UserId,
+            Name = p.Name,
+            Enabled = p.Enabled,
+            Description = p.Description,
             PayloadJson = p.PayloadJson,
             UpdatedAt = p.UpdatedAt,
         };
 
         private static ConversationProfile FromEntity(ConversationProfileEntity e) =>
-            new ConversationProfile(e.Id, e.UserId, e.PayloadJson, e.UpdatedAt);
+            new ConversationProfile(e.Id, e.UserId, e.Name, e.Enabled, e.PayloadJson, e.Description, e.UpdatedAt);
     }
 }

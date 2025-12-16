@@ -38,25 +38,18 @@ namespace Application
             return profile!;
         }
 
-        public ConversationProfile CreateBase(string userId)
+        public ConversationProfile CreateBase(string userId, string? name = null, string? description = null)
         {
             if (string.IsNullOrWhiteSpace(userId))
                 throw ApplicationValidationException.RequiredField(nameof(userId));
 
-            // Generate a default name
-            var defaultName = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
+            // Generate a default name if not provided
+            var profileName = name ?? $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
 
-            // Construct minimal JSON payload
-            var payload = new JsonObject
-            {
-                ["basic"] = new JsonObject
-                {
-                    ["name"] = defaultName,
-                    ["enabled"] = true
-                }
-            };
+            // Check uniqueness for the name
+            CheckNameUniqueness(profileName);
 
-            var profile = ConversationProfile.CreateBase(userId, payload.ToJsonString(_jsonOptions));
+            var profile = ConversationProfile.CreateBase(userId, profileName, enabled: true, description: description);
             _profiles.Add(profile);
 
             var json = SerializeSnapshot(profile);
@@ -66,42 +59,19 @@ namespace Application
             return profile;
         }
 
-        public ConversationProfile UpdateBase(string id, bool? isEnabled, string? userId)
+        public ConversationProfile UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, string? description = null)
         {
             var profile = _profiles.GetById(id);
             if (profile == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ConversationProfile);
 
-            // Update JSON if enabled provided
-            if (isEnabled != null)
+            // Check name uniqueness if name is being updated
+            if (name != null && name != profile.Name)
             {
-                var root = ParseToObject(profile.PayloadJson);
-                
-                // Ensure basic object exists
-                if (root["basic"] is not JsonObject basic)
-                {
-                    basic = new JsonObject();
-                    root["basic"] = basic;
-                }
-
-                basic["enabled"] = isEnabled;
-
-                // Ensure name exists in basic object
-                if (!basic.ContainsKey("name") || string.IsNullOrWhiteSpace(basic["name"]?.ToString()))
-                {
-                    basic["name"] = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
-                }
-
-                // Remove id, userId, updatedAt from payload JSON if present
-                // These fields should only come from ConversationProfile entity metadata
-                root.Remove("id");
-                root.Remove("userId");
-                root.Remove("updatedAt");
-
-                profile.UpdatePayload(root.ToJsonString(_jsonOptions));
+                CheckNameUniqueness(name, excludeId: profile.Id);
             }
 
-            profile.UpdateBase(userId);
+            profile.UpdateBase(userId, name, isEnabled, description);
             _profiles.Update(profile);
 
             var json = SerializeSnapshot(profile);
@@ -119,58 +89,46 @@ namespace Application
 
             // Parse and clean the payload JSON
             JsonObject root = ParseToObject(payloadJson);
-            
-            // Validate that basic object exists
-            if (root["basic"] is JsonObject basic)
+
+            // Extract description if present
+            string? descriptionToUpdate = null;
+            bool descriptionFound = false;
+            if (root.TryGetPropertyValue("description", out var descriptionNode) && 
+                descriptionNode != null && 
+                descriptionNode.GetValueKind() == System.Text.Json.JsonValueKind.String)
             {
-                // Validate that basic.name exists and is not empty
-                var name = basic["name"]?.ToString();
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    throw ApplicationValidationException.RequiredField("basic >> name");
-                }
-                
-                // Validate that basic.enabled exists (must be a boolean)
-                if (!basic.ContainsKey("enabled"))
-                {
-                    throw ApplicationValidationException.RequiredField("basic.enabled");
-                }
-                
-                // Check if enabled is a valid boolean
-                var enabledValue = basic["enabled"];
-                if (enabledValue == null || 
-                    (enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.True && 
-                     enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.False))
-                {
-                    throw new ApplicationValidationException("basic.enabled must be a boolean value (true or false)");
-                }
-                
-                // Check if the new name is different from current name
-                var currentRoot = ParseToObject(profile.PayloadJson);
-                var currentBasic = currentRoot["basic"] as JsonObject;
-                var currentName = currentBasic?["name"]?.ToString();
-                
-                if (name != currentName)
-                {
-                    // Check uniqueness for the new name
-                    CheckNameUniqueness(name, excludeId: profile.Id);
-                }
+                descriptionToUpdate = descriptionNode.GetValue<string>();
+                descriptionFound = true;
             }
-            else
+            else if (root["basic"] is JsonObject basic && 
+                     basic.TryGetPropertyValue("description", out var descriptionNodeBasic) && 
+                     descriptionNodeBasic != null && 
+                     descriptionNodeBasic.GetValueKind() == System.Text.Json.JsonValueKind.String)
             {
-                // If basic object doesn't exist, we should create it with a default name
-                // But according to requirements, basic object is required
-                throw ApplicationValidationException.RequiredField("basic");
+                descriptionToUpdate = descriptionNodeBasic.GetValue<string>();
+                descriptionFound = true;
+                // We should also remove it from basic so it doesn't stay there
+                basic.Remove("description");
             }
 
-            // Remove id, userId, updatedAt from payload JSON if present
+            // Remove id, userId, updatedAt, name, enabled, description from payload JSON if present
             // These fields should only come from ConversationProfile entity metadata
             root.Remove("id");
             root.Remove("userId");
             root.Remove("updatedAt");
+            root.Remove("name");
+            root.Remove("enabled");
+            root.Remove("description");
 
             var cleanedPayloadJson = root.ToJsonString(_jsonOptions);
             
+            // Update entity
+            // Use UpdateBase for description if found
+            if (descriptionFound)
+            {
+                profile.UpdateBase(null, null, null, descriptionToUpdate);
+            }
+
             profile.UpdatePayload(cleanedPayloadJson);
             _profiles.Update(profile);
 
@@ -191,53 +149,82 @@ namespace Application
             // Validate structure loosely (must be object)
             JsonObject root = ParseToObject(jsonContent);
 
-            // Validate that basic object exists
-            if (root["basic"] is JsonObject basic)
+            // Extract name and enabled from JSON (they can be at root level or in basic object for backward compatibility)
+            string name;
+            bool enabled;
+            
+            // Try to get name from root first, then from basic object
+            if (root["name"] != null && !string.IsNullOrWhiteSpace(root["name"]?.ToString()))
             {
-                // Validate that basic.name exists and is not empty
-                var name = basic["name"]?.ToString();
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    throw ApplicationValidationException.RequiredField("basic.name");
-                }
-                
-                // Validate that basic.enabled exists (must be a boolean)
-                if (!basic.ContainsKey("enabled"))
-                {
-                    throw ApplicationValidationException.RequiredField("basic.enabled");
-                }
-                
-                // Check if enabled is a valid boolean
-                var enabledValue = basic["enabled"];
-                if (enabledValue == null || 
-                    (enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.True && 
-                     enabledValue.GetValueKind() != System.Text.Json.JsonValueKind.False))
-                {
-                    throw new ApplicationValidationException("basic.enabled must be a boolean value (true or false)");
-                }
-                
-                // Check uniqueness for the name
-                CheckNameUniqueness(name);
+                name = root["name"]!.ToString()!;
+            }
+            else if (root["basic"] is JsonObject basic && basic["name"] != null && !string.IsNullOrWhiteSpace(basic["name"]?.ToString()))
+            {
+                name = basic["name"]!.ToString()!;
             }
             else
             {
-                // If basic object doesn't exist, we should create it with a default name
-                // But according to requirements, basic object is required
-                throw ApplicationValidationException.RequiredField("basic");
+                // Generate a default name
+                name = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
+            }
+            
+            // Try to get enabled from root first, then from basic object
+            if (root["enabled"] != null && 
+                (root["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
+                 root["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
+            {
+                enabled = root["enabled"]!.GetValue<bool>();
+            }
+            else if (root["basic"] is JsonObject basic2 && basic2["enabled"] != null &&
+                     (basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
+                      basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
+            {
+                enabled = basic2["enabled"]!.GetValue<bool>();
+            }
+            else
+            {
+                enabled = true; // Default to enabled
+            }
+            
+            // Check uniqueness for the name
+            CheckNameUniqueness(name);
+
+            // Extract description from JSON if present
+            string? description = null;
+            if (root.TryGetPropertyValue("description", out var descriptionNode) && 
+                descriptionNode != null && 
+                descriptionNode.GetValueKind() == System.Text.Json.JsonValueKind.String)
+            {
+                description = descriptionNode.GetValue<string>();
+            }
+            else if (root["basic"] is JsonObject basic && 
+                     basic.TryGetPropertyValue("description", out var descriptionNodeBasic) && 
+                     descriptionNodeBasic != null && 
+                     descriptionNodeBasic.GetValueKind() == System.Text.Json.JsonValueKind.String)
+            {
+                description = descriptionNodeBasic.GetValue<string>();
+                // We should also remove it from basic so it doesn't stay there
+                basic.Remove("description");
             }
 
-            // Remove id, userId, updatedAt from payload JSON if present
+            // Remove id, userId, updatedAt, name, enabled, description from payload JSON if present
             // These fields should only come from ConversationProfile entity metadata
             root.Remove("id");
             root.Remove("userId");
             root.Remove("updatedAt");
+            root.Remove("name");
+            root.Remove("enabled");
+            root.Remove("description");
 
             var cleanedJsonContent = root.ToJsonString(_jsonOptions);
 
             var profile = new ConversationProfile(
                 id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 userId: userId,
-                payloadJson: cleanedJsonContent);
+                name: name,
+                enabled: enabled,
+                payloadJson: cleanedJsonContent,
+                description: description);
 
             _profiles.Add(profile);
 
@@ -299,6 +286,9 @@ namespace Application
             {
                 ["id"] = profile.Id,
                 ["userId"] = profile.UserId,
+                ["name"] = profile.Name,
+                ["enabled"] = profile.Enabled,
+                ["description"] = profile.Description,
                 ["updatedAt"] = profile.UpdatedAt,
                 ["payloadJson"] = profile.PayloadJson
             };
@@ -347,14 +337,9 @@ namespace Application
                 if (excludeId != null && profile.Id == excludeId)
                     continue;
 
-                var root = ParseToObject(profile.PayloadJson);
-                if (root["basic"] is JsonObject basic)
+                if (profile.Name == name)
                 {
-                    var existingName = basic["name"]?.ToString();
-                    if (existingName == name)
-                    {
-                        throw new ApplicationValidationException($"A conversation profile with the name '{name}' already exists.");
-                    }
+                    throw new ApplicationValidationException($"A conversation profile with the name '{name}' already exists.");
                 }
             }
         }

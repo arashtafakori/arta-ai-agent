@@ -1,14 +1,4 @@
 {
-  "basic": {
-    "name": "my profile",
-    "name_help": "The name of this conversation profile.",
-    "enabled": true,
-    "enabled_help": "Determines if this profile is currently active.",
-    "description": "",
-    "description_help": "A brief description of what this profile is used for."
-  },
-  "basic_help": "Basic configuration settings for the profile.",
-
   "identity": {
     "displayName": "Arash",
     "displayName_help": "The name the AI should use when addressing you.",
