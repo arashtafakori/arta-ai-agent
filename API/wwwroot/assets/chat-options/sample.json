@@ -1,0 +1,30 @@
+{
+  "name": "Sample",
+  "enabled": true,
+  "description": "",
+  "contextManagement": {
+    "includeLatestMessages": true,
+    "maxMessagesToInclude": 10,
+    "includeMessageTypes": [
+      "user",
+      "assistant"
+    ],
+    "excludeSystemMessages": true,
+    "truncateLongMessages": true,
+    "maxMessageLength": 1000
+  },
+  "summaryManagement": {
+    "enabled": true
+  },
+  "memoryManagement": {
+    "enabled": true
+  },
+  "promptEnhancement": {
+    "enabled": true
+  },
+  "contextMessageCount": 10,
+  "includeProfile": true,
+  "includeSummary": false,
+  "temperature": 0.7,
+  "maxResponseTokens": 1000
+}

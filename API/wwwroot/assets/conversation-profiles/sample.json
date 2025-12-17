@@ -1,4 +1,7 @@
 {
+  "name": "Sample",
+  "enabled": true,
+  "description": "",
   "identity": {
     "displayName": "Arash",
     "displayName_help": "The name the AI should use when addressing you.",

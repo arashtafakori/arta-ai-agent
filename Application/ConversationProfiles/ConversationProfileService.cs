@@ -188,6 +188,33 @@ namespace Application
             return profile;
         }
 
+        public ConversationProfile Create(string userId, string name, bool enabled, string? description, string payloadJson)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw ApplicationValidationException.RequiredField(nameof(userId));
+            if (string.IsNullOrWhiteSpace(name))
+                throw ApplicationValidationException.RequiredField(nameof(name));
+
+            CheckNameUniqueness(name);
+
+            var profile = new ConversationProfile(
+                id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                userId: userId,
+                name: name,
+                enabled: enabled,
+                payloadJson: payloadJson ?? "{}",
+                description: description);
+
+            _profiles.Add(profile);
+
+            var snapshot = SerializeSnapshot(profile);
+            var actionMessage = MapActionToMessage(ConversationProfileChangeType.Created);
+            var enhanced = AddAction(snapshot, actionMessage);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
+
+            return profile;
+        }
+
         public ConversationProfile CreateFromJson(string jsonContent, string userId)
         {
             if (string.IsNullOrWhiteSpace(jsonContent))

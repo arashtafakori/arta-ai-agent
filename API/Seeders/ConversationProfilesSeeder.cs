@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -68,8 +70,44 @@ namespace API.Seeders
                     // Strip line comments starting with // (assumes comments are not inside string literals)
                     var jsonWithoutComments = StripLineComments(raw);
 
-                    // Use the same JSON contract as the public \"from-json\" endpoint
-                    profileService.CreateFromJson(jsonWithoutComments, userId: "system");
+                    // Use System.Text.Json to parse and extract metadata fields
+                    var node = JsonNode.Parse(jsonWithoutComments);
+                    if (node is JsonObject root)
+                    {
+                        var name = root["name"]?.ToString();
+                        
+                        // Default to enabled if not present
+                        bool enabled = true;
+                        if (root["enabled"] != null &&
+                            (root["enabled"]!.GetValueKind() == JsonValueKind.True ||
+                             root["enabled"]!.GetValueKind() == JsonValueKind.False))
+                        {
+                            enabled = root["enabled"]!.GetValue<bool>();
+                        }
+
+                        var description = root["description"]?.ToString();
+
+                        // If name is missing, generate one (matching CreateFromJson behavior)
+                        if (string.IsNullOrWhiteSpace(name))
+                        {
+                            name = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
+                        }
+
+                        // Remove metadata fields from payload
+                        root.Remove("name");
+                        root.Remove("enabled");
+                        root.Remove("description");
+                        
+                        // Also remove internal fields that should not be in payload
+                        root.Remove("id");
+                        root.Remove("userId");
+                        root.Remove("updatedAt");
+
+                        var payloadJson = root.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+
+                        // Call the explicit Create method
+                        profileService.Create("system", name!, enabled, description, payloadJson);
+                    }
                 }
                 catch (Exception ex)
                 {
