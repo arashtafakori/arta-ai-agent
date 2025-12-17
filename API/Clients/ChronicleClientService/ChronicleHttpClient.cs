@@ -94,6 +94,24 @@ namespace API.ChronicleClientService
 			var apiRes = JsonSerializer.Deserialize<ApiResponse<Dictionary<string, object>>>(payload, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 			return apiRes?.Data ?? new Dictionary<string, object>();
 		}
+
+		public async Task<List<ChronicleDto>> ListVersionsAsync(string domainName, string entityId)
+		{
+			var namespacedDomain = string.IsNullOrWhiteSpace(_serviceName) ? domainName : $"{_serviceName}.{domainName}";
+			var url = $"{_baseUrl}/api/v1/chronicle/versions?domainName={Uri.EscapeDataString(namespacedDomain)}&entityId={Uri.EscapeDataString(entityId)}";
+			using var request = new HttpRequestMessage(HttpMethod.Get, url);
+			var authHeader = _tokenProvider.GetAuthorizationHeader();
+			if (!string.IsNullOrWhiteSpace(authHeader))
+			{
+				request.Headers.TryAddWithoutValidation("Authorization", authHeader);
+			}
+			request.Headers.TryAddWithoutValidation("chronicle_profile", ProfileConstants.DefaultProfile);
+			using var res = await _httpClient.SendAsync(request);
+			res.EnsureSuccessStatusCode();
+			var payload = await res.Content.ReadAsStringAsync();
+			var apiRes = JsonSerializer.Deserialize<ApiResponse<List<ChronicleDto>>>(payload, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+			return apiRes?.Data ?? new List<ChronicleDto>();
+		}
 	}
 }
 

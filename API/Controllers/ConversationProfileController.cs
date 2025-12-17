@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -134,6 +135,26 @@ namespace API.Controllers
             return Ok(new ApiResponse<List<ChronicleDraftDto>> { Success = true, Data = results });
         }
 
+        [HttpGet("{id}/history")]
+        public async Task<ActionResult<ApiResponse<List<ChronicleHistoryDto>>>> GetHistory(string id)
+        {
+            _ = _service.GetById(id, throwIfNotFound: true);
+            var versions = await _chronicleClient.ListVersionsAsync(DomainObjectsNames.ConversationProfile, id);
+            var ordered = versions.Where(d => !d.IsDraft).OrderByDescending(d => d.Version).ToList();
+
+            var results = ordered.Select(d => new ChronicleHistoryDto
+            {
+                Id = d.Id,
+                DataJson = d.DataJson,
+                CreatedAt = d.CreatedAt,
+                CreatedBy = d.CreatedBy,
+                Version = d.Version ?? 0,
+                Action = ExtractActionFromDataJson(d.DataJson)
+            }).ToList();
+
+            return Ok(new ApiResponse<List<ChronicleHistoryDto>> { Success = true, Data = results });
+        }
+
         [HttpDelete("{id}/drafts/{draftId}")]
         public async Task<ActionResult<ApiResponse<object>>> DeleteDraft(string id, string draftId)
         {
@@ -204,6 +225,27 @@ namespace API.Controllers
 
             return dto;
         }
+
+        private static string? ExtractActionFromDataJson(string? dataJson)
+        {
+            if (string.IsNullOrWhiteSpace(dataJson))
+                return null;
+
+            try
+            {
+                var json = System.Text.Json.JsonDocument.Parse(dataJson);
+                if (json.RootElement.TryGetProperty("action", out var actionProp) && actionProp.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return actionProp.GetString();
+                }
+            }
+            catch
+            {
+                // Ignore parsing errors
+            }
+
+            return null;
+        }
     }
 
     public class CreateConversationProfileRequest
@@ -213,4 +255,13 @@ namespace API.Controllers
         public string? Description { get; set; }
     }
 
+    public class ChronicleHistoryDto
+    {
+        public string? Id { get; set; }
+        public string? DataJson { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public string? CreatedBy { get; set; }
+        public int Version { get; set; }
+        public string? Action { get; set; }
+    }
 }

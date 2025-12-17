@@ -129,4 +129,34 @@
   <data name="EntityFieldValueInvalidException" xml:space="preserve">
     <value>The {0} {1} '{2}' is invalid: {3}.</value>
   </data>
+  <data name="ConversationProfileCreated" xml:space="preserve">
+    <value>Conversation profile created</value>
+  </data>
+  <data name="ConversationProfileBaseUpdated" xml:space="preserve">
+    <value>Conversation profile base information updated</value>
+  </data>
+  <data name="ConversationProfilePayloadUpdated" xml:space="preserve">
+    <value>Conversation profile payload updated</value>
+  </data>
+  <data name="ConversationProfileDeleted" xml:space="preserve">
+    <value>Conversation profile deleted</value>
+  </data>
+  <data name="ConversationProfileDuplicated" xml:space="preserve">
+    <value>Conversation profile duplicated</value>
+  </data>
+  <data name="ConversationProfileUpdated" xml:space="preserve">
+    <value>Conversation profile updated</value>
+  </data>
+  <data name="ConversationProfileNameUpdated" xml:space="preserve">
+    <value>Conversation profile name changed from '{0}' to '{1}'</value>
+  </data>
+  <data name="ConversationProfileEnabledUpdated" xml:space="preserve">
+    <value>Conversation profile {0}</value>
+  </data>
+  <data name="ConversationProfileDescriptionUpdated" xml:space="preserve">
+    <value>Conversation profile description updated</value>
+  </data>
+  <data name="ConversationProfileMultipleBaseUpdates" xml:space="preserve">
+    <value>Multiple conversation profile base fields updated</value>
+  </data>
 </root>

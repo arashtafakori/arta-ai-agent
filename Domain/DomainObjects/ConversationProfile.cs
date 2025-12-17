@@ -139,4 +139,13 @@ namespace Domain
             UpdatedAt = DateTime.UtcNow;
         }
     }
+
+    public enum ConversationProfileChangeType
+    {
+        Created,
+        BaseUpdated,
+        PayloadUpdated,
+        Deleted,
+        Duplicated
+    }
 }

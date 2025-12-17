@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Artasoft.Utils.Application;
 using Domain;
+using Microsoft.Extensions.Localization;
 
 namespace Application
 {
@@ -13,6 +14,7 @@ namespace Application
 
         private readonly IConversationProfileRepository _profiles;
         private readonly IChronicleClient _chronicleClient;
+        private readonly IStringLocalizer<SharedResources> _localizer;
 
         private readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
@@ -22,10 +24,12 @@ namespace Application
 
         public ConversationProfileService(
             IConversationProfileRepository profiles,
-            IChronicleClient chronicleClient)
+            IChronicleClient chronicleClient,
+            IStringLocalizer<SharedResources> localizer)
         {
             _profiles = profiles;
             _chronicleClient = chronicleClient;
+            _localizer = localizer;
         }
 
         public IEnumerable<ConversationProfile> ListRaw() => _profiles.GetAll();
@@ -53,7 +57,8 @@ namespace Application
             _profiles.Add(profile);
 
             var json = SerializeSnapshot(profile);
-            var enhanced = AddAction(json, "Conversation profile created");
+            var actionMessage = MapActionToMessage(ConversationProfileChangeType.Created);
+            var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
             return profile;
@@ -71,11 +76,23 @@ namespace Application
                 CheckNameUniqueness(name, excludeId: profile.Id);
             }
 
+            // Save previous state for change tracking
+            var previousProfile = new ConversationProfile(
+                profile.Id,
+                profile.UserId,
+                profile.Name,
+                profile.Enabled,
+                profile.PayloadJson,
+                profile.Description,
+                profile.UpdatedAt
+            );
+
             profile.UpdateBase(userId, name, isEnabled, description);
             _profiles.Update(profile);
 
             var json = SerializeSnapshot(profile);
-            var enhanced = AddAction(json, "Conversation profile base updated");
+            var actionMessage = MapActionToMessage(ConversationProfileChangeType.BaseUpdated, previousProfile, profile);
+            var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
             return profile;
@@ -262,7 +279,8 @@ namespace Application
             _profiles.Add(profile);
 
             var snapshot = SerializeSnapshot(profile);
-            var enhanced = AddAction(snapshot, "Conversation profile created from JSON");
+            var actionMessage = MapActionToMessage(ConversationProfileChangeType.Created);
+            var enhanced = AddAction(snapshot, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
             return profile;
@@ -348,6 +366,44 @@ namespace Application
             return snapshotJson;
         }
 
+        private string MapActionToMessage(ConversationProfileChangeType changeType, ConversationProfile? previousProfile = null, ConversationProfile? currentProfile = null)
+        {
+            return changeType switch
+            {
+                ConversationProfileChangeType.Created => _localizer["ConversationProfileCreated"],
+                ConversationProfileChangeType.BaseUpdated => GenerateBaseUpdatedMessage(previousProfile, currentProfile),
+                ConversationProfileChangeType.PayloadUpdated => _localizer["ConversationProfilePayloadUpdated"],
+                ConversationProfileChangeType.Deleted => _localizer["ConversationProfileDeleted"],
+                ConversationProfileChangeType.Duplicated => _localizer["ConversationProfileDuplicated"],
+                _ => _localizer["ConversationProfileUpdated"]
+            };
+        }
+
+        private string GenerateBaseUpdatedMessage(ConversationProfile? previousProfile, ConversationProfile? currentProfile)
+        {
+            if (previousProfile == null || currentProfile == null)
+                return _localizer["ConversationProfileBaseUpdated"];
+
+            var changes = new List<string>();
+
+            if (previousProfile.Name != currentProfile.Name)
+                changes.Add(_localizer["ConversationProfileNameUpdated", previousProfile.Name, currentProfile.Name]);
+
+            if (previousProfile.Enabled != currentProfile.Enabled)
+                changes.Add(_localizer["ConversationProfileEnabledUpdated", currentProfile.Enabled ? "enabled" : "disabled"]);
+
+            if (previousProfile.Description != currentProfile.Description)
+                changes.Add(_localizer["ConversationProfileDescriptionUpdated"]);
+
+            if (changes.Count == 0)
+                return _localizer["ConversationProfileBaseUpdated"];
+
+            if (changes.Count == 1)
+                return changes[0];
+
+            return _localizer["ConversationProfileMultipleBaseUpdates"];
+        }
+
         public void Delete(string id)
         {
             var profile = _profiles.GetById(id);
@@ -357,7 +413,8 @@ namespace Application
             _profiles.Remove(profile);
 
             var json = SerializeSnapshot(profile, deleted: true);
-            var enhanced = AddAction(json, "Conversation profile deleted");
+            var actionMessage = MapActionToMessage(ConversationProfileChangeType.Deleted);
+            var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
         }
 

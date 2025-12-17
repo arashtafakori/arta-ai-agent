@@ -129,4 +129,34 @@
   <data name="EntityFieldValueInvalidException" xml:space="preserve">
     <value>{0} {1} '{2}' نامعتبر است: {3}.</value>
   </data>
+  <data name="ConversationProfileCreated" xml:space="preserve">
+    <value>پروفایل گفتگو ایجاد شد</value>
+  </data>
+  <data name="ConversationProfileBaseUpdated" xml:space="preserve">
+    <value>اطلاعات پایه پروفایل گفتگو به‌روزرسانی شد</value>
+  </data>
+  <data name="ConversationProfilePayloadUpdated" xml:space="preserve">
+    <value>محتویات پروفایل گفتگو به‌روزرسانی شد</value>
+  </data>
+  <data name="ConversationProfileDeleted" xml:space="preserve">
+    <value>پروفایل گفتگو حذف شد</value>
+  </data>
+  <data name="ConversationProfileDuplicated" xml:space="preserve">
+    <value>پروفایل گفتگو تکثیر شد</value>
+  </data>
+  <data name="ConversationProfileUpdated" xml:space="preserve">
+    <value>پروفایل گفتگو به‌روزرسانی شد</value>
+  </data>
+  <data name="ConversationProfileNameUpdated" xml:space="preserve">
+    <value>نام پروفایل گفتگو از '{0}' به '{1}' تغییر یافت</value>
+  </data>
+  <data name="ConversationProfileEnabledUpdated" xml:space="preserve">
+    <value>پروفایل گفتگو {0} شد</value>
+  </data>
+  <data name="ConversationProfileDescriptionUpdated" xml:space="preserve">
+    <value>توضیحات پروفایل گفتگو به‌روزرسانی شد</value>
+  </data>
+  <data name="ConversationProfileMultipleBaseUpdates" xml:space="preserve">
+    <value>چندین فیلد پایه پروفایل گفتگو به‌روزرسانی شد</value>
+  </data>
 </root>
