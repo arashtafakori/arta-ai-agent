@@ -55,6 +55,34 @@ namespace Application
             return chatOption;
         }
 
+        public ChatOption Create(string userId, string name, bool enabled, bool @protected, string? description, string payloadJson)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw ApplicationValidationException.RequiredField(nameof(userId));
+            if (string.IsNullOrWhiteSpace(name))
+                throw ApplicationValidationException.RequiredField(nameof(name));
+
+            CheckNameUniqueness(name);
+
+            var chatOption = new ChatOption(
+                id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                userId: userId,
+                name: name,
+                enabled: enabled,
+                @protected: @protected,
+                payloadJson: payloadJson ?? "{}",
+                description: description);
+
+            _chatOptions.Add(chatOption);
+
+            var snapshot = SerializeSnapshot(chatOption);
+            var actionMessage = "Chat option created";
+            var enhanced = AddAction(snapshot, actionMessage);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatOption, chatOption.Id, enhanced);
+
+            return chatOption;
+        }
+
         public ChatOption CreateFromJson(string jsonContent, string userId)
         {
             if (string.IsNullOrWhiteSpace(jsonContent))
