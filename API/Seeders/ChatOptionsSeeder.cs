@@ -68,32 +68,7 @@ namespace API.Seeders
                     var node = JsonNode.Parse(jsonWithoutComments);
                     if (node is JsonObject root)
                     {
-                        var name = root["name"]?.ToString();
-                        bool enabled = true;
-                        if (root["enabled"] != null && (root["enabled"]!.GetValueKind() == JsonValueKind.True || root["enabled"]!.GetValueKind() == JsonValueKind.False))
-                            enabled = root["enabled"]!.GetValue<bool>();
-
-                        bool @protected = false;
-                        if (root["protected"] != null && (root["protected"]!.GetValueKind() == JsonValueKind.True || root["protected"]!.GetValueKind() == JsonValueKind.False))
-                            @protected = root["protected"]!.GetValue<bool>();
-
-                        var description = root["description"]?.ToString();
-
-                        if (string.IsNullOrWhiteSpace(name))
-                        {
-                            name = $"ChatOption {DateTime.UtcNow:yyyyMMdd-HHmmss}";
-                        }
-
-                        root.Remove("name");
-                        root.Remove("enabled");
-                        root.Remove("protected");
-                        root.Remove("description");
-                        root.Remove("id");
-                        root.Remove("userId");
-                        root.Remove("updatedAt");
-
-                        var payloadJson = root.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
-                        chatOptionService.CreateFromJson(payloadJson, "system"); // Using simplified creation
+                        chatOptionService.CreateFromJson(jsonWithoutComments, "system"); // Using simplified creation
                     }
                 }
                 catch (Exception ex)

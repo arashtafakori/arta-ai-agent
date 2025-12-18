@@ -4,29 +4,50 @@
   "description": "",
   "protected": true,
 
+  "basic": {
+    "contextMessageCount": 10,
+    "contextMessageCount_help": "",
+    "includeSummary": false,
+    "includeSummary_help": "",
+    "temperature": 0.7,
+    "temperature_help": "",
+    "maxResponseTokens": 1000,
+    "maxResponseTokens_help": ""
+  },
+  "basic_help": "",
+
   "contextManagement": {
     "includeLatestMessages": true,
+    "includeLatestMessages_help": "",
     "maxMessagesToInclude": 10,
-    "includeMessageTypes": [
-      "user",
-      "assistant"
-    ],
+    "maxMessagesToInclude_help": "",
+    "includeMessageTypes": [ "user", "assistant" ],
+    "includeMessageTypes_options": [ "user", "assistant" ],
+    "includeMessageTypes_help": "",
     "excludeSystemMessages": true,
+    "excludeSystemMessages_help": "",
     "truncateLongMessages": true,
-    "maxMessageLength": 1000
+    "truncateLongMessages_help": "",
+    "maxMessageLength": 1000,
+    "maxMessageLength_help": ""
   },
+  "contextManagement_help": "",
+
   "summaryManagement": {
-    "enabled": true
+    "enabled": true,
+    "enabled_help": ""
   },
+  "summaryManagement_help": "",
+
   "memoryManagement": {
-    "enabled": true
+    "enabled": true,
+    "enabled_help": ""
   },
+  "memoryManagement_help": "",
+
   "promptEnhancement": {
-    "enabled": true
+    "enabled": true,
+    "enabled_help": ""
   },
-  "contextMessageCount": 10,
-  "includeConversationProfile": false,
-  "includeSummary": false,
-  "temperature": 0.7,
-  "maxResponseTokens": 1000
+  "promptEnhancement_help": ""
 }
