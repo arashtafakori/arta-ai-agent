@@ -6,7 +6,7 @@ using Infrastructure.InMemory.Data;
 
 namespace Infrastructure.InMemory
 {
-    public class InMemoryConversationProfileRepository : InMemoryRepositoryBase, IConversationProfileRepository
+    public class InMemoryConversationProfileRepository : AiAgentInMemoryRepositoryBase, IConversationProfileRepository
     {
         public InMemoryConversationProfileRepository(string databaseName) : base(databaseName)
         {

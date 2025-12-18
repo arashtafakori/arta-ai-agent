@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.InMemory
 {
-    public class InMemoryAiProviderRepository : InMemoryRepositoryBase, IAiProviderRepository
+    public class InMemoryAiProviderRepository : AiAgentInMemoryRepositoryBase, IAiProviderRepository
     {
         public InMemoryAiProviderRepository(string databaseName) : base(databaseName) { }
 

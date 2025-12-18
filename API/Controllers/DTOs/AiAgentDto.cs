@@ -36,6 +36,10 @@ namespace API.Controllers
         public string AiProviderId { get; set; } = default!;
         public string ModelId { get; set; } = default!;
         public string Prompt { get; set; } = default!;
+        public object? ChatOptions { get; set; }
+        public object? ConversationProfile { get; set; }
+        public List<object>? ContextMessages { get; set; }
+        public string? ChatSummary { get; set; }
     }
 
     public class ChatResponse

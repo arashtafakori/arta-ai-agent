@@ -10,6 +10,7 @@ namespace Infrastructure.InMemory.Data
 
         public DbSet<AiProviderEntity> AiProviders { get; set; } = default!;
         public DbSet<ConversationProfileEntity> ConversationProfiles { get; set; } = default!;
+        public DbSet<ChatOptionEntity> ChatOptions { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -33,6 +34,21 @@ namespace Infrastructure.InMemory.Data
                 entity.Property(e => e.Name).IsRequired().HasMaxLength(Domain.DomainConstraints.Length250);
                 entity.Property(e => e.Enabled).IsRequired();
                 entity.Property(e => e.PayloadJson).IsRequired().HasMaxLength(Domain.DomainConstraints.Length20000);
+                entity.Property(e => e.UpdatedAt).IsRequired();
+
+                entity.HasIndex(e => e.UserId);
+                entity.HasIndex(e => e.Name).IsUnique();
+            });
+
+            modelBuilder.Entity<ChatOptionEntity>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
+                entity.Property(e => e.UserId).IsRequired();
+                entity.Property(e => e.Name).IsRequired();
+                entity.Property(e => e.Enabled).IsRequired();
+                entity.Property(e => e.Protected).IsRequired();
+                entity.Property(e => e.PayloadJson).IsRequired();
                 entity.Property(e => e.UpdatedAt).IsRequired();
 
                 entity.HasIndex(e => e.UserId);

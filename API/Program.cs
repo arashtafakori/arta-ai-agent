@@ -1,6 +1,7 @@
 using API;
 using API.Services;
 using Application;
+using Infrastructure.InMemory;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
@@ -48,13 +49,15 @@ var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
 
 if (repositoryType == "InMemory")
 {
-    builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.InMemory.InMemoryAiProviderRepository("InMemoryDb"));
-    builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.InMemory.InMemoryConversationProfileRepository("InMemoryDb"));
+    builder.Services.AddScoped<IAiProviderRepository>(sp => new InMemoryAiProviderRepository("InMemoryDb"));
+    builder.Services.AddScoped<IConversationProfileRepository>(sp => new InMemoryConversationProfileRepository("InMemoryDb"));
+    builder.Services.AddScoped<IChatOptionRepository>(sp => new InMemoryChatOptionRepository("InMemoryDb"));
 }
 else
 {
     builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!));
     builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationProfileRepository(mongoConn!));
+    builder.Services.AddScoped<IChatOptionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatOptionRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -64,6 +67,7 @@ builder.Services.AddHttpClient();
 // Application services
 builder.Services.AddScoped<Application.AiProviderService>();
 builder.Services.AddScoped<Application.ConversationProfileService>();
+builder.Services.AddScoped<Application.ChatOptionService>();
 builder.Services.AddScoped<API.Services.GeminiAiProviderService>();
 builder.Services.AddScoped<API.Services.DeepseekAiProviderService>();
 builder.Services.AddScoped<API.Services.GoogleCloudVertexAiProviderService>();
@@ -78,6 +82,7 @@ if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparis
 {
     builder.Services.AddHostedService<API.Seeders.AiProviderSeeder>();
     builder.Services.AddHostedService<API.Seeders.ConversationProfilesSeeder>();
+    builder.Services.AddHostedService<API.Seeders.ChatOptionsSeeder>();
 }
 
 // Chronicle HTTP client
