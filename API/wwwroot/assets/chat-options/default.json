@@ -6,48 +6,48 @@
 
   "basic": {
     "contextMessageCount": 10,
-    "contextMessageCount_help": "",
+    "contextMessageCount_help": "The number of previous messages to include in the context.",
     "includeSummary": false,
-    "includeSummary_help": "",
+    "includeSummary_help": "Whether to include a summary of the conversation history.",
     "temperature": 0.7,
-    "temperature_help": "",
+    "temperature_help": "Controls randomness: lower values are more deterministic, higher values are more creative.",
     "maxResponseTokens": 1000,
-    "maxResponseTokens_help": ""
+    "maxResponseTokens_help": "The maximum number of tokens to generate in the response."
   },
-  "basic_help": "",
+  "basic_help": "Basic configuration settings.",
 
   "contextManagement": {
     "includeLatestMessages": true,
-    "includeLatestMessages_help": "",
+    "includeLatestMessages_help": "Whether to include the most recent messages in the context.",
     "maxMessagesToInclude": 10,
-    "maxMessagesToInclude_help": "",
+    "maxMessagesToInclude_help": "Maximum number of messages to include in the context.",
     "includeMessageTypes": [ "user", "assistant" ],
     "includeMessageTypes_options": [ "user", "assistant" ],
-    "includeMessageTypes_help": "",
+    "includeMessageTypes_help": "Types of messages to include (e.g., user, assistant).",
     "excludeSystemMessages": true,
-    "excludeSystemMessages_help": "",
+    "excludeSystemMessages_help": "Whether to exclude system messages from the context.",
     "truncateLongMessages": true,
-    "truncateLongMessages_help": "",
+    "truncateLongMessages_help": "Whether to truncate messages that exceed the maximum length.",
     "maxMessageLength": 1000,
-    "maxMessageLength_help": ""
+    "maxMessageLength_help": "Maximum length of a single message in characters or tokens."
   },
-  "contextManagement_help": "",
+  "contextManagement_help": "Settings related to how conversation context is managed.",
 
   "summaryManagement": {
     "enabled": true,
-    "enabled_help": ""
+    "enabled_help": "Enable or disable conversation summarization."
   },
-  "summaryManagement_help": "",
+  "summaryManagement_help": "Settings for conversation summarization.",
 
   "memoryManagement": {
     "enabled": true,
-    "enabled_help": ""
+    "enabled_help": "Enable or disable long-term memory."
   },
-  "memoryManagement_help": "",
+  "memoryManagement_help": "Settings for memory management.",
 
   "promptEnhancement": {
     "enabled": true,
-    "enabled_help": ""
+    "enabled_help": "Enable or disable prompt enhancement techniques."
   },
-  "promptEnhancement_help": ""
+  "promptEnhancement_help": "Settings for enhancing prompts before sending to the model."
 }
