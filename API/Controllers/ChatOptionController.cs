@@ -62,7 +62,7 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<object>> CreateBase([FromBody] CreateChatOptionRequest req)
         {
-            var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? string.Empty : req.UserId!;
+            var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? "test-user" : req.UserId!;
             var chatOption = _service.CreateBase(userId, req.Name ?? string.Empty, req.Enabled ?? true, req.Protected ?? false, req.Description);
 
             return CreatedAtAction(nameof(GetById), new { id = chatOption.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(chatOption) });
@@ -120,6 +120,36 @@ namespace API.Controllers
         {
             _service.Delete(id);
             return Ok(new ApiResponse<object> { Success = true });
+        }
+
+        [HttpPost("{id}/duplicate")]
+        public ActionResult<ApiResponse<object>> Duplicate(string id)
+        {
+            var original = _service.GetById(id, throwIfNotFound: true);
+            var payload = original.PayloadJson;
+            var userId = _currentUser.UserId ?? original.UserId;
+
+            // Create new name with random suffix
+            var random = new System.Random().Next(1000, 9999);
+            var newName = $"{original.Name} - {random}";
+
+            // Create JSON with the new name
+            var root = JsonNode.Parse(payload) as JsonObject ?? new JsonObject();
+            var jsonToSend = new JsonObject();
+            
+            // Copy all fields from root
+            foreach (var kv in root)
+            {
+                jsonToSend[kv.Key] = kv.Value?.DeepClone();
+            }
+            
+            // Add name, enabled and protected at root level
+            jsonToSend["name"] = newName;
+            jsonToSend["enabled"] = original.Enabled;
+            jsonToSend["protected"] = false; // Duplicated options should not be protected by default
+
+            var chatOption = _service.CreateFromJson(jsonToSend.ToJsonString(), userId);
+            return CreatedAtAction(nameof(GetById), new { id = chatOption.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(chatOption) });
         }
 
         [HttpGet("{id}/preview")]

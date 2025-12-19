@@ -62,7 +62,7 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<object>> CreateBase([FromBody] CreateConversationProfileRequest req)
         {
-            var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? string.Empty : req.UserId!;
+            var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? "test-user" : req.UserId!;
             var profile = _service.CreateBase(userId, req.Name, req.Description);
 
             return CreatedAtAction(nameof(GetById), new { id = profile.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(profile) });
