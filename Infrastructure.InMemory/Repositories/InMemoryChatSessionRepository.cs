@@ -1,0 +1,146 @@
+using Domain;
+using System.Collections.Generic;
+using System.Linq;
+using Application;
+using Infrastructure.InMemory.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.InMemory
+{
+    public class InMemoryChatSessionRepository : AiAgentInMemoryRepositoryBase, IChatSessionRepository
+    {
+        public InMemoryChatSessionRepository(string databaseName) : base(databaseName) { }
+
+        public IEnumerable<ChatSession> GetAll()
+        {
+            _db.Database.EnsureCreated();
+            return _db.ChatSessions.AsNoTracking()
+                .OrderByDescending(cs => cs.IsPinned)
+                .ThenByDescending(cs => cs.UpdatedAt)
+                .Select(cs => new ChatSession(
+                    cs.Id,
+                    cs.Title,
+                    cs.LastSummary,
+                    cs.IsPinned,
+                    cs.VersionId,
+                    cs.UpdatedAt,
+                    cs.CreatedAt,
+                    _db.ChatMessages
+                        .Where(m => m.ChatSessionId == cs.Id)
+                        .OrderBy(m => m.SentAt)
+                        .Select(m => new ChatMessage(
+                            m.Id,
+                            m.ChatSessionId,
+                            m.Sender == "User" ? MessageSender.User : MessageSender.AI,
+                            m.Content,
+                            m.SentAt,
+                            m.IsError,
+                            m.ErrorDetails,
+                            m.VersionId,
+                            m.UpdatedAt
+                        ))
+                        .ToList()
+                ))
+                .ToList();
+        }
+
+        public ChatSession? GetById(string id)
+        {
+            _db.Database.EnsureCreated();
+            var cs = _db.ChatSessions.AsNoTracking().FirstOrDefault(x => x.Id == id);
+            if (cs == null) return null;
+
+            var messages = _db.ChatMessages
+                .Where(m => m.ChatSessionId == id)
+                .OrderBy(m => m.SentAt)
+                .Select(m => new ChatMessage(
+                    m.Id,
+                    m.ChatSessionId,
+                    m.Sender == "User" ? MessageSender.User : MessageSender.AI,
+                    m.Content,
+                    m.SentAt,
+                    m.IsError,
+                    m.ErrorDetails,
+                    m.VersionId,
+                    m.UpdatedAt
+                ))
+                .ToList();
+
+            return new ChatSession(
+                cs.Id,
+                cs.Title,
+                cs.LastSummary,
+                cs.IsPinned,
+                cs.VersionId,
+                cs.UpdatedAt,
+                cs.CreatedAt,
+                messages
+            );
+        }
+
+        public void Add(ChatSession chatSession)
+        {
+            _db.Database.EnsureCreated();
+            _db.ChatSessions.Add(new ChatSessionEntity
+            {
+                Id = chatSession.Id,
+                Title = chatSession.Title,
+                LastSummary = chatSession.LastSummary,
+                IsPinned = chatSession.IsPinned,
+                VersionId = chatSession.VersionId,
+                UpdatedAt = chatSession.UpdatedAt,
+                CreatedAt = chatSession.CreatedAt
+            });
+
+            // Add messages if any
+            foreach (var message in chatSession.Messages)
+            {
+                _db.ChatMessages.Add(new ChatMessageEntity
+                {
+                    Id = message.Id,
+                    ChatSessionId = message.ChatSessionId,
+                    Sender = message.Sender.ToString(),
+                    Content = message.Content,
+                    SentAt = message.SentAt,
+                    IsError = message.IsError,
+                    ErrorDetails = message.ErrorDetails,
+                    VersionId = message.VersionId,
+                    UpdatedAt = message.UpdatedAt
+                });
+            }
+
+            _db.SaveChanges();
+        }
+
+        public void Remove(ChatSession chatSession)
+        {
+            _db.Database.EnsureCreated();
+            var entity = _db.ChatSessions.Local.FirstOrDefault(e => e.Id == chatSession.Id) ?? new ChatSessionEntity { Id = chatSession.Id };
+            if (_db.Entry(entity).State == EntityState.Detached)
+            {
+                _db.Attach(entity);
+            }
+            _db.ChatSessions.Remove(entity);
+            _db.SaveChanges();
+        }
+
+        public void UpdateInfo(ChatSession chatSession)
+        {
+            _db.Database.EnsureCreated();
+            var entity = _db.ChatSessions.FirstOrDefault(e => e.Id == chatSession.Id);
+            if (entity == null) return;
+            entity.Title = chatSession.Title;
+            entity.LastSummary = chatSession.LastSummary;
+            entity.IsPinned = chatSession.IsPinned;
+            entity.VersionId = chatSession.VersionId;
+            entity.UpdatedAt = chatSession.UpdatedAt;
+            _db.SaveChanges();
+        }
+
+        public void Clear()
+        {
+            _db.ChatSessions.RemoveRange(_db.ChatSessions);
+            _db.SaveChanges();
+        }
+    }
+}

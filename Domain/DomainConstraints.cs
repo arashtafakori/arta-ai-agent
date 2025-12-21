@@ -40,6 +40,22 @@ namespace Domain
         // ----------------------------------------------------------------
         public const int Length10000 = 10000; // e.g., small documents, article bodies
         public const int Length20000 = 20000; // e.g., large content, serialized blobs
+
+        // ================================================================
+        // Entity-specific constraints
+        // ================================================================
+        
+        public static class ChatSessionEntity
+        {
+            // Title uses Length250 from standard palette
+            // LastSummary uses Length5000 from standard palette
+        }
+
+        public static class ChatMessageEntity
+        {
+            // Content uses Length5000 from standard palette
+            // ErrorDetails uses Length1000 from standard palette
+        }
     }
 }
 

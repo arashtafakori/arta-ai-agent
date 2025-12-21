@@ -52,12 +52,17 @@ if (repositoryType == "InMemory")
     builder.Services.AddScoped<IAiProviderRepository>(sp => new InMemoryAiProviderRepository("InMemoryDb"));
     builder.Services.AddScoped<IConversationProfileRepository>(sp => new InMemoryConversationProfileRepository("InMemoryDb"));
     builder.Services.AddScoped<IChatOptionRepository>(sp => new InMemoryChatOptionRepository("InMemoryDb"));
+    builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb"));
+    builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb"));
 }
 else
 {
     builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!));
     builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationProfileRepository(mongoConn!));
     builder.Services.AddScoped<IChatOptionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatOptionRepository(mongoConn!));
+    // TODO: Add MongoDB implementations for ChatSession and ChatMessage repositories
+    builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb"));
+    builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb"));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -68,6 +73,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<Application.AiProviderService>();
 builder.Services.AddScoped<Application.ConversationProfileService>();
 builder.Services.AddScoped<Application.ChatOptionService>();
+builder.Services.AddScoped<Application.ChatSessionService>();
 builder.Services.AddScoped<API.Services.GeminiAiProviderService>();
 builder.Services.AddScoped<API.Services.DeepseekAiProviderService>();
 builder.Services.AddScoped<API.Services.GoogleCloudVertexAiProviderService>();

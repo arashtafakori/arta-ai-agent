@@ -11,6 +11,8 @@ namespace Infrastructure.InMemory.Data
         public DbSet<AiProviderEntity> AiProviders { get; set; } = default!;
         public DbSet<ConversationProfileEntity> ConversationProfiles { get; set; } = default!;
         public DbSet<ChatOptionEntity> ChatOptions { get; set; } = default!;
+        public DbSet<ChatSessionEntity> ChatSessions { get; set; } = default!;
+        public DbSet<ChatMessageEntity> ChatMessages { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -53,6 +55,45 @@ namespace Infrastructure.InMemory.Data
 
                 entity.HasIndex(e => e.UserId);
                 entity.HasIndex(e => e.Name).IsUnique();
+            });
+
+            modelBuilder.Entity<ChatSessionEntity>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
+                entity.Property(e => e.Title).HasMaxLength(Domain.DomainConstraints.Length250);
+                entity.Property(e => e.LastSummary).HasMaxLength(Domain.DomainConstraints.Length5000);
+                entity.Property(e => e.IsPinned).IsRequired();
+                entity.Property(e => e.VersionId).HasMaxLength(Domain.DomainConstraints.VersionIdMaxLength);
+                entity.Property(e => e.UpdatedAt).IsRequired();
+                entity.Property(e => e.CreatedAt).IsRequired();
+
+                entity.HasIndex(e => e.IsPinned);
+                entity.HasIndex(e => e.UpdatedAt);
+                entity.HasIndex(e => e.CreatedAt);
+            });
+
+            modelBuilder.Entity<ChatMessageEntity>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
+                entity.Property(e => e.ChatSessionId).IsRequired().HasMaxLength(Domain.DomainConstraints.IdMaxLength);
+                entity.Property(e => e.Sender).IsRequired().HasMaxLength(10);
+                entity.Property(e => e.Content).IsRequired().HasMaxLength(Domain.DomainConstraints.Length5000);
+                entity.Property(e => e.SentAt).IsRequired();
+                entity.Property(e => e.IsError).IsRequired();
+                entity.Property(e => e.ErrorDetails).HasMaxLength(Domain.DomainConstraints.Length1000);
+                entity.Property(e => e.VersionId).HasMaxLength(Domain.DomainConstraints.VersionIdMaxLength);
+                entity.Property(e => e.UpdatedAt).IsRequired();
+
+                entity.HasIndex(e => e.ChatSessionId);
+                entity.HasIndex(e => e.SentAt);
+                
+                // Configure relationship
+                entity.HasOne<ChatSessionEntity>()
+                    .WithMany()
+                    .HasForeignKey(e => e.ChatSessionId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
