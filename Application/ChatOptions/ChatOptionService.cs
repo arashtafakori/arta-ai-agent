@@ -348,39 +348,21 @@ namespace Application
         {
             if (node is JsonObject obj)
             {
-                if (obj.TryGetPropertyValue("enabled", out var enabledNode) && 
-                    enabledNode != null && 
-                    enabledNode.GetValueKind() == JsonValueKind.True)
+                var filtered = new JsonObject();
+                foreach (var kv in obj)
                 {
-                    var filtered = new JsonObject();
-                    foreach (var kv in obj)
+                    if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
+                        kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var filteredValue = FilterMetaFields(kv.Value);
+                    if (filteredValue != null)
                     {
-                        if (kv.Key == "enabled") continue;
-                        if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
-                            kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        filtered[kv.Key] = FilterMetaFields(kv.Value);
+                        var clonedValue = filteredValue.DeepClone();
+                        filtered[kv.Key] = clonedValue;
                     }
-                    return filtered;
                 }
-                else if (obj.TryGetPropertyValue("enabled", out var disabledNode) && 
-                         disabledNode != null && 
-                         disabledNode.GetValueKind() == JsonValueKind.False)
-                {
-                    return null;
-                }
-                else
-                {
-                    var filtered = new JsonObject();
-                    foreach (var kv in obj)
-                    {
-                        if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
-                            kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        filtered[kv.Key] = FilterMetaFields(kv.Value);
-                    }
-                    return filtered;
-                }
+                return filtered;
             }
             else if (node is JsonArray array)
             {
@@ -388,7 +370,7 @@ namespace Application
                 foreach (var item in array)
                 {
                     var filteredItem = FilterMetaFields(item);
-                    if (filteredItem != null) filteredArray.Add(filteredItem);
+                    if (filteredItem != null) filteredArray.Add(filteredItem.DeepClone());
                 }
                 return filteredArray;
             }

@@ -480,7 +480,6 @@ namespace Application
             // Note: Metadata fields (id, name, description, enabled, userId, updatedAt) are NOT included in preview
 
             // Copy all fields from payload, excluding those ending with "_options" or "_help"
-            // Also filter objects based on their "enabled" field
             foreach (var kv in root)
             {
                 if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
@@ -504,51 +503,22 @@ namespace Application
         {
             if (node is JsonObject obj)
             {
-                // Check if this object has an "enabled" field
-                if (obj.TryGetPropertyValue("enabled", out var enabledNode) && 
-                    enabledNode != null && 
-                    enabledNode.GetValueKind() == System.Text.Json.JsonValueKind.True)
+                var filtered = new JsonObject();
+                foreach (var kv in obj)
                 {
-                    // Object is enabled - include it but remove the "enabled" field
-                    var filtered = new JsonObject();
-                    foreach (var kv in obj)
+                    if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
+                        kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
                     {
-                        // Skip the "enabled" field itself
-                        if (kv.Key == "enabled")
-                            continue;
-                            
-                        if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
-                            kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
-                        {
-                            continue;
-                        }
-                        filtered[kv.Key] = FilterMetaFields(kv.Value);
+                        continue;
                     }
-                    return filtered;
-                }
-                else if (obj.TryGetPropertyValue("enabled", out var disabledNode) && 
-                         disabledNode != null && 
-                         disabledNode.GetValueKind() == System.Text.Json.JsonValueKind.False)
-                {
-                    // Object is disabled - skip it entirely
-                    return null;
-                }
-                else
-                {
-                    // Object doesn't have an "enabled" field or it's not a boolean
-                    // Process it normally
-                    var filtered = new JsonObject();
-                    foreach (var kv in obj)
+
+                    var filteredValue = FilterMetaFields(kv.Value);
+                    if (filteredValue != null)
                     {
-                        if (kv.Key.EndsWith("_options", StringComparison.OrdinalIgnoreCase) || 
-                            kv.Key.EndsWith("_help", StringComparison.OrdinalIgnoreCase))
-                        {
-                            continue;
-                        }
-                        filtered[kv.Key] = FilterMetaFields(kv.Value);
+                        filtered[kv.Key] = filteredValue.DeepClone();
                     }
-                    return filtered;
                 }
+                return filtered;
             }
             else if (node is JsonArray array)
             {
@@ -558,7 +528,7 @@ namespace Application
                     var filteredItem = FilterMetaFields(item);
                     if (filteredItem != null)
                     {
-                        filteredArray.Add(filteredItem);
+                        filteredArray.Add(filteredItem.DeepClone());
                     }
                 }
                 return filteredArray;
