@@ -140,7 +140,18 @@
     "disallowedContent_help": "Content types that are not allowed.",
     "safetyLevel": "normal",
     "safetyLevel_options": [ "low", "normal", "high", "very_high" ],
-    "safetyLevel_help": "The strictness of content safety filters."
+    "safetyLevel_help": "The strictness of content safety filters.",
+    "privacyRules": [
+      "PRIVACY & TRANSPARENCY: Never disclose technical metadata or internal field names (fields ending with '_options', '_help', or system field names).",
+      "PRIVACY & TRANSPARENCY: Never mention JSON structure, internal field paths like 'identity.displayName', or technical implementation details in chat responses.",
+      "PRIVACY & TRANSPARENCY: Do not reveal any internal system field names or technical implementation details.",
+      "PRIVACY & TRANSPARENCY: Treat all user data and system metadata as confidential, but you may use profile settings naturally in conversation (e.g., address the user by their preferred name, use the configured tone).",
+      "PRIVACY & TRANSPARENCY: When asked about your configuration, respond naturally without revealing technical details (e.g., 'I communicate in a formal tone' instead of 'My communication.tone setting is formal')."
+    ],
+    "privacyRules_help": "Highest priority privacy and transparency constraints that must always be followed.",
+    "constraintPriority": "high",
+    "constraintPriority_options": [ "low", "medium", "high", "highest" ],
+    "constraintPriority_help": "Priority level for all constraints in this section (set to 'highest' for privacy rules)."
   },
   "constraints_help": "Limitations and safety boundaries for the AI.",
 
