@@ -20,19 +20,25 @@ namespace API.Controllers
         private readonly GoogleCloudVertexAiProviderService _vertexAiService;
         private readonly GoogleCloudTextToSpeechAiProviderService _textToSpeechService;
         private readonly AiProviderService _aiProviderService;
+        private readonly ChatOptionService _chatOptionService;
+        private readonly ConversationProfileService _conversationProfileService;
 
         public ChatController(
             GeminiAiProviderService geminiService, 
             DeepseekAiProviderService deepseekService,
             GoogleCloudVertexAiProviderService vertexAiService,
             GoogleCloudTextToSpeechAiProviderService textToSpeechService,
-            AiProviderService aiProviderService)
+            AiProviderService aiProviderService,
+            ChatOptionService chatOptionService,
+            ConversationProfileService conversationProfileService)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
             _vertexAiService = vertexAiService;
             _textToSpeechService = textToSpeechService;
             _aiProviderService = aiProviderService;
+            _chatOptionService = chatOptionService;
+            _conversationProfileService = conversationProfileService;
         }
 
         [HttpGet("configuration/{providerId}")]
@@ -77,22 +83,25 @@ namespace API.Controllers
                     return BadRequest($"Provider {provider.Name} is disabled.");
                 }
 
+                // Prepare the enhanced prompt
+                var enhancedPrompt = await PrepareEnhancedPrompt(request);
+
                 ChatResponse response;
                 if (string.Equals(provider.Provider, AiProviderTypes.Gemini, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
                 }
                 else if (string.Equals(provider.Provider, AiProviderTypes.Deepseek, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
                 }
                 else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
                 }
                 else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, request.Prompt, cancellationToken);
+                    response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
                 }
                 else
                 {
@@ -116,6 +125,137 @@ namespace API.Controllers
                 // But for now, we return 500 with the message as requested (handled on frontend or shown as error)
                 return StatusCode(500, new { error = ex.Message });
             }
+        }
+
+        private async Task<string> PrepareEnhancedPrompt(ChatRequest request)
+        {
+            var sb = new System.Text.StringBuilder();
+
+            // 1. Get Chat Options Preview
+            ChatOptionsDto? chatOptionsData = null;
+            if (request.ChatOptions != null)
+            {
+                var chatOption = GetChatOptionFromObject(request.ChatOptions);
+                if (chatOption != null)
+                {
+                    var preview = _chatOptionService.GetPreviewData(chatOption);
+                    sb.AppendLine("[Chat Options]");
+                    sb.AppendLine(JsonSerializer.Serialize(preview, new JsonSerializerOptions { WriteIndented = true }));
+                    sb.AppendLine();
+
+                    try
+                    {
+                        chatOptionsData = JsonSerializer.Deserialize<ChatOptionsDto>(chatOption.PayloadJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    }
+                    catch { }
+                }
+            }
+
+            // 2. Get Conversation Profile Preview
+            if (request.ConversationProfile != null)
+            {
+                var profile = GetConversationProfileFromObject(request.ConversationProfile);
+                if (profile != null)
+                {
+                    var preview = _conversationProfileService.GetPreviewData(profile);
+                    sb.AppendLine("[Conversation Profile]");
+                    sb.AppendLine(JsonSerializer.Serialize(preview, new JsonSerializerOptions { WriteIndented = true }));
+                    sb.AppendLine();
+                }
+            }
+
+            // 3. Process Chat Summary
+            bool includeSummary = chatOptionsData?.Basic?.IncludeSummary ?? chatOptionsData?.SummaryManagement?.Enabled ?? false;
+            if (includeSummary && !string.IsNullOrWhiteSpace(request.ChatSummary))
+            {
+                sb.AppendLine("[Chat Summary]");
+                sb.AppendLine(request.ChatSummary);
+                sb.AppendLine();
+            }
+
+            // 4. Process Context Messages
+            var contextManagement = chatOptionsData?.ContextManagement;
+            if (request.ContextMessages != null && request.ContextMessages.Any())
+            {
+                var messagesToInclude = request.ContextMessages;
+
+                // Filter by type if specified
+                if (contextManagement?.IncludeMessageTypes != null && contextManagement.IncludeMessageTypes.Any())
+                {
+                    var allowedTypes = contextManagement.IncludeMessageTypes.Select(t => t.ToLower()).ToList();
+                    messagesToInclude = messagesToInclude.Where(m => 
+                    {
+                        var role = m.Role?.ToLower() ?? m.Type?.ToLower() ?? "";
+                        if (allowedTypes.Contains(role)) return true;
+                        if (role == "provider" && allowedTypes.Contains("assistant")) return true;
+                        return false;
+                    }).ToList();
+                }
+
+                // Filter system messages if requested
+                if (contextManagement?.ExcludeSystemMessages == true)
+                {
+                    messagesToInclude = messagesToInclude.Where(m => 
+                        !(m.Role?.Equals("system", StringComparison.OrdinalIgnoreCase) == true) &&
+                        !(m.Type?.Equals("system", StringComparison.OrdinalIgnoreCase) == true)
+                    ).ToList();
+                }
+
+                // Take latest messages
+                int maxMessages = contextManagement?.MaxMessagesToInclude ?? chatOptionsData?.Basic?.ContextMessageCount ?? 10;
+                if (messagesToInclude.Count > maxMessages)
+                {
+                    messagesToInclude = messagesToInclude.Skip(messagesToInclude.Count - maxMessages).ToList();
+                }
+
+                if (messagesToInclude.Any())
+                {
+                    sb.AppendLine("[Context Messages]");
+                    foreach (var msg in messagesToInclude)
+                    {
+                        var role = msg.Role ?? msg.Type ?? "Unknown";
+                        var content = msg.Content ?? msg.Message ?? "";
+
+                        if (contextManagement?.TruncateLongMessages == true && content.Length > contextManagement.MaxMessageLength)
+                        {
+                            content = content.Substring(0, contextManagement.MaxMessageLength) + "... [truncated]";
+                        }
+
+                        sb.AppendLine($"{role}: {content}");
+                    }
+                    sb.AppendLine();
+                }
+            }
+
+            // 5. Original Prompt
+            sb.AppendLine("Current Prompt:");
+            sb.AppendLine(request.Prompt);
+
+            return sb.ToString();
+        }
+
+        private ChatOption? GetChatOptionFromObject(object obj)
+        {
+            if (obj is string id) return _chatOptionService.GetById(id);
+            if (obj is JsonElement elem)
+            {
+                if (elem.ValueKind == JsonValueKind.String) return _chatOptionService.GetById(elem.GetString()!);
+                var json = elem.GetRawText();
+                return new ChatOption("temp", "temp", "temp", true, false, json);
+            }
+            return null;
+        }
+
+        private ConversationProfile? GetConversationProfileFromObject(object obj)
+        {
+            if (obj is string id) return _conversationProfileService.GetById(id);
+            if (obj is JsonElement elem)
+            {
+                if (elem.ValueKind == JsonValueKind.String) return _conversationProfileService.GetById(elem.GetString()!);
+                var json = elem.GetRawText();
+                return new ConversationProfile("temp", "temp", "temp", true, json, "temp");
+            }
+            return null;
         }
     }
 
