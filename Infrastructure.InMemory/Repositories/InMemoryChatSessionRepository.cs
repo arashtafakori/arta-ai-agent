@@ -19,9 +19,11 @@ namespace Infrastructure.InMemory
                 .ThenByDescending(cs => cs.UpdatedAt)
                 .Select(cs => new ChatSession(
                     cs.Id,
+                    cs.UserId,
                     cs.Title,
                     cs.LastSummary,
                     cs.IsPinned,
+                    cs.IsTemporaryChat,
                     cs.VersionId,
                     cs.UpdatedAt,
                     cs.CreatedAt,
@@ -30,6 +32,44 @@ namespace Infrastructure.InMemory
                         .OrderBy(m => m.SentAt)
                         .Select(m => new ChatMessage(
                             m.Id,
+                            m.UserId,
+                            m.ChatSessionId,
+                            m.Sender == "User" ? MessageSender.User : MessageSender.AI,
+                            m.Content,
+                            m.SentAt,
+                            m.IsError,
+                            m.ErrorDetails,
+                            m.VersionId,
+                            m.UpdatedAt
+                        ))
+                        .ToList()
+                ))
+                .ToList();
+        }
+
+        public IEnumerable<ChatSession> GetByUserId(string userId)
+        {
+            _db.Database.EnsureCreated();
+            return _db.ChatSessions.AsNoTracking()
+                .Where(cs => cs.UserId == userId)
+                .OrderByDescending(cs => cs.IsPinned)
+                .ThenByDescending(cs => cs.UpdatedAt)
+                .Select(cs => new ChatSession(
+                    cs.Id,
+                    cs.UserId,
+                    cs.Title,
+                    cs.LastSummary,
+                    cs.IsPinned,
+                    cs.IsTemporaryChat,
+                    cs.VersionId,
+                    cs.UpdatedAt,
+                    cs.CreatedAt,
+                    _db.ChatMessages
+                        .Where(m => m.ChatSessionId == cs.Id)
+                        .OrderBy(m => m.SentAt)
+                        .Select(m => new ChatMessage(
+                            m.Id,
+                            m.UserId,
                             m.ChatSessionId,
                             m.Sender == "User" ? MessageSender.User : MessageSender.AI,
                             m.Content,
@@ -55,6 +95,7 @@ namespace Infrastructure.InMemory
                 .OrderBy(m => m.SentAt)
                 .Select(m => new ChatMessage(
                     m.Id,
+                    m.UserId,
                     m.ChatSessionId,
                     m.Sender == "User" ? MessageSender.User : MessageSender.AI,
                     m.Content,
@@ -68,9 +109,11 @@ namespace Infrastructure.InMemory
 
             return new ChatSession(
                 cs.Id,
+                cs.UserId,
                 cs.Title,
                 cs.LastSummary,
                 cs.IsPinned,
+                cs.IsTemporaryChat,
                 cs.VersionId,
                 cs.UpdatedAt,
                 cs.CreatedAt,
@@ -84,9 +127,11 @@ namespace Infrastructure.InMemory
             _db.ChatSessions.Add(new ChatSessionEntity
             {
                 Id = chatSession.Id,
+                UserId = chatSession.UserId,
                 Title = chatSession.Title,
                 LastSummary = chatSession.LastSummary,
                 IsPinned = chatSession.IsPinned,
+                IsTemporaryChat = chatSession.IsTemporaryChat,
                 VersionId = chatSession.VersionId,
                 UpdatedAt = chatSession.UpdatedAt,
                 CreatedAt = chatSession.CreatedAt
@@ -98,6 +143,7 @@ namespace Infrastructure.InMemory
                 _db.ChatMessages.Add(new ChatMessageEntity
                 {
                     Id = message.Id,
+                    UserId = message.UserId,
                     ChatSessionId = message.ChatSessionId,
                     Sender = message.Sender.ToString(),
                     Content = message.Content,

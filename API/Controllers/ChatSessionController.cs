@@ -31,9 +31,11 @@ namespace API.Controllers
             var list = items.Select(cs => new ChatSessionDto
             {
                 Id = cs.Id,
+                UserId = cs.UserId,
                 Title = cs.Title,
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
+                IsTemporaryChat = cs.IsTemporaryChat,
                 VersionId = cs.VersionId,
                 UpdatedAt = cs.UpdatedAt,
                 CreatedAt = cs.CreatedAt,
@@ -57,9 +59,11 @@ namespace API.Controllers
             var dto = new ChatSessionDetailDto
             {
                 Id = cs.Id,
+                UserId = cs.UserId,
                 Title = cs.Title,
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
+                IsTemporaryChat = cs.IsTemporaryChat,
                 VersionId = cs.VersionId,
                 UpdatedAt = cs.UpdatedAt,
                 CreatedAt = cs.CreatedAt,
@@ -89,13 +93,15 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<ChatSessionDto>> Create([FromBody] CreateChatSessionRequest request)
         {
-            var cs = _service.Create(request.Title);
+            var cs = _service.Create(request.Title, request.IsTemporaryChat);
             var dto = new ChatSessionDto
             {
                 Id = cs.Id,
+                UserId = cs.UserId,
                 Title = cs.Title,
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
+                IsTemporaryChat = cs.IsTemporaryChat,
                 VersionId = cs.VersionId,
                 UpdatedAt = cs.UpdatedAt,
                 CreatedAt = cs.CreatedAt,
@@ -285,9 +291,11 @@ namespace API.Controllers
     public class ChatSessionDto
     {
         public string? Id { get; set; }
+        public string? UserId { get; set; }
         public string? Title { get; set; }
         public string? LastSummary { get; set; }
         public bool IsPinned { get; set; }
+        public bool IsTemporaryChat { get; set; }
         public string? VersionId { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public DateTime? CreatedAt { get; set; }
@@ -303,6 +311,7 @@ namespace API.Controllers
     public class ChatMessageDto
     {
         public string? Id { get; set; }
+        public string? UserId { get; set; }
         public string? ChatSessionId { get; set; }
         public string? Sender { get; set; } // "User" or "AI"
         public string? Content { get; set; }
@@ -316,6 +325,7 @@ namespace API.Controllers
     public class CreateChatSessionRequest
     {
         public string? Title { get; set; }
+        public bool IsTemporaryChat { get; set; }
     }
 
     public class UpdateChatSessionTitleRequest

@@ -61,13 +61,16 @@ namespace Infrastructure.InMemory.Data
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
+                entity.Property(e => e.UserId).IsRequired().HasMaxLength(Domain.DomainConstraints.Length100);
                 entity.Property(e => e.Title).HasMaxLength(Domain.DomainConstraints.Length250);
                 entity.Property(e => e.LastSummary).HasMaxLength(Domain.DomainConstraints.Length5000);
                 entity.Property(e => e.IsPinned).IsRequired();
+                entity.Property(e => e.IsTemporaryChat).IsRequired();
                 entity.Property(e => e.VersionId).HasMaxLength(Domain.DomainConstraints.VersionIdMaxLength);
                 entity.Property(e => e.UpdatedAt).IsRequired();
                 entity.Property(e => e.CreatedAt).IsRequired();
 
+                entity.HasIndex(e => e.UserId);
                 entity.HasIndex(e => e.IsPinned);
                 entity.HasIndex(e => e.UpdatedAt);
                 entity.HasIndex(e => e.CreatedAt);
@@ -77,6 +80,7 @@ namespace Infrastructure.InMemory.Data
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).HasMaxLength(Domain.DomainConstraints.IdMaxLength);
+                entity.Property(e => e.UserId).IsRequired().HasMaxLength(Domain.DomainConstraints.Length100);
                 entity.Property(e => e.ChatSessionId).IsRequired().HasMaxLength(Domain.DomainConstraints.IdMaxLength);
                 entity.Property(e => e.Sender).IsRequired().HasMaxLength(10);
                 entity.Property(e => e.Content).IsRequired().HasMaxLength(Domain.DomainConstraints.Length5000);
@@ -86,6 +90,7 @@ namespace Infrastructure.InMemory.Data
                 entity.Property(e => e.VersionId).HasMaxLength(Domain.DomainConstraints.VersionIdMaxLength);
                 entity.Property(e => e.UpdatedAt).IsRequired();
 
+                entity.HasIndex(e => e.UserId);
                 entity.HasIndex(e => e.ChatSessionId);
                 entity.HasIndex(e => e.SentAt);
                 

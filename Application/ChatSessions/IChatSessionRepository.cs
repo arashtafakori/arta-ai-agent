@@ -6,6 +6,7 @@ namespace Application
     public interface IChatSessionRepository
     {
         IEnumerable<ChatSession> GetAll();
+        IEnumerable<ChatSession> GetByUserId(string userId);
         ChatSession? GetById(string id);
         void Add(ChatSession chatSession);
         void Remove(ChatSession chatSession);
@@ -13,3 +14,4 @@ namespace Application
         void Clear();
     }
 }
+

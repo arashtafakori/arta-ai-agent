@@ -28,7 +28,11 @@ namespace Application
 
         public IEnumerable<ChatSession> List()
         {
-            return _chatSessionRepository.GetAll()
+            var userId = _currentUser.UserId;
+            if (string.IsNullOrEmpty(userId)) return Enumerable.Empty<ChatSession>();
+
+            return _chatSessionRepository.GetByUserId(userId)
+                .Where(cs => !cs.IsTemporaryChat)
                 .OrderByDescending(cs => cs.IsPinned)
                 .ThenByDescending(cs => cs.UpdatedAt);
         }
@@ -37,12 +41,23 @@ namespace Application
         {
             var chatSession = _chatSessionRepository.GetById(id);
             if (throwIfNotFound && chatSession == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatSession);
+            
+            // Security check: only owner can access
+            if (chatSession != null && chatSession.UserId != _currentUser.UserId)
+            {
+                if (throwIfNotFound) throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatSession);
+                return null!;
+            }
+
             return chatSession!;
         }
 
-        public ChatSession Create(string? title = null)
+        public ChatSession Create(string? title = null, bool isTemporaryChat = false)
         {
-            var chatSession = ChatSession.Create(title);
+            var userId = _currentUser.UserId;
+            if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
+
+            var chatSession = ChatSession.Create(userId, title, isTemporaryChat);
             _chatSessionRepository.Add(chatSession);
 
             var json = SerializeSnapshot(chatSession);
@@ -53,8 +68,7 @@ namespace Application
 
         public void UpdateTitle(string id, string? title)
         {
-            var chatSession = _chatSessionRepository.GetById(id);
-            if (chatSession == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatSession);
+            var chatSession = GetById(id, throwIfNotFound: true);
 
             var prevTitle = chatSession.Title;
             chatSession.UpdateTitle(title);
@@ -69,8 +83,7 @@ namespace Application
 
         public void UpdateLastSummary(string id, string? lastSummary)
         {
-            var chatSession = _chatSessionRepository.GetById(id);
-            if (chatSession == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatSession);
+            var chatSession = GetById(id, throwIfNotFound: true);
 
             chatSession.UpdateLastSummary(lastSummary);
             _chatSessionRepository.UpdateInfo(chatSession);
@@ -82,8 +95,7 @@ namespace Application
 
         public void TogglePin(string id)
         {
-            var chatSession = _chatSessionRepository.GetById(id);
-            if (chatSession == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatSession);
+            var chatSession = GetById(id, throwIfNotFound: true);
 
             var wasPinned = chatSession.IsPinned;
             chatSession.TogglePin();
@@ -97,10 +109,11 @@ namespace Application
 
         public ChatMessage AddMessage(string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null)
         {
-            var chatSession = _chatSessionRepository.GetById(chatSessionId);
-            if (chatSession == null) throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatSession);
+            var chatSession = GetById(chatSessionId, throwIfNotFound: true);
+            var userId = _currentUser.UserId;
+            if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
 
-            var message = ChatMessage.Create(chatSessionId, sender, content, isError, errorDetails);
+            var message = ChatMessage.Create(userId, chatSessionId, sender, content, isError, errorDetails);
             _chatMessageRepository.Add(message);
             chatSession.AddMessage(message);
             _chatSessionRepository.UpdateInfo(chatSession);
@@ -120,6 +133,9 @@ namespace Application
         {
             var chatSession = _chatSessionRepository.GetById(id);
             if (chatSession == null) return;
+            
+            // Security check: only owner can delete
+            if (chatSession.UserId != _currentUser.UserId) return;
 
             // Delete all messages first
             _chatMessageRepository.RemoveByChatSessionId(id);
@@ -130,6 +146,19 @@ namespace Application
             var json = SerializeSnapshot(chatSession, deleted: true);
             var enhanced = AddAction(json, "Chat session deleted");
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatSession, chatSession.Id, enhanced);
+        }
+
+        public void DeleteTemporarySessionsOlderThan24Hours()
+        {
+            var allSessions = _chatSessionRepository.GetAll();
+            var cutoff = DateTime.UtcNow.AddHours(-24);
+            var toDelete = allSessions.Where(cs => cs.IsTemporaryChat && cs.UpdatedAt < cutoff).ToList();
+
+            foreach (var cs in toDelete)
+            {
+                _chatMessageRepository.RemoveByChatSessionId(cs.Id);
+                _chatSessionRepository.Remove(cs);
+            }
         }
 
         private static string SerializeSnapshot(ChatSession cs, bool deleted = false)

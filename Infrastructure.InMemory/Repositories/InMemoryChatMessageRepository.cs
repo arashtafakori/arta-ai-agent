@@ -19,6 +19,7 @@ namespace Infrastructure.InMemory
                 .OrderBy(m => m.SentAt)
                 .Select(m => new ChatMessage(
                     m.Id,
+                    m.UserId,
                     m.ChatSessionId,
                     m.Sender == "User" ? MessageSender.User : MessageSender.AI,
                     m.Content,
@@ -37,6 +38,7 @@ namespace Infrastructure.InMemory
             var m = _db.ChatMessages.AsNoTracking().FirstOrDefault(x => x.Id == id);
             return m == null ? null : new ChatMessage(
                 m.Id,
+                m.UserId,
                 m.ChatSessionId,
                 m.Sender == "User" ? MessageSender.User : MessageSender.AI,
                 m.Content,
@@ -54,6 +56,7 @@ namespace Infrastructure.InMemory
             _db.ChatMessages.Add(new ChatMessageEntity
             {
                 Id = chatMessage.Id,
+                UserId = chatMessage.UserId,
                 ChatSessionId = chatMessage.ChatSessionId,
                 Sender = chatMessage.Sender.ToString(),
                 Content = chatMessage.Content,

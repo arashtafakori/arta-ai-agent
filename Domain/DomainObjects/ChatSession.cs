@@ -9,21 +9,25 @@ namespace Domain
     public class ChatSession
     {
         public string Id { get; }
+        public string UserId { get; }
         public string? Title { get; private set; }
         public string? LastSummary { get; private set; }
         public bool IsPinned { get; private set; }
+        public bool IsTemporaryChat { get; private set; }
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
         public DateTime CreatedAt { get; }
         private readonly List<ChatMessage> _messages = new();
         public IReadOnlyList<ChatMessage> Messages => _messages.AsReadOnly();
 
-        public ChatSession(string id, string? title, string? lastSummary, bool isPinned, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
+        public ChatSession(string id, string userId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
         {
             Id = id;
+            UserId = userId;
             Title = title;
             LastSummary = lastSummary;
             IsPinned = isPinned;
+            IsTemporaryChat = isTemporaryChat;
             VersionId = string.IsNullOrWhiteSpace(versionId) ? NanoId.NewNanoId() : versionId;
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
             CreatedAt = createdAt == default ? DateTime.UtcNow : createdAt;
@@ -34,14 +38,16 @@ namespace Domain
             }
         }
 
-        public static ChatSession Create(string? title = null)
+        public static ChatSession Create(string userId, string? title = null, bool isTemporaryChat = false)
         {
             var id = NanoId.NewNanoId();
             return new ChatSession(
                 id: id,
+                userId: userId,
                 title: title,
                 lastSummary: null,
                 isPinned: false,
+                isTemporaryChat: isTemporaryChat,
                 versionId: NanoId.NewNanoId(),
                 updatedAt: DateTime.UtcNow,
                 createdAt: DateTime.UtcNow

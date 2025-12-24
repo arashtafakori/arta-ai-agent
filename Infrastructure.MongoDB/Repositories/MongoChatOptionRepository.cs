@@ -92,3 +92,4 @@ namespace Infrastructure.MongoDB.Repositories
         }
     }
 }
+

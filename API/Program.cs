@@ -91,6 +91,8 @@ if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparis
     builder.Services.AddHostedService<API.Seeders.ChatOptionsSeeder>();
 }
 
+builder.Services.AddHostedService<Application.Background.TemporaryChatCleanupService>();
+
 // Chronicle HTTP client
 var chronicleBaseUrl = Environment.GetEnvironmentVariable("CHRONICLE_BASE_URL")
              ?? builder.Configuration["Chronicle:BaseUrl"]

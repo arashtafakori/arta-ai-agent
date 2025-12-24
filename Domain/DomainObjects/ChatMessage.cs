@@ -7,6 +7,7 @@ namespace Domain
     public class ChatMessage
     {
         public string Id { get; }
+        public string UserId { get; }
         public string ChatSessionId { get; }
         public MessageSender Sender { get; }
         public string Content { get; private set; }
@@ -16,8 +17,10 @@ namespace Domain
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public ChatMessage(string id, string chatSessionId, MessageSender sender, string content, DateTime sentAt, bool isError, string? errorDetails, string versionId, DateTime updatedAt)
+        public ChatMessage(string id, string userId, string chatSessionId, MessageSender sender, string content, DateTime sentAt, bool isError, string? errorDetails, string versionId, DateTime updatedAt)
         {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw ApplicationValidationException.RequiredField(nameof(UserId));
             if (string.IsNullOrWhiteSpace(chatSessionId))
                 throw ApplicationValidationException.RequiredField(nameof(ChatSessionId));
             if (string.IsNullOrWhiteSpace(content))
@@ -26,6 +29,7 @@ namespace Domain
                 throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.ChatMessage, nameof(Content), 0, DomainConstraints.Length5000);
 
             Id = id;
+            UserId = userId;
             ChatSessionId = chatSessionId;
             Sender = sender;
             Content = content.Trim();
@@ -36,11 +40,12 @@ namespace Domain
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static ChatMessage Create(string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null)
+        public static ChatMessage Create(string userId, string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null)
         {
             var id = NanoId.NewNanoId();
             return new ChatMessage(
                 id: id,
+                userId: userId,
                 chatSessionId: chatSessionId,
                 sender: sender,
                 content: content,

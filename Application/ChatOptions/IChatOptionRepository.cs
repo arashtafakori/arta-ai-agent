@@ -12,3 +12,4 @@ namespace Application
         void Remove(ChatOption chatOption);
     }
 }
+

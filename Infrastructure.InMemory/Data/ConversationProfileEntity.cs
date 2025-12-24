@@ -13,3 +13,4 @@ namespace Infrastructure.InMemory.Data
         public DateTime UpdatedAt { get; set; }
     }
 }
+
