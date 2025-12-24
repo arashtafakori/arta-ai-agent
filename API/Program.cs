@@ -152,7 +152,7 @@ var identityAudience = Environment.GetEnvironmentVariable("IDENTITY_AUDIENCE")
                      ?? builder.Configuration["Identity:Audience"]
                      ?? "arta-baas";
 var disableAuthEnv = (Environment.GetEnvironmentVariable("DISABLE_AUTH") ?? string.Empty).ToLowerInvariant() is "1" or "true";
-var disableAuth = disableAuthEnv || builder.Environment.IsDevelopment() || string.IsNullOrWhiteSpace(identityAuthority);
+var disableAuth = disableAuthEnv || string.IsNullOrWhiteSpace(identityAuthority);
 if (!string.IsNullOrWhiteSpace(identityAuthority) && !disableAuth)
 {
 	builder.Services
