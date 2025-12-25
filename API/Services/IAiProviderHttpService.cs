@@ -12,7 +12,7 @@ namespace API.Services
         
         Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken);
         
-        Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken);
+        // Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken);
         
         Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken);
         

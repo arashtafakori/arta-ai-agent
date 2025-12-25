@@ -37,6 +37,7 @@ namespace API.Services
             return false;
         }
 
+        /*
         public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
@@ -132,9 +133,9 @@ Determine:
                 // Capture tokens from analysis call
                 if (responseJson.RootElement.TryGetProperty("usage", out var usage))
                 {
-                    if (usage.TryGetProperty("prompt_tokens", out var it)) analysis.InputTokens = it.GetInt32();
-                    if (usage.TryGetProperty("completion_tokens", out var ot)) analysis.OutputTokens = ot.GetInt32();
-                    if (usage.TryGetProperty("total_tokens", out var tt)) analysis.TotalTokens = tt.GetInt32();
+                    if (usage.TryGetProperty("prompt_tokens", out var it) && it.ValueKind == JsonValueKind.Number) analysis.InputTokens = it.GetInt32();
+                    if (usage.TryGetProperty("completion_tokens", out var ot) && ot.ValueKind == JsonValueKind.Number) analysis.OutputTokens = ot.GetInt32();
+                    if (usage.TryGetProperty("total_tokens", out var tt) && tt.ValueKind == JsonValueKind.Number) analysis.TotalTokens = tt.GetInt32();
                 }
 
                 return analysis;
@@ -150,6 +151,7 @@ Determine:
                 };
             }
         }
+        */
 
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
@@ -198,48 +200,8 @@ Determine:
                     throw new ConfigurationException("ConfigurationError", "API key is required for Deepseek.");
                 }
 
-                // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(userMessage, modelIdentifier, apiKey, cancellationToken);
-                var isMultimodal = IsMultimodal(modelIdentifier);
-
-                // Deepseek is text-only, so inform user if they request images/audio
-                if (analysis.useImageModel || analysis.useAudioModel)
-                {
-                    var responseMessage = "I am a text-based model and cannot generate images or audio.";
-                    if (!string.IsNullOrWhiteSpace(analysis.responseText))
-                    {
-                        responseMessage += $" {analysis.responseText}";
-                    }
-                    else
-                    {
-                        responseMessage += $" However, I can help you with text-based responses. Your request: {userMessage}";
-                    }
-
-                    throw new ConfigurationException("ConfigurationError", "Deepseek models are text-only and cannot generate images or audio.");
-                }
-
-                // If only text response is needed, return it directly
-                if (!string.IsNullOrWhiteSpace(analysis.responseText))
-                {
-                    return new ChatResponse
-                    {
-                        Content = analysis.responseText,
-                        Type = ChatResponseType.Text,
-                        InputTokens = analysis.InputTokens,
-                        OutputTokens = analysis.OutputTokens,
-                        TotalTokens = analysis.TotalTokens
-                    };
-                }
-
                 // Get a text response from Deepseek
-                var textResponse = await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
-                
-                // Accumulate tokens from analysis and text response
-                textResponse.InputTokens = (analysis.InputTokens ?? 0) + (textResponse.InputTokens ?? 0);
-                textResponse.OutputTokens = (analysis.OutputTokens ?? 0) + (textResponse.OutputTokens ?? 0);
-                textResponse.TotalTokens = (analysis.TotalTokens ?? 0) + (textResponse.TotalTokens ?? 0);
-                
-                return textResponse;
+                return await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
             }
             catch (Exception ex)
             {

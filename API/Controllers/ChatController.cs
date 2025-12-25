@@ -302,9 +302,9 @@ namespace API.Controllers
 
             // 1. Get Chat Options Preview (System Message Part)
             ChatOptionsDto? chatOptionsData = null;
-            if (request.ChatOptions != null)
+            if (!string.IsNullOrWhiteSpace(request.ChatOptionId))
             {
-                var chatOption = GetChatOptionFromObject(request.ChatOptions);
+                var chatOption = _chatOptionService.GetById(request.ChatOptionId);
                 if (chatOption != null)
                 {
                     chatOptionPreview = _chatOptionService.GetPreviewData(chatOption);
@@ -320,9 +320,9 @@ namespace API.Controllers
             }
 
             // 2. Get Conversation Profile Preview (System Message Part)
-            if (request.ConversationProfile != null)
+            if (!string.IsNullOrWhiteSpace(request.ConversationProfileId))
             {
-                var profile = GetConversationProfileFromObject(request.ConversationProfile);
+                var profile = _conversationProfileService.GetById(request.ConversationProfileId);
                 if (profile != null)
                 {
                     profilePreview = _conversationProfileService.GetPreviewData(profile);
@@ -401,29 +401,6 @@ namespace API.Controllers
             return (systemSb.ToString().Trim(), userSb.ToString().Trim(), chatOptionPreview, profilePreview);
         }
 
-        private ChatOption? GetChatOptionFromObject(object obj)
-        {
-            if (obj is string id) return _chatOptionService.GetById(id);
-            if (obj is JsonElement elem)
-            {
-                if (elem.ValueKind == JsonValueKind.String) return _chatOptionService.GetById(elem.GetString()!);
-                var json = elem.GetRawText();
-                return new ChatOption("temp", "temp", "temp", true, false, json);
-            }
-            return null;
-        }
-
-        private ConversationProfile? GetConversationProfileFromObject(object obj)
-        {
-            if (obj is string id) return _conversationProfileService.GetById(id);
-            if (obj is JsonElement elem)
-            {
-                if (elem.ValueKind == JsonValueKind.String) return _conversationProfileService.GetById(elem.GetString()!);
-                var json = elem.GetRawText();
-                return new ConversationProfile("temp", "temp", "temp", true, json, "temp");
-            }
-            return null;
-        }
     }
 
     public class PromptAnalysisResponse

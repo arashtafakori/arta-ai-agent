@@ -169,6 +169,7 @@ namespace API.Services
             };
         }
 
+        /*
         public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             // For TTS, we always want audio
@@ -179,6 +180,7 @@ namespace API.Services
                 useAudioModel = true
             };
         }
+        */
 
         public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {

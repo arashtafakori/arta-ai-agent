@@ -37,6 +37,7 @@ namespace API.Services
             return model.Contains("gemini", StringComparison.OrdinalIgnoreCase);
         }
 
+        /*
         public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
@@ -176,6 +177,7 @@ Determine:
                 };
             }
         }
+        */
 
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
@@ -224,126 +226,8 @@ Determine:
                     throw new ConfigurationException("ConfigurationError", "API key is required for Gemini.");
                 }
 
-                // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(userMessage, modelIdentifier, apiKey, cancellationToken);
-                var isMultimodal = IsMultimodal(modelIdentifier);
-
-                // If prompt needs image/audio but model is not multimodal, inform user
-                if ((analysis.useImageModel || analysis.useAudioModel) && !isMultimodal)
-                {
-                    throw new ConfigurationException("ConfigurationError", $"The model {selectedModel.ModelName} does not support generating images or audio. Please use a multimodal Gemini model.");
-                }
-
-                // If only text response is needed, return it directly
-                if (!analysis.useImageModel && !analysis.useAudioModel)
-                {
-                    if (!string.IsNullOrWhiteSpace(analysis.responseText))
-                    {
-                        return new ChatResponse
-                        {
-                            Content = analysis.responseText,
-                            Type = ChatResponseType.Text,
-                            InputTokens = analysis.InputTokens,
-                            OutputTokens = analysis.OutputTokens,
-                            TotalTokens = analysis.TotalTokens
-                        };
-                    }
-                    // If responseText is empty but no image/audio needed, get a text response
-                    var textResponse = await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
-                    
-                    // Accumulate tokens from analysis and text response
-                    textResponse.InputTokens = (analysis.InputTokens ?? 0) + (textResponse.InputTokens ?? 0);
-                    textResponse.OutputTokens = (analysis.OutputTokens ?? 0) + (textResponse.OutputTokens ?? 0);
-                    textResponse.TotalTokens = (analysis.TotalTokens ?? 0) + (textResponse.TotalTokens ?? 0);
-                    
-                    return textResponse;
-                }
-
-                var httpClient = _httpClientFactory.CreateClient();
-                httpClient.Timeout = TimeSpan.FromMinutes(2);
-
-                // Strip "models/" prefix if present
-                var normalizedModelId = modelIdentifier.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
-                    ? modelIdentifier.Substring(7) 
-                    : modelIdentifier;
-
-                var imageUrls = new List<string>();
-                var audioUrls = new List<string>();
-                var responseText = analysis.responseText ?? "";
-
-                // Handle image generation
-                if (analysis.useImageModel && isMultimodal)
-                {
-                    try
-                    {
-                        var imageResult = await GenerateImageAsync(userMessage, apiKey, cancellationToken);
-                        if (!string.IsNullOrEmpty(imageResult))
-                        {
-                            imageUrls.Add(imageResult);
-                        }
-                        else
-                        {
-                            responseText = string.IsNullOrEmpty(responseText) 
-                                ? "I understand you want an image, but image generation is not currently available. Please use a provider that supports image generation." 
-                                : responseText;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Image generation failed");
-                        responseText = string.IsNullOrEmpty(responseText) 
-                            ? "I understand you want an image, but image generation failed. Please try again or use a different provider."
-                            : responseText;
-                    }
-                }
-
-                // Handle audio generation
-                if (analysis.useAudioModel && isMultimodal)
-                {
-                    try
-                    {
-                        var audioResult = await GenerateAudioAsync(userMessage, apiKey, cancellationToken);
-                        if (!string.IsNullOrEmpty(audioResult))
-                        {
-                            audioUrls.Add(audioResult);
-                        }
-                        else
-                        {
-                            responseText = string.IsNullOrEmpty(responseText) 
-                                ? "I understand you want audio, but audio generation is not currently available. Please use a provider that supports audio generation."
-                                : responseText;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Audio generation failed");
-                        responseText = string.IsNullOrEmpty(responseText) 
-                            ? "I understand you want audio, but audio generation failed. Please try again or use a different provider."
-                            : responseText;
-                    }
-                }
-
-                // Determine response type
-                var responseType = ChatResponseType.Text;
-                if (imageUrls.Any())
-                {
-                    responseType = ChatResponseType.Image;
-                }
-                else if (audioUrls.Any())
-                {
-                    responseType = ChatResponseType.Audio;
-                }
-
-                return new ChatResponse
-                {
-                    Content = responseText,
-                    Type = responseType,
-                    ImageUrls = imageUrls.Any() ? imageUrls : null,
-                    AudioUrls = audioUrls.Any() ? audioUrls : null,
-                    InputTokens = analysis.InputTokens,
-                    OutputTokens = analysis.OutputTokens,
-                    TotalTokens = analysis.TotalTokens
-                };
+                // Get a text response from Gemini
+                return await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
             }
             catch (Exception ex)
             {

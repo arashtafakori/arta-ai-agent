@@ -108,6 +108,7 @@ namespace API.Services
             };
         }
 
+        /*
         public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             return new PromptAnalysisResponse
@@ -117,6 +118,7 @@ namespace API.Services
                 useAudioModel = false
             };
         }
+        */
 
         public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
