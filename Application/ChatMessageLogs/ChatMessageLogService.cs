@@ -46,6 +46,16 @@ namespace Application.ChatMessageLogs
         {
             return _repository.GetByMessageId(messageId);
         }
+
+        public void RemoveByChatSessionId(string chatSessionId)
+        {
+            _repository.RemoveByChatSessionId(chatSessionId);
+        }
+
+        public void RemoveByMessageId(string messageId)
+        {
+            _repository.RemoveByMessageId(messageId);
+        }
     }
 }
 

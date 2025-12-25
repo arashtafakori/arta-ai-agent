@@ -70,36 +70,68 @@ namespace Infrastructure.MongoDB.Repositories
                 .Select(MapToDomain);
         }
 
+        public void RemoveByChatSessionId(string chatSessionId)
+        {
+            var filter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId);
+            _collection.DeleteMany(filter);
+        }
+
+        public void RemoveByMessageId(string messageId)
+        {
+            var filter = Builders<BsonDocument>.Filter.Eq("messageId", messageId);
+            _collection.DeleteMany(filter);
+        }
+
         private static ChatMessageLog MapToDomain(BsonDocument doc)
         {
             return new ChatMessageLog
             {
                 Id = doc["_id"].AsString,
-                ChatSessionId = doc["chatSessionId"].AsString,
-                MessageId = doc.Contains("messageId") && !doc["messageId"].IsBsonNull ? doc["messageId"].AsString : null,
-                UserId = doc.Contains("userId") && !doc["userId"].IsBsonNull ? doc["userId"].AsString : null,
-                ProviderId = doc["providerId"].AsString,
-                ProviderName = doc["providerName"].AsString,
-                ModelId = doc["modelId"].AsString,
-                ModelName = doc["modelName"].AsString,
-                ModelVersion = doc["modelVersion"].AsString,
-                ChatOptionMarkdown = doc.Contains("chatOptionMarkdown") && !doc["chatOptionMarkdown"].IsBsonNull ? doc["chatOptionMarkdown"].AsString : null,
-                ConversationProfileMarkdown = doc.Contains("conversationProfileMarkdown") && !doc["conversationProfileMarkdown"].IsBsonNull ? doc["conversationProfileMarkdown"].AsString : null,
-                UserMessage = doc.Contains("userMessage") && !doc["userMessage"].IsBsonNull ? doc["userMessage"].AsString : null,
-                MessageType = Enum.Parse<LogMessageType>(doc["messageType"].AsString),
-                ParentLogId = doc.Contains("parentLogId") && !doc["parentLogId"].IsBsonNull ? doc["parentLogId"].AsString : null,
-                ChatMessageLogRefId = doc.Contains("chatMessageLogRefId") && !doc["chatMessageLogRefId"].IsBsonNull ? doc["chatMessageLogRefId"].AsString : null,
-                IsSuccessful = doc["isSuccessful"].AsBoolean,
-                ResultContent = doc.Contains("resultContent") && !doc["resultContent"].IsBsonNull ? doc["resultContent"].AsString : null,
-                ErrorMessage = doc.Contains("errorMessage") && !doc["errorMessage"].IsBsonNull ? doc["errorMessage"].AsString : null,
-                InputTokens = doc.Contains("inputTokens") && !doc["inputTokens"].IsBsonNull ? doc["inputTokens"].AsInt32 : null,
-                OutputTokens = doc.Contains("outputTokens") && !doc["outputTokens"].IsBsonNull ? doc["outputTokens"].AsInt32 : null,
-                TotalTokens = doc.Contains("totalTokens") && !doc["totalTokens"].IsBsonNull ? doc["totalTokens"].AsInt32 : null,
-                ExecutionDurationMs = doc["executionDurationMs"].ToInt64(),
+                ChatSessionId = GetString(doc, "chatSessionId") ?? GetString(doc, "ChatSessionId") ?? "",
+                MessageId = GetString(doc, "messageId") ?? GetString(doc, "MessageId"),
+                UserId = GetString(doc, "userId") ?? GetString(doc, "UserId"),
+                ProviderId = GetString(doc, "providerId") ?? GetString(doc, "ProviderId") ?? "",
+                ProviderName = GetString(doc, "providerName") ?? GetString(doc, "ProviderName") ?? "",
+                ModelId = GetString(doc, "modelId") ?? GetString(doc, "ModelId") ?? "",
+                ModelName = GetString(doc, "modelName") ?? GetString(doc, "ModelName") ?? "",
+                ModelVersion = GetString(doc, "modelVersion") ?? GetString(doc, "ModelVersion") ?? "",
+                ChatOptionMarkdown = GetString(doc, "chatOptionMarkdown") ?? GetString(doc, "ChatOptionMarkdown"),
+                ConversationProfileMarkdown = GetString(doc, "conversationProfileMarkdown") ?? GetString(doc, "ConversationProfileMarkdown"),
+                UserMessage = GetString(doc, "userMessage") ?? GetString(doc, "UserMessage"),
+                MessageType = Enum.Parse<LogMessageType>(GetString(doc, "messageType") ?? GetString(doc, "MessageType") ?? "Request"),
+                ParentLogId = GetString(doc, "parentLogId") ?? GetString(doc, "ParentLogId"),
+                ChatMessageLogRefId = GetString(doc, "chatMessageLogRefId") ?? GetString(doc, "ChatMessageLogRefId"),
+                IsSuccessful = GetBool(doc, "isSuccessful") ?? GetBool(doc, "IsSuccessful") ?? false,
+                ResultContent = GetString(doc, "resultContent") ?? GetString(doc, "ResultContent"),
+                ErrorMessage = GetString(doc, "errorMessage") ?? GetString(doc, "ErrorMessage"),
+                InputTokens = GetInt(doc, "inputTokens") ?? GetInt(doc, "InputTokens"),
+                OutputTokens = GetInt(doc, "outputTokens") ?? GetInt(doc, "OutputTokens"),
+                TotalTokens = GetInt(doc, "totalTokens") ?? GetInt(doc, "TotalTokens"),
+                ExecutionDurationMs = GetLong(doc, "executionDurationMs") ?? GetLong(doc, "ExecutionDurationMs") ?? 0,
                 CreatedAt = doc["createdAt"].ToUniversalTime(),
-                RawJsonResponse = doc.Contains("rawJsonResponse") && !doc["rawJsonResponse"].IsBsonNull ? doc["rawJsonResponse"].AsString : null,
-                RawJsonRequest = doc.Contains("rawJsonRequest") && !doc["rawJsonRequest"].IsBsonNull ? doc["rawJsonRequest"].AsString : null
+                RawJsonResponse = GetString(doc, "rawJsonResponse") ?? GetString(doc, "RawJsonResponse"),
+                RawJsonRequest = GetString(doc, "rawJsonRequest") ?? GetString(doc, "RawJsonRequest")
             };
+        }
+
+        private static string? GetString(BsonDocument doc, string key)
+        {
+            return doc.Contains(key) && !doc[key].IsBsonNull ? doc[key].AsString : null;
+        }
+
+        private static int? GetInt(BsonDocument doc, string key)
+        {
+            return doc.Contains(key) && !doc[key].IsBsonNull ? doc[key].ToInt32() : null;
+        }
+
+        private static long? GetLong(BsonDocument doc, string key)
+        {
+            return doc.Contains(key) && !doc[key].IsBsonNull ? doc[key].ToInt64() : null;
+        }
+
+        private static bool? GetBool(BsonDocument doc, string key)
+        {
+            return doc.Contains(key) && !doc[key].IsBsonNull ? doc[key].AsBoolean : null;
         }
 
         private static BsonDocument MapToBson(ChatMessageLog log)

@@ -165,6 +165,15 @@ namespace Infrastructure.InMemory
         public void Remove(ChatSession chatSession)
         {
             _db.Database.EnsureCreated();
+            
+            // Remove logs first
+            var logs = _db.ChatMessageLogs.Where(l => l.ChatSessionId == chatSession.Id).ToList();
+            if (logs.Any()) _db.ChatMessageLogs.RemoveRange(logs);
+
+            // Remove messages first (EF should handle this if cascade is on, but let's be explicit)
+            var messages = _db.ChatMessages.Where(m => m.ChatSessionId == chatSession.Id).ToList();
+            if (messages.Any()) _db.ChatMessages.RemoveRange(messages);
+
             var entity = _db.ChatSessions.Local.FirstOrDefault(e => e.Id == chatSession.Id) ?? new ChatSessionEntity { Id = chatSession.Id };
             if (_db.Entry(entity).State == EntityState.Detached)
             {
@@ -190,6 +199,8 @@ namespace Infrastructure.InMemory
         public void Clear()
         {
             _db.ChatSessions.RemoveRange(_db.ChatSessions);
+            _db.ChatMessages.RemoveRange(_db.ChatMessages);
+            _db.ChatMessageLogs.RemoveRange(_db.ChatMessageLogs);
             _db.SaveChanges();
         }
     }

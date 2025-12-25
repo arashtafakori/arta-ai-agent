@@ -129,6 +129,14 @@ Determine:
                     throw new Exception("Failed to parse analysis response");
                 }
 
+                // Capture tokens from analysis call
+                if (responseJson.RootElement.TryGetProperty("usage", out var usage))
+                {
+                    if (usage.TryGetProperty("prompt_tokens", out var it)) analysis.InputTokens = it.GetInt32();
+                    if (usage.TryGetProperty("completion_tokens", out var ot)) analysis.OutputTokens = ot.GetInt32();
+                    if (usage.TryGetProperty("total_tokens", out var tt)) analysis.TotalTokens = tt.GetInt32();
+                }
+
                 return analysis;
             }
             catch (Exception ex)
@@ -216,7 +224,10 @@ Determine:
                     return new ChatResponse
                     {
                         Content = analysis.responseText,
-                        Type = ChatResponseType.Text
+                        Type = ChatResponseType.Text,
+                        InputTokens = analysis.InputTokens,
+                        OutputTokens = analysis.OutputTokens,
+                        TotalTokens = analysis.TotalTokens
                     };
                 }
 
@@ -285,9 +296,9 @@ Determine:
                 {
                     Content = responseText ?? "",
                     Type = ChatResponseType.Text,
-                    InputTokens = inputTokens,
-                    OutputTokens = outputTokens,
-                    TotalTokens = totalTokens,
+                    InputTokens = (analysis.InputTokens ?? 0) + (inputTokens ?? 0),
+                    OutputTokens = (analysis.OutputTokens ?? 0) + (outputTokens ?? 0),
+                    TotalTokens = (analysis.TotalTokens ?? 0) + (totalTokens ?? 0),
                     RawResponse = responseContent
                 };
             }

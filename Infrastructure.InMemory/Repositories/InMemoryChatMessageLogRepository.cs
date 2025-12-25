@@ -78,6 +78,28 @@ namespace Infrastructure.InMemory
                 .ToList();
         }
 
+        public void RemoveByChatSessionId(string chatSessionId)
+        {
+            _db.Database.EnsureCreated();
+            var toRemove = _db.ChatMessageLogs.Where(m => m.ChatSessionId == chatSessionId).ToList();
+            if (toRemove.Any())
+            {
+                _db.ChatMessageLogs.RemoveRange(toRemove);
+                _db.SaveChanges();
+            }
+        }
+
+        public void RemoveByMessageId(string messageId)
+        {
+            _db.Database.EnsureCreated();
+            var toRemove = _db.ChatMessageLogs.Where(m => m.MessageId == messageId).ToList();
+            if (toRemove.Any())
+            {
+                _db.ChatMessageLogs.RemoveRange(toRemove);
+                _db.SaveChanges();
+            }
+        }
+
         private static ChatMessageLog MapToDomain(ChatMessageLogEntity m)
         {
             return new ChatMessageLog

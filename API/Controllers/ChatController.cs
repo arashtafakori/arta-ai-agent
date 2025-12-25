@@ -166,6 +166,16 @@ namespace API.Controllers
                     }
                     stopwatch.Stop();
 
+                    // Update Request Log with response details
+                    requestLog.RawJsonResponse = response.RawResponse;
+                    requestLog.InputTokens = response.InputTokens;
+                    requestLog.OutputTokens = response.OutputTokens;
+                    requestLog.TotalTokens = response.TotalTokens;
+                    requestLog.ExecutionDurationMs = stopwatch.ElapsedMilliseconds;
+                    requestLog.IsSuccessful = true;
+                    requestLog.ResultContent = response.Content;
+                    _chatMessageLogService.Update(requestLog);
+
                     // Log Response
                     var responseLog = new ChatMessageLog
                     {
@@ -187,6 +197,7 @@ namespace API.Controllers
                         TotalTokens = response.TotalTokens,
                         ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
                         RawJsonResponse = response.RawResponse,
+                        RawJsonRequest = requestLog.RawJsonRequest, // Add request to response log for completeness
                         CreatedAt = DateTime.UtcNow
                     };
                     _chatMessageLogService.Add(responseLog);
@@ -198,6 +209,13 @@ namespace API.Controllers
                 catch (Exception ex)
                 {
                     stopwatch.Stop();
+
+                    // Update Request Log with error details
+                    requestLog.IsSuccessful = false;
+                    requestLog.ErrorMessage = ex.Message;
+                    requestLog.ExecutionDurationMs = stopwatch.ElapsedMilliseconds;
+                    _chatMessageLogService.Update(requestLog);
+
                     var errorLog = new ChatMessageLog
                     {
                         Id = NanoId.NewNanoId(),
@@ -214,6 +232,7 @@ namespace API.Controllers
                         IsSuccessful = false,
                         ErrorMessage = ex.Message,
                         ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
+                        RawJsonRequest = requestLog.RawJsonRequest,
                         CreatedAt = DateTime.UtcNow
                     };
                     _chatMessageLogService.Add(errorLog);
@@ -438,5 +457,8 @@ namespace API.Controllers
         public string responseText { get; set; } = string.Empty;
         public bool useImageModel { get; set; }
         public bool useAudioModel { get; set; }
+        public int? InputTokens { get; set; }
+        public int? OutputTokens { get; set; }
+        public int? TotalTokens { get; set; }
     }
 }

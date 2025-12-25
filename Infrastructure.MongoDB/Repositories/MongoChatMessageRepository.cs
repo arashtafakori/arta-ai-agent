@@ -67,6 +67,11 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", chatMessage.Id);
             _collection.DeleteOne(filter);
+
+            // Also remove message logs
+            var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
+            var logsFilter = Builders<BsonDocument>.Filter.Eq("messageId", chatMessage.Id);
+            logsCollection.DeleteMany(logsFilter);
         }
 
         public void UpdateInfo(ChatMessage chatMessage)
@@ -86,6 +91,7 @@ namespace Infrastructure.MongoDB.Repositories
         public void Clear()
         {
             _database.DropCollection("chat_messages");
+            _database.DropCollection("chat_message_logs");
             EnsureIndexes();
         }
 
@@ -93,6 +99,11 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var filter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId);
             _collection.DeleteMany(filter);
+
+            // Also remove message logs
+            var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
+            var logsFilter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId);
+            logsCollection.DeleteMany(logsFilter);
         }
 
         private static ChatMessage MapToDomain(BsonDocument doc)

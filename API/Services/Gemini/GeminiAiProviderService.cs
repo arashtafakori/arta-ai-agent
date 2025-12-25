@@ -155,6 +155,14 @@ Determine:
                     throw new Exception("Failed to parse analysis response");
                 }
 
+                // Capture tokens from analysis call
+                if (responseJson.RootElement.TryGetProperty("usageMetadata", out var usage))
+                {
+                    if (usage.TryGetProperty("promptTokenCount", out var it)) analysis.InputTokens = it.GetInt32();
+                    if (usage.TryGetProperty("candidatesTokenCount", out var ot)) analysis.OutputTokens = ot.GetInt32();
+                    if (usage.TryGetProperty("totalTokenCount", out var tt)) analysis.TotalTokens = tt.GetInt32();
+                }
+
                 return analysis;
             }
             catch (Exception ex)
@@ -234,11 +242,21 @@ Determine:
                         return new ChatResponse
                         {
                             Content = analysis.responseText,
-                            Type = ChatResponseType.Text
+                            Type = ChatResponseType.Text,
+                            InputTokens = analysis.InputTokens,
+                            OutputTokens = analysis.OutputTokens,
+                            TotalTokens = analysis.TotalTokens
                         };
                     }
                     // If responseText is empty but no image/audio needed, get a text response
-                    return await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
+                    var textResponse = await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
+                    
+                    // Accumulate tokens from analysis and text response
+                    textResponse.InputTokens = (analysis.InputTokens ?? 0) + (textResponse.InputTokens ?? 0);
+                    textResponse.OutputTokens = (analysis.OutputTokens ?? 0) + (textResponse.OutputTokens ?? 0);
+                    textResponse.TotalTokens = (analysis.TotalTokens ?? 0) + (textResponse.TotalTokens ?? 0);
+                    
+                    return textResponse;
                 }
 
                 var httpClient = _httpClientFactory.CreateClient();
@@ -321,7 +339,10 @@ Determine:
                     Content = responseText,
                     Type = responseType,
                     ImageUrls = imageUrls.Any() ? imageUrls : null,
-                    AudioUrls = audioUrls.Any() ? audioUrls : null
+                    AudioUrls = audioUrls.Any() ? audioUrls : null,
+                    InputTokens = analysis.InputTokens,
+                    OutputTokens = analysis.OutputTokens,
+                    TotalTokens = analysis.TotalTokens
                 };
             }
             catch (Exception ex)

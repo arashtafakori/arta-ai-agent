@@ -10,6 +10,8 @@ namespace Application.ChatMessageLogs
         ChatMessageLog? GetById(string id);
         IEnumerable<ChatMessageLog> GetByChatSessionId(string chatSessionId);
         IEnumerable<ChatMessageLog> GetByMessageId(string messageId);
+        void RemoveByChatSessionId(string chatSessionId);
+        void RemoveByMessageId(string messageId);
     }
 }
 

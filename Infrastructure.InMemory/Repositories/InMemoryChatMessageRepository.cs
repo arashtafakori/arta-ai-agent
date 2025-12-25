@@ -75,6 +75,11 @@ namespace Infrastructure.InMemory
         public void Remove(ChatMessage chatMessage)
         {
             _db.Database.EnsureCreated();
+
+            // Remove logs
+            var logs = _db.ChatMessageLogs.Where(l => l.MessageId == chatMessage.Id).ToList();
+            if (logs.Any()) _db.ChatMessageLogs.RemoveRange(logs);
+
             var entity = _db.ChatMessages.Local.FirstOrDefault(e => e.Id == chatMessage.Id) ?? new ChatMessageEntity { Id = chatMessage.Id };
             if (_db.Entry(entity).State == EntityState.Detached)
             {
@@ -101,12 +106,18 @@ namespace Infrastructure.InMemory
         public void Clear()
         {
             _db.ChatMessages.RemoveRange(_db.ChatMessages);
+            _db.ChatMessageLogs.RemoveRange(_db.ChatMessageLogs);
             _db.SaveChanges();
         }
 
         public void RemoveByChatSessionId(string chatSessionId)
         {
             _db.Database.EnsureCreated();
+            
+            // Remove logs
+            var logs = _db.ChatMessageLogs.Where(l => l.ChatSessionId == chatSessionId).ToList();
+            if (logs.Any()) _db.ChatMessageLogs.RemoveRange(logs);
+
             var messages = _db.ChatMessages.Where(m => m.ChatSessionId == chatSessionId).ToList();
             _db.ChatMessages.RemoveRange(messages);
             _db.SaveChanges();

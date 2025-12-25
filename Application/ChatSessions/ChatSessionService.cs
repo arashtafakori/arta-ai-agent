@@ -179,6 +179,9 @@ namespace Application
 
             // Delete all messages first
             _chatMessageRepository.RemoveByChatSessionId(id);
+
+            // Delete all message logs
+            _chatMessageLogService.RemoveByChatSessionId(id);
             
             // Then delete the session
             _chatSessionRepository.Remove(chatSession);
@@ -197,6 +200,7 @@ namespace Application
             foreach (var cs in toDelete)
             {
                 _chatMessageRepository.RemoveByChatSessionId(cs.Id);
+                _chatMessageLogService.RemoveByChatSessionId(cs.Id);
                 _chatSessionRepository.Remove(cs);
             }
         }

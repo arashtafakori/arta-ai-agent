@@ -121,6 +121,11 @@ namespace Infrastructure.MongoDB.Repositories
             var messagesCollection = _database.GetCollection<BsonDocument>("chat_messages");
             var messageFilter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSession.Id);
             messagesCollection.DeleteMany(messageFilter);
+
+            // Also remove message logs
+            var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
+            var logsFilter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSession.Id);
+            logsCollection.DeleteMany(logsFilter);
         }
 
         public void UpdateInfo(ChatSession chatSession)
@@ -141,6 +146,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             _database.DropCollection("chat_sessions");
             _database.DropCollection("chat_messages");
+            _database.DropCollection("chat_message_logs");
             EnsureIndexes();
         }
 
