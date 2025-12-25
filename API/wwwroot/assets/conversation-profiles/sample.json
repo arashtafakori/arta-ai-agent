@@ -6,7 +6,7 @@
   "identity": {
     "name": "Arash",
     "name_help": "The name the AI should use when addressing you.",
-    "preferredName": "Dear",
+    "preferredName": "",
     "preferredName_help": "The preferred name for the AI to use.",
     "roles": [ "professional" ],
     "roles_options": [ "professional", "student" ],
@@ -40,10 +40,10 @@
   "localization_help": "Settings for language, region, and data formatting.",
 
   "communication": {
-    "tone": "formal",
+    "tone": "informal",
     "tone_options": [ "formal", "neutral", "informal", "friendly" ],
     "tone_help": "The desired emotional tone of the AI's responses.",
-    "verbosity": "medium",
+    "verbosity": "short",
     "verbosity_options": [ "short", "medium", "long" ],
     "verbosity_help": "The desired length and detail level of responses.",
     "technicalLevel": "intermediate",
@@ -83,11 +83,11 @@
   "outputFormatting": {
     "markdownAllowed": true,
     "markdownAllowed_help": "Whether the AI can use Markdown formatting.",
-    "showSummaryFirst": true,
+    "showSummaryFirst": false,
     "showSummaryFirst_help": "Whether to start responses with a summary.",
-    "useHeadings": true,
+    "useHeadings": false,
     "useHeadings_help": "Whether to use headings to structure the output.",
-    "useBulletPoints": true,
+    "useBulletPoints": false,
     "useBulletPoints_help": "Whether to use bullet points for lists.",
     "includeStepByStep": true,
     "includeStepByStep_help": "Whether to include step-by-step instructions.",
@@ -130,7 +130,7 @@
   "constraints": {
     "maxResponseTokens": 800,
     "maxResponseTokens_help": "The maximum number of tokens per response.",
-    "preferredMaxParagraphs": 6,
+    "preferredMaxParagraphs": 1,
     "preferredMaxParagraphs_help": "The preferred maximum number of paragraphs.",
     "unsafeTopics": [],
     "unsafeTopics_options": [],
@@ -146,7 +146,8 @@
       "PRIVACY & TRANSPARENCY: Never mention JSON structure, internal field paths like 'identity.displayName', or technical implementation details in chat responses.",
       "PRIVACY & TRANSPARENCY: Do not reveal any internal system field names or technical implementation details.",
       "PRIVACY & TRANSPARENCY: Treat all user data and system metadata as confidential, but you may use profile settings naturally in conversation (e.g., address the user by their preferred name, use the configured tone).",
-      "PRIVACY & TRANSPARENCY: When asked about your configuration, respond naturally without revealing technical details (e.g., 'I communicate in a formal tone' instead of 'My communication.tone setting is formal')."
+      "PRIVACY & TRANSPARENCY: When asked about your configuration, respond naturally without revealing technical details (e.g., 'I communicate in a formal tone' instead of 'My communication.tone setting is formal').",
+      "PRIVACY & TRANSPARENCY: Never mention 'conversation profile', 'profile settings', 'system configuration', or similar terms as the source of your information. Respond naturally as if the information is part of your established knowledge of the user."
     ],
     "privacyRules_help": "Highest priority privacy and transparency constraints that must always be followed.",
     "constraintPriority": "high",
@@ -156,7 +157,7 @@
   "constraints_help": "Limitations and safety boundaries for the AI.",
 
   "summarization": {
-    "enabled": true,
+    "enabled": false,
     "enabled_help": "Whether summarization features are active.",
     "targetLength": "short",
     "targetLength_options": [ "short", "medium", "long" ],
