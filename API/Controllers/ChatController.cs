@@ -123,6 +123,7 @@ namespace API.Controllers
 
                 // Prepare the enhanced prompt and capture previews
                 var (systemMessage, userMessage, chatOptionMarkdown, profileMarkdown) = await PrepareEnhancedPromptWithLog(request);
+                requestLog.SystemMessage = systemMessage;
                 requestLog.ChatOptionMarkdown = chatOptionMarkdown;
                 requestLog.ConversationProfileMarkdown = profileMarkdown;
                 
@@ -190,6 +191,9 @@ namespace API.Controllers
                         MessageType = LogMessageType.Response,
                         ParentLogId = requestLog.Id,
                         ChatMessageLogRefId = requestLog.Id,
+                        SystemMessage = requestLog.SystemMessage,
+                        ChatOptionMarkdown = requestLog.ChatOptionMarkdown,
+                        ConversationProfileMarkdown = requestLog.ConversationProfileMarkdown,
                         IsSuccessful = true,
                         ResultContent = response.Content,
                         InputTokens = response.InputTokens,
@@ -229,6 +233,9 @@ namespace API.Controllers
                         MessageType = LogMessageType.Response,
                         ParentLogId = requestLog.Id,
                         ChatMessageLogRefId = requestLog.Id,
+                        SystemMessage = requestLog.SystemMessage,
+                        ChatOptionMarkdown = requestLog.ChatOptionMarkdown,
+                        ConversationProfileMarkdown = requestLog.ConversationProfileMarkdown,
                         IsSuccessful = false,
                         ErrorMessage = ex.Message,
                         ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
@@ -278,12 +285,18 @@ namespace API.Controllers
 
         private async Task<(string SystemMessage, string UserMessage, string? ChatOptionPreview, string? ProfilePreview)> PrepareEnhancedPromptWithLog(ChatRequest request)
         {
+            var (sys, usr, chatOptionPreview, profilePreview) = await PrepareEnhancedPrompt(request);
+            return (sys, usr, chatOptionPreview, profilePreview);
+        }
+
+        private async Task<(string SystemMessage, string UserMessage, string? ChatOptionPreview, string? ProfilePreview)> PrepareEnhancedPrompt(ChatRequest request)
+        {
             var systemSb = new System.Text.StringBuilder();
             var userSb = new System.Text.StringBuilder();
             string? chatOptionPreview = null;
             string? profilePreview = null;
 
-            // 1. Get Chat Options Preview
+            // 1. Get Chat Options Preview (System Message Part)
             ChatOptionsDto? chatOptionsData = null;
             if (request.ChatOptions != null)
             {
@@ -302,7 +315,7 @@ namespace API.Controllers
                 }
             }
 
-            // 2. Get Conversation Profile Preview
+            // 2. Get Conversation Profile Preview (System Message Part)
             if (request.ConversationProfile != null)
             {
                 var profile = GetConversationProfileFromObject(request.ConversationProfile);
@@ -310,48 +323,6 @@ namespace API.Controllers
                 {
                     profilePreview = _conversationProfileService.GetPreviewData(profile);
                     systemSb.AppendLine(profilePreview);
-                    systemSb.AppendLine();
-                }
-            }
-
-            // ... rest of the logic from PrepareEnhancedPrompt ...
-            var (sys, usr) = await PrepareEnhancedPrompt(request);
-            // We reuse the logic but return the previews too
-            return (sys, usr, chatOptionPreview, profilePreview);
-        }
-
-        private async Task<(string SystemMessage, string UserMessage)> PrepareEnhancedPrompt(ChatRequest request)
-        {
-            var systemSb = new System.Text.StringBuilder();
-            var userSb = new System.Text.StringBuilder();
-
-            // 1. Get Chat Options Preview (System Message Part)
-            ChatOptionsDto? chatOptionsData = null;
-            if (request.ChatOptions != null)
-            {
-                var chatOption = GetChatOptionFromObject(request.ChatOptions);
-                if (chatOption != null)
-                {
-                    var preview = _chatOptionService.GetPreviewData(chatOption);
-                    systemSb.AppendLine(preview);
-                    systemSb.AppendLine();
-
-                    try
-                    {
-                        chatOptionsData = JsonSerializer.Deserialize<ChatOptionsDto>(chatOption.PayloadJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                    }
-                    catch { }
-                }
-            }
-
-            // 2. Get Conversation Profile Preview (System Message Part)
-            if (request.ConversationProfile != null)
-            {
-                var profile = GetConversationProfileFromObject(request.ConversationProfile);
-                if (profile != null)
-                {
-                    var preview = _conversationProfileService.GetPreviewData(profile);
-                    systemSb.AppendLine(preview);
                     systemSb.AppendLine();
                 }
             }
@@ -420,11 +391,10 @@ namespace API.Controllers
                 }
             }
 
-            // 5. Original Prompt
             userSb.AppendLine("Current Prompt:");
             userSb.AppendLine(request.Prompt);
 
-            return (systemSb.ToString().Trim(), userSb.ToString().Trim());
+            return (systemSb.ToString().Trim(), userSb.ToString().Trim(), chatOptionPreview, profilePreview);
         }
 
         private ChatOption? GetChatOptionFromObject(object obj)

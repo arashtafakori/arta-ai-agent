@@ -23,8 +23,9 @@ namespace Domain
 
         // --- 3. Prompt Context (Snapshots of System Message) ---
         // These capture the logic provided to the AI at the time of request.
-        public string? ChatOptionMarkdown { get; set; }      // Part 1: Chat Option preview as markdown
-        public string? ConversationProfileMarkdown { get; set; } // Part 2: Conversation Profile preview as markdown
+        public string? SystemMessage { get; set; }           // The full system message sent to the AI
+        public string? ChatOptionMarkdown { get; set; }      // Part 1: Chat Option preview as markdown (deprecated)
+        public string? ConversationProfileMarkdown { get; set; } // Part 2: Conversation Profile preview as markdown (deprecated)
         public string? UserMessage { get; set; }             // The raw prompt sent by the user
 
         // --- 4. Request / Response Relationship ---

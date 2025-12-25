@@ -15,6 +15,7 @@ namespace Infrastructure.InMemory.Data
         public string ModelName { get; set; } = default!;
         public string ModelVersion { get; set; } = default!;
 
+        public string? SystemMessage { get; set; }
         public string? ChatOptionMarkdown { get; set; }
         public string? ConversationProfileMarkdown { get; set; }
         public string? UserMessage { get; set; }

@@ -31,6 +31,7 @@ namespace Infrastructure.InMemory
                 existing.ModelId = log.ModelId;
                 existing.ModelName = log.ModelName;
                 existing.ModelVersion = log.ModelVersion;
+                existing.SystemMessage = log.SystemMessage;
                 existing.ChatOptionMarkdown = log.ChatOptionMarkdown;
                 existing.ConversationProfileMarkdown = log.ConversationProfileMarkdown;
                 existing.UserMessage = log.UserMessage;
@@ -113,6 +114,7 @@ namespace Infrastructure.InMemory
                 ModelId = m.ModelId,
                 ModelName = m.ModelName,
                 ModelVersion = m.ModelVersion,
+                SystemMessage = m.SystemMessage,
                 ChatOptionMarkdown = m.ChatOptionMarkdown,
                 ConversationProfileMarkdown = m.ConversationProfileMarkdown,
                 UserMessage = m.UserMessage,
@@ -145,6 +147,7 @@ namespace Infrastructure.InMemory
                 ModelId = log.ModelId,
                 ModelName = log.ModelName,
                 ModelVersion = log.ModelVersion,
+                SystemMessage = log.SystemMessage,
                 ChatOptionMarkdown = log.ChatOptionMarkdown,
                 ConversationProfileMarkdown = log.ConversationProfileMarkdown,
                 UserMessage = log.UserMessage,
