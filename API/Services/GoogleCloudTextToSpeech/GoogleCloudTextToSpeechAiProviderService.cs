@@ -150,7 +150,8 @@ namespace API.Services
                 {
                     Content = $"Generated audio for: {combinedPrompt}",
                     Type = ChatResponseType.Audio,
-                    AudioUrls = new List<string> { audioDataUrl }
+                    AudioUrls = new List<string> { audioDataUrl },
+                    RawResponse = responseContent
                 };
             }
             catch (Exception ex)

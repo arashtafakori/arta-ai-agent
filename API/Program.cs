@@ -54,6 +54,7 @@ if (repositoryType == "InMemory")
     builder.Services.AddScoped<IChatOptionRepository>(sp => new InMemoryChatOptionRepository("InMemoryDb"));
     builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb"));
     builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb"));
+    builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new InMemoryChatMessageLogRepository("InMemoryDb"));
 }
 else
 {
@@ -62,6 +63,7 @@ else
     builder.Services.AddScoped<IChatOptionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatOptionRepository(mongoConn!));
     builder.Services.AddScoped<IChatSessionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatSessionRepository(mongoConn!));
     builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!));
+    builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -73,6 +75,7 @@ builder.Services.AddScoped<Application.AiProviderService>();
 builder.Services.AddScoped<Application.ConversationProfileService>();
 builder.Services.AddScoped<Application.ChatOptionService>();
 builder.Services.AddScoped<Application.ChatSessionService>();
+builder.Services.AddScoped<Application.ChatMessageLogs.ChatMessageLogService>();
 builder.Services.AddScoped<API.Services.GeminiAiProviderService>();
 builder.Services.AddScoped<API.Services.DeepseekAiProviderService>();
 builder.Services.AddScoped<API.Services.GoogleCloudVertexAiProviderService>();

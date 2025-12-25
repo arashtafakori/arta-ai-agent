@@ -414,10 +414,25 @@ Determine:
                 }
             }
 
+            int? inputTokens = null;
+            int? outputTokens = null;
+            int? totalTokens = null;
+
+            if (responseJson.RootElement.TryGetProperty("usageMetadata", out var usage))
+            {
+                if (usage.TryGetProperty("promptTokenCount", out var it)) inputTokens = it.GetInt32();
+                if (usage.TryGetProperty("candidatesTokenCount", out var ot)) outputTokens = ot.GetInt32();
+                if (usage.TryGetProperty("totalTokenCount", out var tt)) totalTokens = tt.GetInt32();
+            }
+
             return new ChatResponse
             {
                 Content = textContent.ToString(),
-                Type = ChatResponseType.Text
+                Type = ChatResponseType.Text,
+                InputTokens = inputTokens,
+                OutputTokens = outputTokens,
+                TotalTokens = totalTokens,
+                RawResponse = responseContent
             };
         }
 

@@ -1,13 +1,16 @@
 using API.Services;
+using Application;
+using Application.AiConfigurations;
+using Application.ChatMessageLogs;
+using Artasoft.Utils.Domain;
+using Domain;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Application;
-using System.Text.Json;
-using Domain;
 
 namespace API.Controllers
 {
@@ -22,6 +25,7 @@ namespace API.Controllers
         private readonly AiProviderService _aiProviderService;
         private readonly ChatOptionService _chatOptionService;
         private readonly ConversationProfileService _conversationProfileService;
+        private readonly ChatMessageLogService _chatMessageLogService;
 
         public ChatController(
             GeminiAiProviderService geminiService, 
@@ -30,7 +34,8 @@ namespace API.Controllers
             GoogleCloudTextToSpeechAiProviderService textToSpeechService,
             AiProviderService aiProviderService,
             ChatOptionService chatOptionService,
-            ConversationProfileService conversationProfileService)
+            ConversationProfileService conversationProfileService,
+            ChatMessageLogService chatMessageLogService)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
@@ -39,6 +44,7 @@ namespace API.Controllers
             _aiProviderService = aiProviderService;
             _chatOptionService = chatOptionService;
             _conversationProfileService = conversationProfileService;
+            _chatMessageLogService = chatMessageLogService;
         }
 
         [HttpGet("configuration/{providerId}")]
@@ -68,6 +74,18 @@ namespace API.Controllers
                 return BadRequest("Invalid request. AiProviderId and ModelId are required.");
             }
 
+            var requestLog = new ChatMessageLog
+            {
+                Id = NanoId.NewNanoId(),
+                ChatSessionId = request.ChatSessionId ?? "unknown",
+                MessageId = request.MessageId,
+                ProviderId = request.AiProviderId,
+                ModelId = request.ModelId,
+                UserMessage = request.Prompt,
+                MessageType = LogMessageType.Request,
+                CreatedAt = DateTime.UtcNow
+            };
+
             try 
             {
                 // Get the AI provider
@@ -78,37 +96,115 @@ namespace API.Controllers
                     return BadRequest($"Unknown provider ID: {request.AiProviderId}");
                 }
 
+                requestLog.ProviderName = provider.Name ?? "Unknown";
+                requestLog.ProviderId = provider.Id!;
+
                 if (!provider.IsEnabled)
                 {
                     return BadRequest($"Provider {provider.Name} is disabled.");
                 }
 
-                // Prepare the enhanced prompt
-                var (systemMessage, userMessage) = await PrepareEnhancedPrompt(request);
+                // Get model info from config
+                try
+                {
+                    var config = JsonSerializer.Deserialize<AiProviderConfiguration>(provider.Configuration ?? "{}", new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    var model = config?.Models.FirstOrDefault(m => m.Id == request.ModelId);
+                    if (model != null)
+                    {
+                        requestLog.ModelName = model.ModelName;
+                        requestLog.ModelVersion = model.ModelVersion;
+                    }
+                }
+                catch { }
 
+                // Prepare the enhanced prompt and capture previews
+                var (systemMessage, userMessage, chatOptionMarkdown, profileMarkdown) = await PrepareEnhancedPromptWithLog(request);
+                requestLog.ChatOptionMarkdown = chatOptionMarkdown;
+                requestLog.ConversationProfileMarkdown = profileMarkdown;
+                
+                // Attempt to get ChatSessionId from context messages if available
+                if (request.ContextMessages != null && request.ContextMessages.Any())
+                {
+                    // This is a bit of a hack, but might work if we have it in the request
+                }
+
+                _chatMessageLogService.Add(requestLog);
+
+                var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                 ChatResponse response;
-                if (string.Equals(provider.Provider, AiProviderTypes.Gemini, StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
-                }
-                else if (string.Equals(provider.Provider, AiProviderTypes.Deepseek, StringComparison.OrdinalIgnoreCase))
-                {
-                    response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
-                }
-                else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
-                {
-                    response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
-                }
-                else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
-                {
-                    response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
-                }
-                else
-                {
-                    return BadRequest($"Unsupported provider: {provider.Provider}");
-                }
+                    if (string.Equals(provider.Provider, AiProviderTypes.Gemini, StringComparison.OrdinalIgnoreCase))
+                    {
+                        response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                    }
+                    else if (string.Equals(provider.Provider, AiProviderTypes.Deepseek, StringComparison.OrdinalIgnoreCase))
+                    {
+                        response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                    }
+                    else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
+                    {
+                        response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                    }
+                    else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
+                    {
+                        response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                    }
+                    else
+                    {
+                        return BadRequest($"Unsupported provider: {provider.Provider}");
+                    }
+                    stopwatch.Stop();
 
-                return Ok(response);
+                    // Log Response
+                    var responseLog = new ChatMessageLog
+                    {
+                        Id = NanoId.NewNanoId(),
+                        ChatSessionId = requestLog.ChatSessionId,
+                        ProviderId = requestLog.ProviderId,
+                        ProviderName = requestLog.ProviderName,
+                        ModelId = requestLog.ModelId,
+                        ModelName = requestLog.ModelName,
+                        ModelVersion = requestLog.ModelVersion,
+                        MessageType = LogMessageType.Response,
+                        ParentLogId = requestLog.Id,
+                        IsSuccessful = true,
+                        ResultContent = response.Content,
+                        InputTokens = response.InputTokens,
+                        OutputTokens = response.OutputTokens,
+                        TotalTokens = response.TotalTokens,
+                        ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
+                        RawJsonResponse = response.RawResponse,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _chatMessageLogService.Add(responseLog);
+
+                    response.LogId = responseLog.Id;
+
+                    return Ok(response);
+                }
+                catch (Exception ex)
+                {
+                    stopwatch.Stop();
+                    var errorLog = new ChatMessageLog
+                    {
+                        Id = NanoId.NewNanoId(),
+                        ChatSessionId = requestLog.ChatSessionId,
+                        ProviderId = requestLog.ProviderId,
+                        ProviderName = requestLog.ProviderName,
+                        ModelId = requestLog.ModelId,
+                        ModelName = requestLog.ModelName,
+                        ModelVersion = requestLog.ModelVersion,
+                        MessageType = LogMessageType.Response,
+                        ParentLogId = requestLog.Id,
+                        IsSuccessful = false,
+                        ErrorMessage = ex.Message,
+                        ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _chatMessageLogService.Add(errorLog);
+                    throw;
+                }
             }
             catch (ConfigurationException ex)
             {
@@ -121,10 +217,74 @@ namespace API.Controllers
             }
             catch (Exception ex)
             {
-                // In a real app, we might want to map specific exceptions to status codes
-                // But for now, we return 500 with the message as requested (handled on frontend or shown as error)
                 return StatusCode(500, new { error = ex.Message });
             }
+        }
+
+        [HttpGet("logs/session/{sessionId}")]
+        public IActionResult GetLogsBySession(string sessionId)
+        {
+            var logs = _chatMessageLogService.GetByChatSessionId(sessionId);
+            return Ok(logs);
+        }
+
+        [HttpGet("logs/{id}")]
+        public IActionResult GetLogById(string id)
+        {
+            var log = _chatMessageLogService.GetById(id);
+            if (log == null) return NotFound();
+            return Ok(log);
+        }
+
+        [HttpGet("logs/message/{messageId}")]
+        public IActionResult GetLogsByMessage(string messageId)
+        {
+            var logs = _chatMessageLogService.GetByMessageId(messageId);
+            return Ok(logs);
+        }
+
+        private async Task<(string SystemMessage, string UserMessage, string? ChatOptionPreview, string? ProfilePreview)> PrepareEnhancedPromptWithLog(ChatRequest request)
+        {
+            var systemSb = new System.Text.StringBuilder();
+            var userSb = new System.Text.StringBuilder();
+            string? chatOptionPreview = null;
+            string? profilePreview = null;
+
+            // 1. Get Chat Options Preview
+            ChatOptionsDto? chatOptionsData = null;
+            if (request.ChatOptions != null)
+            {
+                var chatOption = GetChatOptionFromObject(request.ChatOptions);
+                if (chatOption != null)
+                {
+                    chatOptionPreview = _chatOptionService.GetPreviewData(chatOption);
+                    systemSb.AppendLine(chatOptionPreview);
+                    systemSb.AppendLine();
+
+                    try
+                    {
+                        chatOptionsData = JsonSerializer.Deserialize<ChatOptionsDto>(chatOption.PayloadJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    }
+                    catch { }
+                }
+            }
+
+            // 2. Get Conversation Profile Preview
+            if (request.ConversationProfile != null)
+            {
+                var profile = GetConversationProfileFromObject(request.ConversationProfile);
+                if (profile != null)
+                {
+                    profilePreview = _conversationProfileService.GetPreviewData(profile);
+                    systemSb.AppendLine(profilePreview);
+                    systemSb.AppendLine();
+                }
+            }
+
+            // ... rest of the logic from PrepareEnhancedPrompt ...
+            var (sys, usr) = await PrepareEnhancedPrompt(request);
+            // We reuse the logic but return the previews too
+            return (sys, usr, chatOptionPreview, profilePreview);
         }
 
         private async Task<(string SystemMessage, string UserMessage)> PrepareEnhancedPrompt(ChatRequest request)

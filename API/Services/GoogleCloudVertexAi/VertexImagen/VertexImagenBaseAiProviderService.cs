@@ -245,7 +245,8 @@ namespace API.Services
                         {
                             Content = $"Generated image for: {prompt}",
                             Type = ChatResponseType.Image,
-                            ImageUrls = new List<string> { imageDataUrl }
+                            ImageUrls = new List<string> { imageDataUrl },
+                            RawResponse = responseContent
                         };
                     }
                 }

@@ -270,10 +270,25 @@ Determine:
                 var message = firstChoice.GetProperty("message");
                 var responseText = message.GetProperty("content").GetString() ?? "";
 
+                int? inputTokens = null;
+                int? outputTokens = null;
+                int? totalTokens = null;
+
+                if (responseJson.RootElement.TryGetProperty("usage", out var usage))
+                {
+                    if (usage.TryGetProperty("prompt_tokens", out var it)) inputTokens = it.GetInt32();
+                    if (usage.TryGetProperty("completion_tokens", out var ot)) outputTokens = ot.GetInt32();
+                    if (usage.TryGetProperty("total_tokens", out var tt)) totalTokens = tt.GetInt32();
+                }
+
                 return new ChatResponse
                 {
                     Content = responseText ?? "",
-                    Type = ChatResponseType.Text
+                    Type = ChatResponseType.Text,
+                    InputTokens = inputTokens,
+                    OutputTokens = outputTokens,
+                    TotalTokens = totalTokens,
+                    RawResponse = responseContent
                 };
             }
             catch (Exception ex)
