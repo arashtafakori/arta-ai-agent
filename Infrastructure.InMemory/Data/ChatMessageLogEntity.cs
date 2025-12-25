@@ -34,8 +34,8 @@ namespace Infrastructure.InMemory.Data
         public long ExecutionDurationMs { get; set; }
 
         public DateTime CreatedAt { get; set; }
-        public string? RawJsonResponse { get; set; }
-        public string? RawJsonRequest { get; set; }
+        public string? RawBodyResponse { get; set; }
+        public string? RawBodyRequest { get; set; }
     }
 }
 

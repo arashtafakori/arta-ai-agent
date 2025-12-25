@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class GoogleCloudVertexAiProviderService
+    public class GoogleCloudVertexAiProviderService : IAiProviderHttpService
     {
         private readonly ILogger<GoogleCloudVertexAiProviderService> _logger;
         private readonly IAiProviderRepository _aiProviderRepository;
@@ -32,6 +32,11 @@ namespace API.Services
             _ultraService = ultraService;
             _normalService = normalService;
             _fastService = fastService;
+        }
+
+        public bool IsMultimodal(string model)
+        {
+            return true;
         }
 
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
@@ -66,7 +71,7 @@ namespace API.Services
 
             if (!selectedModel.IsEnabled)
             {
-                 throw new ConfigurationException("ConfigurationError", "Selected model is disabled.");
+                throw new ConfigurationException("ConfigurationError", "Selected model is disabled.");
             }
 
             // Combine system and user message for image generation if needed, 
@@ -92,6 +97,35 @@ namespace API.Services
                 // Default to normal Imagen 4 if not Ultra or Fast
                 return await _normalService.GenerateImageAsync(combinedPrompt, config, selectedModel, cancellationToken);
             }
+        }
+
+        public async Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken)
+        {
+            return new ChatResponse
+            {
+                Content = "This is a Vertex AI Image service. Please use it for image generation.",
+                Type = ChatResponseType.Text
+            };
+        }
+
+        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
+        {
+            return new PromptAnalysisResponse
+            {
+                responseText = "",
+                useImageModel = true,
+                useAudioModel = false
+            };
+        }
+
+        public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        {
+            return null;
+        }
+
+        public async Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        {
+            return null;
         }
     }
 }

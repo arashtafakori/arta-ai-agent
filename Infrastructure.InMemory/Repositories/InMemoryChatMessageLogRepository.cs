@@ -45,8 +45,8 @@ namespace Infrastructure.InMemory
                 existing.OutputTokens = log.OutputTokens;
                 existing.TotalTokens = log.TotalTokens;
                 existing.ExecutionDurationMs = log.ExecutionDurationMs;
-                existing.RawJsonResponse = log.RawJsonResponse;
-                existing.RawJsonRequest = log.RawJsonRequest;
+                existing.RawBodyResponse = log.RawBodyResponse;
+                existing.RawBodyRequest = log.RawBodyRequest;
 
                 _db.SaveChanges();
             }
@@ -129,8 +129,8 @@ namespace Infrastructure.InMemory
                 TotalTokens = m.TotalTokens,
                 ExecutionDurationMs = m.ExecutionDurationMs,
                 CreatedAt = m.CreatedAt,
-                RawJsonResponse = m.RawJsonResponse,
-                RawJsonRequest = m.RawJsonRequest
+                RawBodyResponse = m.RawBodyResponse,
+                RawBodyRequest = m.RawBodyRequest
             };
         }
 
@@ -162,8 +162,8 @@ namespace Infrastructure.InMemory
                 TotalTokens = log.TotalTokens,
                 ExecutionDurationMs = log.ExecutionDurationMs,
                 CreatedAt = log.CreatedAt,
-                RawJsonResponse = log.RawJsonResponse,
-                RawJsonRequest = log.RawJsonRequest
+                RawBodyResponse = log.RawBodyResponse,
+                RawBodyRequest = log.RawBodyRequest
             };
         }
     }

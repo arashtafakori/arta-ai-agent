@@ -110,8 +110,8 @@ namespace Infrastructure.MongoDB.Repositories
                 TotalTokens = GetInt(doc, "totalTokens") ?? GetInt(doc, "TotalTokens"),
                 ExecutionDurationMs = GetLong(doc, "executionDurationMs") ?? GetLong(doc, "ExecutionDurationMs") ?? 0,
                 CreatedAt = doc["createdAt"].ToUniversalTime(),
-                RawJsonResponse = GetString(doc, "rawJsonResponse") ?? GetString(doc, "RawJsonResponse"),
-                RawJsonRequest = GetString(doc, "rawJsonRequest") ?? GetString(doc, "RawJsonRequest")
+                RawBodyResponse = GetString(doc, "rawBodyResponse") ?? GetString(doc, "RawBodyResponse") ?? GetString(doc, "rawJsonResponse") ?? GetString(doc, "RawJsonResponse"),
+                RawBodyRequest = GetString(doc, "rawBodyRequest") ?? GetString(doc, "RawBodyRequest") ?? GetString(doc, "rawJsonRequest") ?? GetString(doc, "RawJsonRequest")
             };
         }
 
@@ -163,8 +163,8 @@ namespace Infrastructure.MongoDB.Repositories
                 { "totalTokens", log.TotalTokens != null ? (BsonValue)log.TotalTokens : BsonNull.Value },
                 { "executionDurationMs", log.ExecutionDurationMs },
                 { "createdAt", log.CreatedAt },
-                { "rawJsonResponse", log.RawJsonResponse != null ? (BsonValue)log.RawJsonResponse : BsonNull.Value },
-                { "rawJsonRequest", log.RawJsonRequest != null ? (BsonValue)log.RawJsonRequest : BsonNull.Value }
+                { "rawBodyResponse", log.RawBodyResponse != null ? (BsonValue)log.RawBodyResponse : BsonNull.Value },
+                { "rawBodyRequest", log.RawBodyRequest != null ? (BsonValue)log.RawBodyRequest : BsonNull.Value }
             };
         }
     }

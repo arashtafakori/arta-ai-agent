@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class DeepseekAiProviderService
+    public class DeepseekAiProviderService : IAiProviderHttpService
     {
         private readonly ILogger<DeepseekAiProviderService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
@@ -37,7 +37,7 @@ namespace API.Services
             return false;
         }
 
-        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
+        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -232,75 +232,14 @@ Determine:
                 }
 
                 // Get a text response from Deepseek
-                var httpClient = _httpClientFactory.CreateClient();
-                httpClient.Timeout = TimeSpan.FromMinutes(2);
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
-
-                var url = "https://api.deepseek.com/v1/chat/completions";
-
-                var messages = new List<object>();
-                if (!string.IsNullOrWhiteSpace(systemMessage))
-                {
-                    messages.Add(new { role = "system", content = systemMessage });
-                }
-                messages.Add(new { role = "user", content = userMessage });
-
-                var requestBody = new Dictionary<string, object>
-                {
-                    { "model", modelIdentifier },
-                    { "messages", messages },
-                    { "temperature", 0.7 },
-                    { "max_tokens", 4096 }
-                };
+                var textResponse = await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
                 
-                var json = JsonSerializer.Serialize(requestBody);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = await httpClient.PostAsync(url, content, cancellationToken);
-                var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                    {
-                        throw new ConfigurationException("Invalid API key for Deepseek.", "Deepseek");
-                    }
-                    _logger.LogError("Deepseek API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
-                    throw new Exception($"Deepseek API error: {response.StatusCode} - {responseContent}");
-                }
-
-                var responseJson = JsonDocument.Parse(responseContent);
-                var choices = responseJson.RootElement.GetProperty("choices");
-
-                if (choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() == 0)
-                {
-                    throw new Exception("No response choices from Deepseek API.");
-                }
-
-                var firstChoice = choices[0];
-                var message = firstChoice.GetProperty("message");
-                var responseText = message.GetProperty("content").GetString() ?? "";
-
-                int? inputTokens = null;
-                int? outputTokens = null;
-                int? totalTokens = null;
-
-                if (responseJson.RootElement.TryGetProperty("usage", out var usage))
-                {
-                    if (usage.TryGetProperty("prompt_tokens", out var it)) inputTokens = it.GetInt32();
-                    if (usage.TryGetProperty("completion_tokens", out var ot)) outputTokens = ot.GetInt32();
-                    if (usage.TryGetProperty("total_tokens", out var tt)) totalTokens = tt.GetInt32();
-                }
-
-                return new ChatResponse
-                {
-                    Content = responseText ?? "",
-                    Type = ChatResponseType.Text,
-                    InputTokens = (analysis.InputTokens ?? 0) + (inputTokens ?? 0),
-                    OutputTokens = (analysis.OutputTokens ?? 0) + (outputTokens ?? 0),
-                    TotalTokens = (analysis.TotalTokens ?? 0) + (totalTokens ?? 0),
-                    RawResponse = responseContent
-                };
+                // Accumulate tokens from analysis and text response
+                textResponse.InputTokens = (analysis.InputTokens ?? 0) + (textResponse.InputTokens ?? 0);
+                textResponse.OutputTokens = (analysis.OutputTokens ?? 0) + (textResponse.OutputTokens ?? 0);
+                textResponse.TotalTokens = (analysis.TotalTokens ?? 0) + (textResponse.TotalTokens ?? 0);
+                
+                return textResponse;
             }
             catch (Exception ex)
             {
@@ -309,6 +248,94 @@ Determine:
 
                 throw new Exception($"Failed to get response from Deepseek: {ex.Message}");
             }
+        }
+
+        public async Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken)
+        {
+            var httpClient = _httpClientFactory.CreateClient();
+            httpClient.Timeout = TimeSpan.FromMinutes(2);
+            httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
+
+            var url = "https://api.deepseek.com/v1/chat/completions";
+
+            var messages = new List<object>();
+            if (!string.IsNullOrWhiteSpace(systemMessage))
+            {
+                messages.Add(new { role = "system", content = systemMessage });
+            }
+            messages.Add(new { role = "user", content = userMessage });
+
+            var requestBody = new Dictionary<string, object>
+            {
+                { "model", model },
+                { "messages", messages },
+                { "temperature", 0.7 },
+                { "max_tokens", 4096 }
+            };
+            
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync(url, content, cancellationToken);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    throw new ConfigurationException("Invalid API key for Deepseek.", "Deepseek");
+                }
+                _logger.LogError("Deepseek API error: {StatusCode} - {Response}", response.StatusCode, responseContent);
+                throw new Exception($"Deepseek API error: {response.StatusCode} - {responseContent}");
+            }
+
+            var responseJson = JsonDocument.Parse(responseContent);
+            var choices = responseJson.RootElement.GetProperty("choices");
+
+            if (choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() == 0)
+            {
+                throw new Exception("No response choices from Deepseek API.");
+            }
+
+            var firstChoice = choices[0];
+            var message = firstChoice.GetProperty("message");
+            var responseText = message.GetProperty("content").GetString() ?? "";
+
+            int? inputTokens = null;
+            int? outputTokens = null;
+            int? totalTokens = null;
+
+            if (responseJson.RootElement.TryGetProperty("usage", out var usage))
+            {
+                if (usage.TryGetProperty("prompt_tokens", out var it)) inputTokens = it.GetInt32();
+                if (usage.TryGetProperty("completion_tokens", out var ot)) outputTokens = ot.GetInt32();
+                if (usage.TryGetProperty("total_tokens", out var tt)) totalTokens = tt.GetInt32();
+            }
+
+            return new ChatResponse
+            {
+                Content = responseText ?? "",
+                Type = ChatResponseType.Text,
+                InputTokens = inputTokens,
+                OutputTokens = outputTokens,
+                TotalTokens = totalTokens,
+                RawResponse = responseContent,
+                RawRequest = json
+            };
+        }
+
+        public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _logger.LogInformation("Image generation requested for prompt: {Prompt}", prompt);
+            return null;
+        }
+
+        public async Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _logger.LogInformation("Audio generation requested for prompt: {Prompt}", prompt);
+            return null;
         }
     }
 }

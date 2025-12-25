@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class GoogleCloudTextToSpeechAiProviderService
+    public class GoogleCloudTextToSpeechAiProviderService : IAiProviderHttpService
     {
         private readonly ILogger<GoogleCloudTextToSpeechAiProviderService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
@@ -54,22 +54,17 @@ namespace API.Services
             if (selectedVoice == null) throw new ConfigurationException("ConfigurationError", "Selected voice not found.");
             if (!selectedVoice.IsEnabled) throw new ConfigurationException("ConfigurationError", "Selected voice is disabled.");
 
-            string accessToken;
-            string apiKey = null;
+            string? accessToken = null;
+            string? apiKey = null;
 
             if (config.BasedOnApiKey)
             {
-                // API Key logic if supported (TTS usually supports API keys via `key` param)
                 apiKey = config.ApiKey;
                 if (string.IsNullOrWhiteSpace(apiKey))
                     throw new ConfigurationException("ConfigurationError", "API Key is required.");
-                
-                // If using API Key, we might skip accessToken
-                accessToken = null;
             }
             else
             {
-                // Get GoogleCloud Project config for credentials
                 if (string.IsNullOrWhiteSpace(config.GoogleCloudProjectServiceId))
                      throw new ConfigurationException("ConfigurationError", "Google Cloud Project Provider ID is required.");
 
@@ -151,7 +146,8 @@ namespace API.Services
                     Content = $"Generated audio for: {combinedPrompt}",
                     Type = ChatResponseType.Audio,
                     AudioUrls = new List<string> { audioDataUrl },
-                    RawResponse = responseContent
+                    RawResponse = responseContent,
+                    RawRequest = json
                 };
             }
             catch (Exception ex)
@@ -160,6 +156,40 @@ namespace API.Services
                 if (ex is ConfigurationException) throw;
                 throw new Exception($"Failed to generate audio: {ex.Message}");
             }
+        }
+
+        public async Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken)
+        {
+            // Text-to-Speech service doesn't support text response directly in a chat context, 
+            // but we can simulate it or just return a message.
+            return new ChatResponse
+            {
+                Content = "This is a Text-to-Speech service. Please use it for audio generation.",
+                Type = ChatResponseType.Text
+            };
+        }
+
+        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
+        {
+            // For TTS, we always want audio
+            return new PromptAnalysisResponse
+            {
+                responseText = "",
+                useImageModel = false,
+                useAudioModel = true
+            };
+        }
+
+        public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        {
+            return null;
+        }
+
+        public async Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        {
+            // This would require more context (voice selection, etc.) 
+            // but for the interface we'll just return null if called this way without full ChatAsync context
+            return null;
         }
 
         private async Task<string> GetOAuth2Token(string serviceAccountJsonPath)

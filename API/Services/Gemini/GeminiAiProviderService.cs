@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace API.Services
 {
-    public class GeminiAiProviderService
+    public class GeminiAiProviderService : IAiProviderHttpService
     {
         private readonly ILogger<GeminiAiProviderService> _logger;
         private readonly IHttpClientFactory _httpClientFactory;
@@ -37,7 +37,7 @@ namespace API.Services
             return model.Contains("gemini", StringComparison.OrdinalIgnoreCase);
         }
 
-        private async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
+        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -353,7 +353,7 @@ Determine:
             }
         }
 
-        private async Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken)
+        public async Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -453,11 +453,12 @@ Determine:
                 InputTokens = inputTokens,
                 OutputTokens = outputTokens,
                 TotalTokens = totalTokens,
-                RawResponse = responseContent
+                RawResponse = responseContent,
+                RawRequest = json
             };
         }
 
-        private async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Note: Gemini doesn't have a built-in image generation API
@@ -467,7 +468,7 @@ Determine:
             return null;
         }
 
-        private async Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken)
+        public async Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Note: Gemini doesn't have a built-in audio generation API

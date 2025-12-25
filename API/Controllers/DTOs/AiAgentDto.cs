@@ -106,6 +106,7 @@ namespace API.Controllers
         public int? TotalTokens { get; set; }
         public string? LogId { get; set; }
         public string? RawResponse { get; set; }
+        public string? RawRequest { get; set; }
     }
 
     public enum ChatResponseType

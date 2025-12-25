@@ -87,7 +87,7 @@ namespace API.Controllers
                 UserMessage = request.Prompt,
                 MessageType = LogMessageType.Request,
                 CreatedAt = DateTime.UtcNow,
-                RawJsonRequest = JsonSerializer.Serialize(request)
+                RawBodyRequest = JsonSerializer.Serialize(request)
             };
 
             try 
@@ -145,30 +145,34 @@ namespace API.Controllers
                 ChatResponse response;
                 try
                 {
+                    IAiProviderHttpService service;
                     if (string.Equals(provider.Provider, AiProviderTypes.Gemini, StringComparison.OrdinalIgnoreCase))
                     {
-                        response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                        service = _geminiService;
                     }
                     else if (string.Equals(provider.Provider, AiProviderTypes.Deepseek, StringComparison.OrdinalIgnoreCase))
                     {
-                        response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                        service = _deepseekService;
                     }
                     else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                     {
-                        response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                        service = _vertexAiService;
                     }
                     else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                     {
-                        response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
+                        service = _textToSpeechService;
                     }
                     else
                     {
                         return BadRequest($"Unsupported provider: {provider.Provider}");
                     }
+
+                    response = await service.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
                     stopwatch.Stop();
 
                     // Update Request Log with response details
-                    requestLog.RawJsonResponse = response.RawResponse;
+                    requestLog.RawBodyRequest = response.RawRequest ?? requestLog.RawBodyRequest;
+                    requestLog.RawBodyResponse = response.RawResponse;
                     requestLog.InputTokens = response.InputTokens;
                     requestLog.OutputTokens = response.OutputTokens;
                     requestLog.TotalTokens = response.TotalTokens;
@@ -200,8 +204,8 @@ namespace API.Controllers
                         OutputTokens = response.OutputTokens,
                         TotalTokens = response.TotalTokens,
                         ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
-                        RawJsonResponse = response.RawResponse,
-                        RawJsonRequest = requestLog.RawJsonRequest, // Add request to response log for completeness
+                        RawBodyResponse = response.RawResponse,
+                        RawBodyRequest = requestLog.RawBodyRequest, // Add request to response log for completeness
                         CreatedAt = DateTime.UtcNow
                     };
                     _chatMessageLogService.Add(responseLog);
@@ -239,7 +243,7 @@ namespace API.Controllers
                         IsSuccessful = false,
                         ErrorMessage = ex.Message,
                         ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
-                        RawJsonRequest = requestLog.RawJsonRequest,
+                        RawBodyRequest = requestLog.RawBodyRequest,
                         CreatedAt = DateTime.UtcNow
                     };
                     _chatMessageLogService.Add(errorLog);

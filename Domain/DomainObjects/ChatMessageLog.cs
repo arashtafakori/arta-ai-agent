@@ -49,8 +49,8 @@ namespace Domain
 
         // --- 7. Metadata ---
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public string? RawJsonResponse { get; set; }         // Optional: Full JSON dump from provider for deep debugging
-        public string? RawJsonRequest { get; set; }          // Optional: Full JSON dump of the request sent to provider
+        public string? RawBodyResponse { get; set; }         // Optional: Full JSON dump from provider for deep debugging
+        public string? RawBodyRequest { get; set; }          // Optional: Full JSON dump of the request sent to provider
     }
 
     public enum LogMessageType
