@@ -169,7 +169,7 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
             var provider = _aiProviderRepository.GetById(aiProviderId);
             if (provider == null)
@@ -207,7 +207,7 @@ Determine:
             var apiKey = config.ApiKey;
             var modelIdentifier = selectedModel.ModelVersion; // mapped from modelVersion
 
-            _logger.LogInformation("Gemini Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, prompt);
+            _logger.LogInformation("Gemini Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, userMessage);
 
             try
             {
@@ -217,7 +217,7 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey, cancellationToken);
+                var analysis = await AnalyzePromptAsync(userMessage, modelIdentifier, apiKey, cancellationToken);
                 var isMultimodal = IsMultimodal(modelIdentifier);
 
                 // If prompt needs image/audio but model is not multimodal, inform user
@@ -238,7 +238,7 @@ Determine:
                         };
                     }
                     // If responseText is empty but no image/audio needed, get a text response
-                    return await GetTextResponseAsync(modelIdentifier, prompt, apiKey, cancellationToken);
+                    return await GetTextResponseAsync(modelIdentifier, systemMessage, userMessage, apiKey, cancellationToken);
                 }
 
                 var httpClient = _httpClientFactory.CreateClient();
@@ -258,7 +258,7 @@ Determine:
                 {
                     try
                     {
-                        var imageResult = await GenerateImageAsync(prompt, apiKey, cancellationToken);
+                        var imageResult = await GenerateImageAsync(userMessage, apiKey, cancellationToken);
                         if (!string.IsNullOrEmpty(imageResult))
                         {
                             imageUrls.Add(imageResult);
@@ -284,7 +284,7 @@ Determine:
                 {
                     try
                     {
-                        var audioResult = await GenerateAudioAsync(prompt, apiKey, cancellationToken);
+                        var audioResult = await GenerateAudioAsync(userMessage, apiKey, cancellationToken);
                         if (!string.IsNullOrEmpty(audioResult))
                         {
                             audioUrls.Add(audioResult);
@@ -332,7 +332,7 @@ Determine:
             }
         }
 
-        private async Task<ChatResponse> GetTextResponseAsync(string model, string prompt, string apiKey, CancellationToken cancellationToken)
+        private async Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken)
         {
             var httpClient = _httpClientFactory.CreateClient();
             httpClient.Timeout = TimeSpan.FromMinutes(2);
@@ -357,10 +357,18 @@ Determine:
                 {
                     new
                     {
+                        role = "user",
                         parts = new[]
                         {
-                            new { text = prompt }
+                            new { text = userMessage }
                         }
+                    }
+                },
+                system_instruction = string.IsNullOrWhiteSpace(systemMessage) ? null : new
+                {
+                    parts = new[]
+                    {
+                        new { text = systemMessage }
                     }
                 },
                 generationConfig = generationConfig

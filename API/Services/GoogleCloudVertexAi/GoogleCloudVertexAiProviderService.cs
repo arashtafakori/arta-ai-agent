@@ -34,7 +34,7 @@ namespace API.Services
             _fastService = fastService;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
             var provider = _aiProviderRepository.GetById(aiProviderId);
             if (provider == null)
@@ -69,21 +69,28 @@ namespace API.Services
                  throw new ConfigurationException("ConfigurationError", "Selected model is disabled.");
             }
 
+            // Combine system and user message for image generation if needed, 
+            // or handle separately if the underlying service supports it.
+            // For Imagen, we usually just use a prompt.
+            var combinedPrompt = string.IsNullOrWhiteSpace(systemMessage) 
+                ? userMessage 
+                : $"{systemMessage}\n\n{userMessage}";
+
             // Dispatch based on ModelName (or Type)
             // The user specified naming conventions like "Imagen 4 Ultra for Image Generation"
             
             if (selectedModel.ModelName.Contains("Ultra", StringComparison.OrdinalIgnoreCase))
             {
-                return await _ultraService.GenerateImageAsync(prompt, config, selectedModel, cancellationToken);
+                return await _ultraService.GenerateImageAsync(combinedPrompt, config, selectedModel, cancellationToken);
             }
             else if (selectedModel.ModelName.Contains("Fast", StringComparison.OrdinalIgnoreCase))
             {
-                return await _fastService.GenerateImageAsync(prompt, config, selectedModel, cancellationToken);
+                return await _fastService.GenerateImageAsync(combinedPrompt, config, selectedModel, cancellationToken);
             }
             else
             {
                 // Default to normal Imagen 4 if not Ultra or Fast
-                return await _normalService.GenerateImageAsync(prompt, config, selectedModel, cancellationToken);
+                return await _normalService.GenerateImageAsync(combinedPrompt, config, selectedModel, cancellationToken);
             }
         }
     }

@@ -39,7 +39,7 @@ namespace API.Services
             return true;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string voiceId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string voiceId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var provider = _aiProviderRepository.GetById(aiProviderId);
@@ -86,8 +86,12 @@ namespace API.Services
                 
                 accessToken = await GetOAuth2Token(serviceAccountJsonPath);
             }
+
+            var combinedPrompt = string.IsNullOrWhiteSpace(systemMessage) 
+                ? userMessage 
+                : $"{systemMessage}\n\n{userMessage}";
             
-            _logger.LogInformation("Text-to-Speech Request: Voice={Voice}, Prompt={Prompt}", selectedVoice.VoiceName, prompt);
+            _logger.LogInformation("Text-to-Speech Request: Voice={Voice}, Prompt={Prompt}", selectedVoice.VoiceName, combinedPrompt);
 
             try
             {
@@ -107,7 +111,7 @@ namespace API.Services
 
                 var requestBody = new
                 {
-                    input = new { text = prompt },
+                    input = new { text = combinedPrompt },
                     voice = new
                     {
                         languageCode = selectedVoice.LanguageCode,
@@ -144,7 +148,7 @@ namespace API.Services
 
                 return new ChatResponse
                 {
-                    Content = $"Generated audio for: {prompt}",
+                    Content = $"Generated audio for: {combinedPrompt}",
                     Type = ChatResponseType.Audio,
                     AudioUrls = new List<string> { audioDataUrl }
                 };

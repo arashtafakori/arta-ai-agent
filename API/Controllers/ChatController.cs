@@ -84,24 +84,24 @@ namespace API.Controllers
                 }
 
                 // Prepare the enhanced prompt
-                var enhancedPrompt = await PrepareEnhancedPrompt(request);
+                var (systemMessage, userMessage) = await PrepareEnhancedPrompt(request);
 
                 ChatResponse response;
                 if (string.Equals(provider.Provider, AiProviderTypes.Gemini, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
+                    response = await _geminiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
                 }
                 else if (string.Equals(provider.Provider, AiProviderTypes.Deepseek, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
+                    response = await _deepseekService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
                 }
                 else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudVertexAI, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
+                    response = await _vertexAiService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
                 }
                 else if (string.Equals(provider.Provider, AiProviderTypes.GoogleCloudTextToSpeech, StringComparison.OrdinalIgnoreCase))
                 {
-                    response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, enhancedPrompt, cancellationToken);
+                    response = await _textToSpeechService.ChatAsync(request.AiProviderId, request.ModelId, systemMessage, userMessage, cancellationToken);
                 }
                 else
                 {
@@ -127,11 +127,12 @@ namespace API.Controllers
             }
         }
 
-        private async Task<string> PrepareEnhancedPrompt(ChatRequest request)
+        private async Task<(string SystemMessage, string UserMessage)> PrepareEnhancedPrompt(ChatRequest request)
         {
-            var sb = new System.Text.StringBuilder();
+            var systemSb = new System.Text.StringBuilder();
+            var userSb = new System.Text.StringBuilder();
 
-            // 1. Get Chat Options Preview
+            // 1. Get Chat Options Preview (System Message Part)
             ChatOptionsDto? chatOptionsData = null;
             if (request.ChatOptions != null)
             {
@@ -139,9 +140,8 @@ namespace API.Controllers
                 if (chatOption != null)
                 {
                     var preview = _chatOptionService.GetPreviewData(chatOption);
-                    sb.AppendLine("[Chat Options]");
-                    sb.AppendLine(JsonSerializer.Serialize(preview, new JsonSerializerOptions { WriteIndented = true }));
-                    sb.AppendLine();
+                    systemSb.AppendLine(preview);
+                    systemSb.AppendLine();
 
                     try
                     {
@@ -151,26 +151,26 @@ namespace API.Controllers
                 }
             }
 
-            // 2. Get Conversation Profile Preview
+            // 2. Get Conversation Profile Preview (System Message Part)
             if (request.ConversationProfile != null)
             {
                 var profile = GetConversationProfileFromObject(request.ConversationProfile);
                 if (profile != null)
                 {
                     var preview = _conversationProfileService.GetPreviewData(profile);
-                    sb.AppendLine("[Conversation Profile]");
-                    sb.AppendLine(JsonSerializer.Serialize(preview, new JsonSerializerOptions { WriteIndented = true }));
-                    sb.AppendLine();
+                    systemSb.AppendLine(preview);
+                    systemSb.AppendLine();
                 }
             }
 
-            // 3. Process Chat Summary
+            // 3. Process Chat Summary (User Message Part or System Message Part? User says System Message is for config/restriction)
+            // Summary is context, so let's keep it in User Message for now or as context.
             bool includeSummary = chatOptionsData?.Basic?.IncludeSummary ?? chatOptionsData?.SummaryManagement?.Enabled ?? false;
             if (includeSummary && !string.IsNullOrWhiteSpace(request.ChatSummary))
             {
-                sb.AppendLine("[Chat Summary]");
-                sb.AppendLine(request.ChatSummary);
-                sb.AppendLine();
+                userSb.AppendLine("[Chat Summary]");
+                userSb.AppendLine(request.ChatSummary);
+                userSb.AppendLine();
             }
 
             // 4. Process Context Messages
@@ -210,7 +210,7 @@ namespace API.Controllers
 
                 if (messagesToInclude.Any())
                 {
-                    sb.AppendLine("[Context Messages]");
+                    userSb.AppendLine("[Context Messages]");
                     foreach (var msg in messagesToInclude)
                     {
                         var role = msg.Role ?? msg.Type ?? "Unknown";
@@ -221,17 +221,17 @@ namespace API.Controllers
                             content = content.Substring(0, contextManagement.MaxMessageLength) + "... [truncated]";
                         }
 
-                        sb.AppendLine($"{role}: {content}");
+                        userSb.AppendLine($"{role}: {content}");
                     }
-                    sb.AppendLine();
+                    userSb.AppendLine();
                 }
             }
 
             // 5. Original Prompt
-            sb.AppendLine("Current Prompt:");
-            sb.AppendLine(request.Prompt);
+            userSb.AppendLine("Current Prompt:");
+            userSb.AppendLine(request.Prompt);
 
-            return sb.ToString();
+            return (systemSb.ToString().Trim(), userSb.ToString().Trim());
         }
 
         private ChatOption? GetChatOptionFromObject(object obj)

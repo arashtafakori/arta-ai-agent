@@ -461,7 +461,7 @@ namespace Application
             }
         }
 
-        public object GetPreviewData(ConversationProfile profile)
+        public string GetPreviewData(ConversationProfile profile)
         {
             // Parse the payload JSON
             JsonObject root;
@@ -492,11 +492,60 @@ namespace Application
                 var filteredValue = FilterMetaFields(kv.Value);
                 if (filteredValue != null)
                 {
-                    preview[kv.Key] = filteredValue;
+                    preview[kv.Key] = filteredValue.DeepClone();
                 }
             }
 
-            return preview;
+            return ConvertToMarkdown(preview, "Conversation Profile");
+        }
+
+        private string ConvertToMarkdown(JsonNode? node, string title, int level = 3)
+        {
+            var sb = new System.Text.StringBuilder();
+            
+            if (node is JsonObject obj)
+            {
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    sb.AppendLine($"{new string('#', level)} {title}");
+                }
+
+                foreach (var kv in obj)
+                {
+                    if (kv.Value is JsonObject || kv.Value is JsonArray)
+                    {
+                        sb.Append(ConvertToMarkdown(kv.Value, kv.Key, level + 1));
+                    }
+                    else
+                    {
+                        var key = char.ToUpper(kv.Key[0]) + kv.Key.Substring(1);
+                        sb.AppendLine($"- {key}: {kv.Value}");
+                    }
+                }
+                sb.AppendLine();
+            }
+            else if (node is JsonArray array)
+            {
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    sb.AppendLine($"{new string('#', level)} {title}");
+                }
+
+                foreach (var item in array)
+                {
+                    if (item is JsonObject || item is JsonArray)
+                    {
+                        sb.Append(ConvertToMarkdown(item, "", level + 1));
+                    }
+                    else
+                    {
+                        sb.AppendLine($"- {item}");
+                    }
+                }
+                sb.AppendLine();
+            }
+
+            return sb.ToString();
         }
 
         private JsonNode? FilterMetaFields(JsonNode? node)

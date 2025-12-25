@@ -143,7 +143,7 @@ Determine:
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string prompt, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
             var provider = _aiProviderRepository.GetById(aiProviderId);
             if (provider == null)
@@ -181,7 +181,7 @@ Determine:
             var apiKey = config.ApiKey;
             var modelIdentifier = selectedModel.ModelVersion; // Using ModelVersion as Identifier
 
-            _logger.LogInformation("Deepseek Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, prompt);
+            _logger.LogInformation("Deepseek Chat Request: Model={Model}, Prompt={Prompt}", modelIdentifier, userMessage);
 
             try
             {
@@ -191,7 +191,7 @@ Determine:
                 }
 
                 // First, analyze the prompt using AI to determine what type of response is needed
-                var analysis = await AnalyzePromptAsync(prompt, modelIdentifier, apiKey, cancellationToken);
+                var analysis = await AnalyzePromptAsync(userMessage, modelIdentifier, apiKey, cancellationToken);
                 var isMultimodal = IsMultimodal(modelIdentifier);
 
                 // Deepseek is text-only, so inform user if they request images/audio
@@ -204,7 +204,7 @@ Determine:
                     }
                     else
                     {
-                        responseMessage += $" However, I can help you with text-based responses. Your request: {prompt}";
+                        responseMessage += $" However, I can help you with text-based responses. Your request: {userMessage}";
                     }
 
                     throw new ConfigurationException("ConfigurationError", "Deepseek models are text-only and cannot generate images or audio.");
@@ -227,18 +227,17 @@ Determine:
 
                 var url = "https://api.deepseek.com/v1/chat/completions";
 
+                var messages = new List<object>();
+                if (!string.IsNullOrWhiteSpace(systemMessage))
+                {
+                    messages.Add(new { role = "system", content = systemMessage });
+                }
+                messages.Add(new { role = "user", content = userMessage });
+
                 var requestBody = new Dictionary<string, object>
                 {
                     { "model", modelIdentifier },
-                    { "messages", new[]
-                        {
-                            new
-                            {
-                                role = "user",
-                                content = prompt
-                            }
-                        }
-                    },
+                    { "messages", messages },
                     { "temperature", 0.7 },
                     { "max_tokens", 4096 }
                 };
