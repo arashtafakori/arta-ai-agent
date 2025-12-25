@@ -76,6 +76,7 @@ namespace API.Controllers
                     SentAt = m.SentAt,
                     IsError = m.IsError,
                     ErrorDetails = m.ErrorDetails,
+                    LogId = m.LogId,
                     VersionId = m.VersionId,
                     UpdatedAt = m.UpdatedAt
                 }).ToList()
@@ -198,7 +199,7 @@ namespace API.Controllers
             }
 
             var sender = request.Sender?.ToLower() == "ai" ? MessageSender.AI : MessageSender.User;
-            var message = _service.AddMessage(id, sender, request.Content, request.IsError, request.ErrorDetails);
+            var message = _service.AddMessage(id, sender, request.Content, request.IsError, request.ErrorDetails, request.LogId);
             var dto = new ChatMessageDto
             {
                 Id = message.Id,
@@ -208,6 +209,7 @@ namespace API.Controllers
                 SentAt = message.SentAt,
                 IsError = message.IsError,
                 ErrorDetails = message.ErrorDetails,
+                LogId = message.LogId,
                 VersionId = message.VersionId,
                 UpdatedAt = message.UpdatedAt
             };
@@ -318,6 +320,7 @@ namespace API.Controllers
         public DateTime? SentAt { get; set; }
         public bool IsError { get; set; }
         public string? ErrorDetails { get; set; }
+        public string? LogId { get; set; }
         public string? VersionId { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }
@@ -340,5 +343,6 @@ namespace API.Controllers
         public string? Content { get; set; }
         public bool IsError { get; set; }
         public string? ErrorDetails { get; set; }
+        public string? LogId { get; set; }
     }
 }

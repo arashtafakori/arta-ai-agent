@@ -34,35 +34,15 @@ namespace Infrastructure.MongoDB.Repositories
 
         public void Add(ChatMessageLog log)
         {
-            var doc = new BsonDocument
-            {
-                { "_id", log.Id },
-                { "chatSessionId", log.ChatSessionId },
-                { "messageId", log.MessageId != null ? (BsonValue)log.MessageId : BsonNull.Value },
-                { "userId", log.UserId != null ? (BsonValue)log.UserId : BsonNull.Value },
-                { "providerId", log.ProviderId },
-                { "providerName", log.ProviderName },
-                { "modelId", log.ModelId },
-                { "modelName", log.ModelName },
-                { "modelVersion", log.ModelVersion },
-                { "chatOptionMarkdown", log.ChatOptionMarkdown != null ? (BsonValue)log.ChatOptionMarkdown : BsonNull.Value },
-                { "conversationProfileMarkdown", log.ConversationProfileMarkdown != null ? (BsonValue)log.ConversationProfileMarkdown : BsonNull.Value },
-                { "userMessage", log.UserMessage != null ? (BsonValue)log.UserMessage : BsonNull.Value },
-                { "messageType", log.MessageType.ToString() },
-                { "parentLogId", log.ParentLogId != null ? (BsonValue)log.ParentLogId : BsonNull.Value },
-                { "chatMessageLogRefId", log.ChatMessageLogRefId != null ? (BsonValue)log.ChatMessageLogRefId : BsonNull.Value },
-                { "isSuccessful", log.IsSuccessful },
-                { "resultContent", log.ResultContent != null ? (BsonValue)log.ResultContent : BsonNull.Value },
-                { "errorMessage", log.ErrorMessage != null ? (BsonValue)log.ErrorMessage : BsonNull.Value },
-                { "inputTokens", log.InputTokens != null ? (BsonValue)log.InputTokens : BsonNull.Value },
-                { "outputTokens", log.OutputTokens != null ? (BsonValue)log.OutputTokens : BsonNull.Value },
-                { "totalTokens", log.TotalTokens != null ? (BsonValue)log.TotalTokens : BsonNull.Value },
-                { "executionDurationMs", log.ExecutionDurationMs },
-                { "createdAt", log.CreatedAt },
-                { "rawJsonResponse", log.RawJsonResponse != null ? (BsonValue)log.RawJsonResponse : BsonNull.Value },
-                { "rawJsonRequest", log.RawJsonRequest != null ? (BsonValue)log.RawJsonRequest : BsonNull.Value }
-            };
+            var doc = MapToBson(log);
             _collection.InsertOne(doc);
+        }
+
+        public void Update(ChatMessageLog log)
+        {
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", log.Id);
+            var doc = MapToBson(log);
+            _collection.ReplaceOne(filter, doc);
         }
 
         public ChatMessageLog? GetById(string id)
@@ -119,6 +99,38 @@ namespace Infrastructure.MongoDB.Repositories
                 CreatedAt = doc["createdAt"].ToUniversalTime(),
                 RawJsonResponse = doc.Contains("rawJsonResponse") && !doc["rawJsonResponse"].IsBsonNull ? doc["rawJsonResponse"].AsString : null,
                 RawJsonRequest = doc.Contains("rawJsonRequest") && !doc["rawJsonRequest"].IsBsonNull ? doc["rawJsonRequest"].AsString : null
+            };
+        }
+
+        private static BsonDocument MapToBson(ChatMessageLog log)
+        {
+            return new BsonDocument
+            {
+                { "_id", log.Id },
+                { "chatSessionId", log.ChatSessionId },
+                { "messageId", log.MessageId != null ? (BsonValue)log.MessageId : BsonNull.Value },
+                { "userId", log.UserId != null ? (BsonValue)log.UserId : BsonNull.Value },
+                { "providerId", log.ProviderId },
+                { "providerName", log.ProviderName },
+                { "modelId", log.ModelId },
+                { "modelName", log.ModelName },
+                { "modelVersion", log.ModelVersion },
+                { "chatOptionMarkdown", log.ChatOptionMarkdown != null ? (BsonValue)log.ChatOptionMarkdown : BsonNull.Value },
+                { "conversationProfileMarkdown", log.ConversationProfileMarkdown != null ? (BsonValue)log.ConversationProfileMarkdown : BsonNull.Value },
+                { "userMessage", log.UserMessage != null ? (BsonValue)log.UserMessage : BsonNull.Value },
+                { "messageType", log.MessageType.ToString() },
+                { "parentLogId", log.ParentLogId != null ? (BsonValue)log.ParentLogId : BsonNull.Value },
+                { "chatMessageLogRefId", log.ChatMessageLogRefId != null ? (BsonValue)log.ChatMessageLogRefId : BsonNull.Value },
+                { "isSuccessful", log.IsSuccessful },
+                { "resultContent", log.ResultContent != null ? (BsonValue)log.ResultContent : BsonNull.Value },
+                { "errorMessage", log.ErrorMessage != null ? (BsonValue)log.ErrorMessage : BsonNull.Value },
+                { "inputTokens", log.InputTokens != null ? (BsonValue)log.InputTokens : BsonNull.Value },
+                { "outputTokens", log.OutputTokens != null ? (BsonValue)log.OutputTokens : BsonNull.Value },
+                { "totalTokens", log.TotalTokens != null ? (BsonValue)log.TotalTokens : BsonNull.Value },
+                { "executionDurationMs", log.ExecutionDurationMs },
+                { "createdAt", log.CreatedAt },
+                { "rawJsonResponse", log.RawJsonResponse != null ? (BsonValue)log.RawJsonResponse : BsonNull.Value },
+                { "rawJsonRequest", log.RawJsonRequest != null ? (BsonValue)log.RawJsonRequest : BsonNull.Value }
             };
         }
     }

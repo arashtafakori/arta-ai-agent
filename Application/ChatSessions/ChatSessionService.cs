@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Artasoft.Utils.Application;
 using System.Text.Json;
+using Application.ChatMessageLogs;
 
 namespace Application
 {
@@ -11,17 +12,20 @@ namespace Application
     {
         private readonly IChatSessionRepository _chatSessionRepository;
         private readonly IChatMessageRepository _chatMessageRepository;
+        private readonly ChatMessageLogService _chatMessageLogService;
         private readonly IChronicleClient _chronicleClient;
         private readonly ICurrentUserService _currentUser;
 
         public ChatSessionService(
             IChatSessionRepository chatSessionRepository,
             IChatMessageRepository chatMessageRepository,
+            ChatMessageLogService chatMessageLogService,
             IChronicleClient chronicleClient,
             ICurrentUserService currentUser)
         {
             _chatSessionRepository = chatSessionRepository;
             _chatMessageRepository = chatMessageRepository;
+            _chatMessageLogService = chatMessageLogService;
             _chronicleClient = chronicleClient;
             _currentUser = currentUser;
         }
@@ -138,6 +142,21 @@ namespace Application
             _chatMessageRepository.Add(message);
             chatSession.AddMessage(message);
             _chatSessionRepository.UpdateInfo(chatSession);
+
+            // If logId is provided, update the log entry to point to this message
+            if (!string.IsNullOrEmpty(logId))
+            {
+                try
+                {
+                    var log = _chatMessageLogService.GetById(logId);
+                    if (log != null)
+                    {
+                        log.MessageId = message.Id;
+                        _chatMessageLogService.Update(log);
+                    }
+                }
+                catch { }
+            }
 
             var messageJson = SerializeMessageSnapshot(message);
             var messageEnhanced = AddAction(messageJson, "Message added");

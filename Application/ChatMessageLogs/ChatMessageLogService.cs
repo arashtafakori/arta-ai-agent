@@ -27,6 +27,11 @@ namespace Application.ChatMessageLogs
             _repository.Add(log);
         }
 
+        public void Update(ChatMessageLog log)
+        {
+            _repository.Update(log);
+        }
+
         public ChatMessageLog? GetById(string id)
         {
             return _repository.GetById(id);

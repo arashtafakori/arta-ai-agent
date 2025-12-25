@@ -14,35 +14,41 @@ namespace Infrastructure.InMemory
         public void Add(ChatMessageLog log)
         {
             _db.Database.EnsureCreated();
-            _db.ChatMessageLogs.Add(new ChatMessageLogEntity
-            {
-                Id = log.Id,
-                ChatSessionId = log.ChatSessionId,
-                MessageId = log.MessageId,
-                UserId = log.UserId,
-                ProviderId = log.ProviderId,
-                ProviderName = log.ProviderName,
-                ModelId = log.ModelId,
-                ModelName = log.ModelName,
-                ModelVersion = log.ModelVersion,
-                ChatOptionMarkdown = log.ChatOptionMarkdown,
-                ConversationProfileMarkdown = log.ConversationProfileMarkdown,
-                UserMessage = log.UserMessage,
-                MessageType = log.MessageType.ToString(),
-                ParentLogId = log.ParentLogId,
-                ChatMessageLogRefId = log.ChatMessageLogRefId,
-                IsSuccessful = log.IsSuccessful,
-                ResultContent = log.ResultContent,
-                ErrorMessage = log.ErrorMessage,
-                InputTokens = log.InputTokens,
-                OutputTokens = log.OutputTokens,
-                TotalTokens = log.TotalTokens,
-                ExecutionDurationMs = log.ExecutionDurationMs,
-                CreatedAt = log.CreatedAt,
-                RawJsonResponse = log.RawJsonResponse,
-                RawJsonRequest = log.RawJsonRequest
-            });
+            _db.ChatMessageLogs.Add(MapToEntity(log));
             _db.SaveChanges();
+        }
+
+        public void Update(ChatMessageLog log)
+        {
+            _db.Database.EnsureCreated();
+            var existing = _db.ChatMessageLogs.FirstOrDefault(x => x.Id == log.Id);
+            if (existing != null)
+            {
+                // Update the entity fields
+                existing.MessageId = log.MessageId;
+                existing.ProviderId = log.ProviderId;
+                existing.ProviderName = log.ProviderName;
+                existing.ModelId = log.ModelId;
+                existing.ModelName = log.ModelName;
+                existing.ModelVersion = log.ModelVersion;
+                existing.ChatOptionMarkdown = log.ChatOptionMarkdown;
+                existing.ConversationProfileMarkdown = log.ConversationProfileMarkdown;
+                existing.UserMessage = log.UserMessage;
+                existing.MessageType = log.MessageType.ToString();
+                existing.ParentLogId = log.ParentLogId;
+                existing.ChatMessageLogRefId = log.ChatMessageLogRefId;
+                existing.IsSuccessful = log.IsSuccessful;
+                existing.ResultContent = log.ResultContent;
+                existing.ErrorMessage = log.ErrorMessage;
+                existing.InputTokens = log.InputTokens;
+                existing.OutputTokens = log.OutputTokens;
+                existing.TotalTokens = log.TotalTokens;
+                existing.ExecutionDurationMs = log.ExecutionDurationMs;
+                existing.RawJsonResponse = log.RawJsonResponse;
+                existing.RawJsonRequest = log.RawJsonRequest;
+
+                _db.SaveChanges();
+            }
         }
 
         public ChatMessageLog? GetById(string id)
@@ -101,6 +107,38 @@ namespace Infrastructure.InMemory
                 CreatedAt = m.CreatedAt,
                 RawJsonResponse = m.RawJsonResponse,
                 RawJsonRequest = m.RawJsonRequest
+            };
+        }
+
+        private static ChatMessageLogEntity MapToEntity(ChatMessageLog log)
+        {
+            return new ChatMessageLogEntity
+            {
+                Id = log.Id,
+                ChatSessionId = log.ChatSessionId,
+                MessageId = log.MessageId,
+                UserId = log.UserId,
+                ProviderId = log.ProviderId,
+                ProviderName = log.ProviderName,
+                ModelId = log.ModelId,
+                ModelName = log.ModelName,
+                ModelVersion = log.ModelVersion,
+                ChatOptionMarkdown = log.ChatOptionMarkdown,
+                ConversationProfileMarkdown = log.ConversationProfileMarkdown,
+                UserMessage = log.UserMessage,
+                MessageType = log.MessageType.ToString(),
+                ParentLogId = log.ParentLogId,
+                ChatMessageLogRefId = log.ChatMessageLogRefId,
+                IsSuccessful = log.IsSuccessful,
+                ResultContent = log.ResultContent,
+                ErrorMessage = log.ErrorMessage,
+                InputTokens = log.InputTokens,
+                OutputTokens = log.OutputTokens,
+                TotalTokens = log.TotalTokens,
+                ExecutionDurationMs = log.ExecutionDurationMs,
+                CreatedAt = log.CreatedAt,
+                RawJsonResponse = log.RawJsonResponse,
+                RawJsonRequest = log.RawJsonRequest
             };
         }
     }
