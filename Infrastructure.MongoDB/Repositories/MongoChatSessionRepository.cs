@@ -68,6 +68,7 @@ namespace Infrastructure.MongoDB.Repositories
                     sentAt: doc["sentAt"].ToUniversalTime(),
                     isError: doc.Contains("isError") && !doc["isError"].IsBsonNull ? doc["isError"].AsBoolean : false,
                     errorDetails: doc.Contains("errorDetails") && !doc["errorDetails"].IsBsonNull ? doc["errorDetails"].AsString : null,
+                    logId: doc.Contains("logId") && !doc["logId"].IsBsonNull ? doc["logId"].AsString : null,
                     versionId: doc["versionId"].AsString,
                     updatedAt: doc["updatedAt"].ToUniversalTime()
                 ));
@@ -103,6 +104,7 @@ namespace Infrastructure.MongoDB.Repositories
                     { "sentAt", m.SentAt },
                     { "isError", m.IsError },
                     { "errorDetails", m.ErrorDetails != null ? (BsonValue)m.ErrorDetails : BsonNull.Value },
+                    { "logId", m.LogId != null ? (BsonValue)m.LogId : BsonNull.Value },
                     { "versionId", m.VersionId },
                     { "updatedAt", m.UpdatedAt }
                 });

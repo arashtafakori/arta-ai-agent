@@ -26,6 +26,7 @@ namespace Infrastructure.InMemory
                     m.SentAt,
                     m.IsError,
                     m.ErrorDetails,
+                    m.LogId,
                     m.VersionId,
                     m.UpdatedAt
                 ))
@@ -45,6 +46,7 @@ namespace Infrastructure.InMemory
                 m.SentAt,
                 m.IsError,
                 m.ErrorDetails,
+                m.LogId,
                 m.VersionId,
                 m.UpdatedAt
             );
@@ -63,6 +65,7 @@ namespace Infrastructure.InMemory
                 SentAt = chatMessage.SentAt,
                 IsError = chatMessage.IsError,
                 ErrorDetails = chatMessage.ErrorDetails,
+                LogId = chatMessage.LogId,
                 VersionId = chatMessage.VersionId,
                 UpdatedAt = chatMessage.UpdatedAt
             });
@@ -89,6 +92,7 @@ namespace Infrastructure.InMemory
             entity.Content = chatMessage.Content;
             entity.IsError = chatMessage.IsError;
             entity.ErrorDetails = chatMessage.ErrorDetails;
+            entity.LogId = chatMessage.LogId;
             entity.VersionId = chatMessage.VersionId;
             entity.UpdatedAt = chatMessage.UpdatedAt;
             _db.SaveChanges();

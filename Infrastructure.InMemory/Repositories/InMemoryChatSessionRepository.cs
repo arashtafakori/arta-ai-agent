@@ -39,6 +39,7 @@ namespace Infrastructure.InMemory
                             m.SentAt,
                             m.IsError,
                             m.ErrorDetails,
+                            m.LogId,
                             m.VersionId,
                             m.UpdatedAt
                         ))
@@ -76,6 +77,7 @@ namespace Infrastructure.InMemory
                             m.SentAt,
                             m.IsError,
                             m.ErrorDetails,
+                            m.LogId,
                             m.VersionId,
                             m.UpdatedAt
                         ))
@@ -102,6 +104,7 @@ namespace Infrastructure.InMemory
                     m.SentAt,
                     m.IsError,
                     m.ErrorDetails,
+                    m.LogId,
                     m.VersionId,
                     m.UpdatedAt
                 ))
@@ -150,6 +153,7 @@ namespace Infrastructure.InMemory
                     SentAt = message.SentAt,
                     IsError = message.IsError,
                     ErrorDetails = message.ErrorDetails,
+                    LogId = message.LogId,
                     VersionId = message.VersionId,
                     UpdatedAt = message.UpdatedAt
                 });

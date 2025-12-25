@@ -14,6 +14,7 @@ namespace Infrastructure.InMemory.Data
         public DateTime SentAt { get; set; }
         public bool IsError { get; set; }
         public string? ErrorDetails { get; set; }
+        public string? LogId { get; set; }
         public string VersionId { get; set; } = default!;
         public DateTime UpdatedAt { get; set; }
     }

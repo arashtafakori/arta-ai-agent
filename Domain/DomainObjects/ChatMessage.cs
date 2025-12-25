@@ -14,10 +14,11 @@ namespace Domain
         public DateTime SentAt { get; }
         public bool IsError { get; private set; }
         public string? ErrorDetails { get; private set; }
+        public string? LogId { get; private set; }
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public ChatMessage(string id, string userId, string chatSessionId, MessageSender sender, string content, DateTime sentAt, bool isError, string? errorDetails, string versionId, DateTime updatedAt)
+        public ChatMessage(string id, string userId, string chatSessionId, MessageSender sender, string content, DateTime sentAt, bool isError, string? errorDetails, string? logId, string versionId, DateTime updatedAt)
         {
             if (string.IsNullOrWhiteSpace(userId))
                 throw ApplicationValidationException.RequiredField(nameof(UserId));
@@ -36,11 +37,12 @@ namespace Domain
             SentAt = sentAt == default ? DateTime.UtcNow : sentAt;
             IsError = isError;
             ErrorDetails = errorDetails;
+            LogId = logId;
             VersionId = string.IsNullOrWhiteSpace(versionId) ? NanoId.NewNanoId() : versionId;
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static ChatMessage Create(string userId, string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null)
+        public static ChatMessage Create(string userId, string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null, string? logId = null)
         {
             var id = NanoId.NewNanoId();
             return new ChatMessage(
@@ -52,6 +54,7 @@ namespace Domain
                 sentAt: DateTime.UtcNow,
                 isError: isError,
                 errorDetails: errorDetails,
+                logId: logId,
                 versionId: NanoId.NewNanoId(),
                 updatedAt: DateTime.UtcNow
             );
@@ -79,6 +82,12 @@ namespace Domain
         {
             IsError = false;
             ErrorDetails = null;
+            BumpVersion();
+        }
+
+        public void UpdateLogId(string logId)
+        {
+            LogId = logId;
             BumpVersion();
         }
 

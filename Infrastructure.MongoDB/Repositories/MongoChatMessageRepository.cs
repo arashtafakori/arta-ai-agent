@@ -56,6 +56,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "sentAt", chatMessage.SentAt },
                 { "isError", chatMessage.IsError },
                 { "errorDetails", chatMessage.ErrorDetails != null ? (BsonValue)chatMessage.ErrorDetails : BsonNull.Value },
+                { "logId", chatMessage.LogId != null ? (BsonValue)chatMessage.LogId : BsonNull.Value },
                 { "versionId", chatMessage.VersionId },
                 { "updatedAt", chatMessage.UpdatedAt }
             };
@@ -75,6 +76,7 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("content", chatMessage.Content)
                 .Set("isError", chatMessage.IsError)
                 .Set("errorDetails", chatMessage.ErrorDetails != null ? (BsonValue)chatMessage.ErrorDetails : BsonNull.Value)
+                .Set("logId", chatMessage.LogId != null ? (BsonValue)chatMessage.LogId : BsonNull.Value)
                 .Set("versionId", chatMessage.VersionId)
                 .Set("updatedAt", chatMessage.UpdatedAt);
             
@@ -104,6 +106,7 @@ namespace Infrastructure.MongoDB.Repositories
                 sentAt: doc["sentAt"].ToUniversalTime(),
                 isError: doc.Contains("isError") && !doc["isError"].IsBsonNull ? doc["isError"].AsBoolean : false,
                 errorDetails: doc.Contains("errorDetails") && !doc["errorDetails"].IsBsonNull ? doc["errorDetails"].AsString : null,
+                logId: doc.Contains("logId") && !doc["logId"].IsBsonNull ? doc["logId"].AsString : null,
                 versionId: doc["versionId"].AsString,
                 updatedAt: doc["updatedAt"].ToUniversalTime()
             );

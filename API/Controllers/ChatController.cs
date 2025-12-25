@@ -26,6 +26,7 @@ namespace API.Controllers
         private readonly ChatOptionService _chatOptionService;
         private readonly ConversationProfileService _conversationProfileService;
         private readonly ChatMessageLogService _chatMessageLogService;
+        private readonly ChatSessionService _chatSessionService;
 
         public ChatController(
             GeminiAiProviderService geminiService, 
@@ -35,7 +36,8 @@ namespace API.Controllers
             AiProviderService aiProviderService,
             ChatOptionService chatOptionService,
             ConversationProfileService conversationProfileService,
-            ChatMessageLogService chatMessageLogService)
+            ChatMessageLogService chatMessageLogService,
+            ChatSessionService chatSessionService)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
@@ -45,6 +47,7 @@ namespace API.Controllers
             _chatOptionService = chatOptionService;
             _conversationProfileService = conversationProfileService;
             _chatMessageLogService = chatMessageLogService;
+            _chatSessionService = chatSessionService;
         }
 
         [HttpGet("configuration/{providerId}")]
@@ -123,11 +126,17 @@ namespace API.Controllers
                 requestLog.ChatOptionMarkdown = chatOptionMarkdown;
                 requestLog.ConversationProfileMarkdown = profileMarkdown;
                 
-                // Attempt to get ChatSessionId from context messages if available
-                if (request.ContextMessages != null && request.ContextMessages.Any())
+            // Save user message to chat session if session ID is known
+            string? userMessageId = request.MessageId;
+            if (request.ChatSessionId != null && userMessageId != null)
+            {
+                // Update the user message with the requestLog.Id
+                try
                 {
-                    // This is a bit of a hack, but might work if we have it in the request
+                    _chatSessionService.UpdateMessageLogId(request.ChatSessionId, userMessageId, requestLog.Id);
                 }
+                catch { }
+            }
 
                 _chatMessageLogService.Add(requestLog);
 

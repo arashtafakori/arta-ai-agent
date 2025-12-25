@@ -107,13 +107,34 @@ namespace Application
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatSession, chatSession.Id, enhanced);
         }
 
-        public ChatMessage AddMessage(string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null)
+        public void UpdateMessageLogId(string chatSessionId, string messageId, string logId)
+        {
+            var message = _chatMessageRepository.GetById(messageId);
+            if (message != null && message.ChatSessionId == chatSessionId)
+            {
+                message.UpdateLogId(logId);
+                _chatMessageRepository.UpdateInfo(message);
+                
+                // We also need to update it in the ChatSession object if we loaded it, but here we work with repositories.
+                // However, since ChatSession contains a list of messages, if we don't update the session's message list, it might get out of sync 
+                // if the repository implementation treats them separately (like Mongo does).
+                // In Mongo implementation, ChatSessionRepository.GetById loads messages from ChatMessage collection.
+                // So updating ChatMessage repository should be enough for next load.
+                
+                // But wait, the InMemory implementation might duplicate data or share references?
+                // InMemory implementation:
+                // ChatSessionRepository constructs ChatSession with NEW ChatMessage objects from DB.
+                // So updating the DB message entity is correct.
+            }
+        }
+
+        public ChatMessage AddMessage(string chatSessionId, MessageSender sender, string content, bool isError = false, string? errorDetails = null, string? logId = null)
         {
             var chatSession = GetById(chatSessionId, throwIfNotFound: true);
             var userId = _currentUser.UserId;
             if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
 
-            var message = ChatMessage.Create(userId, chatSessionId, sender, content, isError, errorDetails);
+            var message = ChatMessage.Create(userId, chatSessionId, sender, content, isError, errorDetails, logId);
             _chatMessageRepository.Add(message);
             chatSession.AddMessage(message);
             _chatSessionRepository.UpdateInfo(chatSession);
@@ -189,6 +210,7 @@ namespace Application
                 ["sentAt"] = message.SentAt,
                 ["isError"] = message.IsError,
                 ["errorDetails"] = message.ErrorDetails,
+                ["logId"] = message.LogId,
                 ["versionId"] = message.VersionId,
                 ["updatedAt"] = message.UpdatedAt
             };
