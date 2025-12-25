@@ -60,9 +60,8 @@ else
     builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!));
     builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationProfileRepository(mongoConn!));
     builder.Services.AddScoped<IChatOptionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatOptionRepository(mongoConn!));
-    // TODO: Add MongoDB implementations for ChatSession and ChatMessage repositories
-    builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb"));
-    builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb"));
+    builder.Services.AddScoped<IChatSessionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatSessionRepository(mongoConn!));
+    builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();

@@ -12,9 +12,6 @@ namespace Infrastructure.MongoDB
             var clientSettings = MongoClientSettings.FromUrl(mongoUrl);
             var client = new MongoClient(clientSettings);
             _database = client.GetDatabase(mongoUrl.DatabaseName);
-
-            // Ensure essential indexes are created by derived repositories
-            EnsureIndexes();
         }
 
         protected virtual void EnsureIndexes() { }
