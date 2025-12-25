@@ -50,6 +50,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "userMessage", log.UserMessage != null ? (BsonValue)log.UserMessage : BsonNull.Value },
                 { "messageType", log.MessageType.ToString() },
                 { "parentLogId", log.ParentLogId != null ? (BsonValue)log.ParentLogId : BsonNull.Value },
+                { "chatMessageLogRefId", log.ChatMessageLogRefId != null ? (BsonValue)log.ChatMessageLogRefId : BsonNull.Value },
                 { "isSuccessful", log.IsSuccessful },
                 { "resultContent", log.ResultContent != null ? (BsonValue)log.ResultContent : BsonNull.Value },
                 { "errorMessage", log.ErrorMessage != null ? (BsonValue)log.ErrorMessage : BsonNull.Value },
@@ -58,7 +59,8 @@ namespace Infrastructure.MongoDB.Repositories
                 { "totalTokens", log.TotalTokens != null ? (BsonValue)log.TotalTokens : BsonNull.Value },
                 { "executionDurationMs", log.ExecutionDurationMs },
                 { "createdAt", log.CreatedAt },
-                { "rawJsonResponse", log.RawJsonResponse != null ? (BsonValue)log.RawJsonResponse : BsonNull.Value }
+                { "rawJsonResponse", log.RawJsonResponse != null ? (BsonValue)log.RawJsonResponse : BsonNull.Value },
+                { "rawJsonRequest", log.RawJsonRequest != null ? (BsonValue)log.RawJsonRequest : BsonNull.Value }
             };
             _collection.InsertOne(doc);
         }
@@ -106,6 +108,7 @@ namespace Infrastructure.MongoDB.Repositories
                 UserMessage = doc.Contains("userMessage") && !doc["userMessage"].IsBsonNull ? doc["userMessage"].AsString : null,
                 MessageType = Enum.Parse<LogMessageType>(doc["messageType"].AsString),
                 ParentLogId = doc.Contains("parentLogId") && !doc["parentLogId"].IsBsonNull ? doc["parentLogId"].AsString : null,
+                ChatMessageLogRefId = doc.Contains("chatMessageLogRefId") && !doc["chatMessageLogRefId"].IsBsonNull ? doc["chatMessageLogRefId"].AsString : null,
                 IsSuccessful = doc["isSuccessful"].AsBoolean,
                 ResultContent = doc.Contains("resultContent") && !doc["resultContent"].IsBsonNull ? doc["resultContent"].AsString : null,
                 ErrorMessage = doc.Contains("errorMessage") && !doc["errorMessage"].IsBsonNull ? doc["errorMessage"].AsString : null,
@@ -114,7 +117,8 @@ namespace Infrastructure.MongoDB.Repositories
                 TotalTokens = doc.Contains("totalTokens") && !doc["totalTokens"].IsBsonNull ? doc["totalTokens"].AsInt32 : null,
                 ExecutionDurationMs = doc["executionDurationMs"].ToInt64(),
                 CreatedAt = doc["createdAt"].ToUniversalTime(),
-                RawJsonResponse = doc.Contains("rawJsonResponse") && !doc["rawJsonResponse"].IsBsonNull ? doc["rawJsonResponse"].AsString : null
+                RawJsonResponse = doc.Contains("rawJsonResponse") && !doc["rawJsonResponse"].IsBsonNull ? doc["rawJsonResponse"].AsString : null,
+                RawJsonRequest = doc.Contains("rawJsonRequest") && !doc["rawJsonRequest"].IsBsonNull ? doc["rawJsonRequest"].AsString : null
             };
         }
     }

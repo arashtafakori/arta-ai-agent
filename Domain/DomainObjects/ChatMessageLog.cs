@@ -32,7 +32,8 @@ namespace Domain
         /// <summary>
         /// If this is a Response log, this field points to the Id of the Request log that triggered it.
         /// </summary>
-        public string? ParentLogId { get; set; }             
+        public string? ParentLogId { get; set; }
+        public string? ChatMessageLogRefId { get; set; }      // Reference to the request log ID for response logs
 
         // --- 5. Outcome & Content ---
         public bool IsSuccessful { get; set; }               // True if the AI returned a valid result
@@ -48,6 +49,7 @@ namespace Domain
         // --- 7. Metadata ---
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string? RawJsonResponse { get; set; }         // Optional: Full JSON dump from provider for deep debugging
+        public string? RawJsonRequest { get; set; }          // Optional: Full JSON dump of the request sent to provider
     }
 
     public enum LogMessageType

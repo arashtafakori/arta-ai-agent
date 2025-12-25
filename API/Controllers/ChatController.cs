@@ -83,7 +83,8 @@ namespace API.Controllers
                 ModelId = request.ModelId,
                 UserMessage = request.Prompt,
                 MessageType = LogMessageType.Request,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                RawJsonRequest = JsonSerializer.Serialize(request)
             };
 
             try 
@@ -161,6 +162,7 @@ namespace API.Controllers
                     {
                         Id = NanoId.NewNanoId(),
                         ChatSessionId = requestLog.ChatSessionId,
+                        MessageId = requestLog.MessageId,
                         ProviderId = requestLog.ProviderId,
                         ProviderName = requestLog.ProviderName,
                         ModelId = requestLog.ModelId,
@@ -168,6 +170,7 @@ namespace API.Controllers
                         ModelVersion = requestLog.ModelVersion,
                         MessageType = LogMessageType.Response,
                         ParentLogId = requestLog.Id,
+                        ChatMessageLogRefId = requestLog.Id,
                         IsSuccessful = true,
                         ResultContent = response.Content,
                         InputTokens = response.InputTokens,
@@ -190,6 +193,7 @@ namespace API.Controllers
                     {
                         Id = NanoId.NewNanoId(),
                         ChatSessionId = requestLog.ChatSessionId,
+                        MessageId = requestLog.MessageId,
                         ProviderId = requestLog.ProviderId,
                         ProviderName = requestLog.ProviderName,
                         ModelId = requestLog.ModelId,
@@ -197,6 +201,7 @@ namespace API.Controllers
                         ModelVersion = requestLog.ModelVersion,
                         MessageType = LogMessageType.Response,
                         ParentLogId = requestLog.Id,
+                        ChatMessageLogRefId = requestLog.Id,
                         IsSuccessful = false,
                         ErrorMessage = ex.Message,
                         ExecutionDurationMs = stopwatch.ElapsedMilliseconds,

@@ -21,6 +21,7 @@ namespace Infrastructure.InMemory.Data
 
         public string MessageType { get; set; } = default!; // Request or Response
         public string? ParentLogId { get; set; }
+        public string? ChatMessageLogRefId { get; set; }
 
         public bool IsSuccessful { get; set; }
         public string? ResultContent { get; set; }
@@ -33,6 +34,7 @@ namespace Infrastructure.InMemory.Data
 
         public DateTime CreatedAt { get; set; }
         public string? RawJsonResponse { get; set; }
+        public string? RawJsonRequest { get; set; }
     }
 }
 

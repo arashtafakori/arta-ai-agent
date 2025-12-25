@@ -30,6 +30,7 @@ namespace Infrastructure.InMemory
                 UserMessage = log.UserMessage,
                 MessageType = log.MessageType.ToString(),
                 ParentLogId = log.ParentLogId,
+                ChatMessageLogRefId = log.ChatMessageLogRefId,
                 IsSuccessful = log.IsSuccessful,
                 ResultContent = log.ResultContent,
                 ErrorMessage = log.ErrorMessage,
@@ -38,7 +39,8 @@ namespace Infrastructure.InMemory
                 TotalTokens = log.TotalTokens,
                 ExecutionDurationMs = log.ExecutionDurationMs,
                 CreatedAt = log.CreatedAt,
-                RawJsonResponse = log.RawJsonResponse
+                RawJsonResponse = log.RawJsonResponse,
+                RawJsonRequest = log.RawJsonRequest
             });
             _db.SaveChanges();
         }
@@ -88,6 +90,7 @@ namespace Infrastructure.InMemory
                 UserMessage = m.UserMessage,
                 MessageType = m.MessageType == "Request" ? LogMessageType.Request : LogMessageType.Response,
                 ParentLogId = m.ParentLogId,
+                ChatMessageLogRefId = m.ChatMessageLogRefId,
                 IsSuccessful = m.IsSuccessful,
                 ResultContent = m.ResultContent,
                 ErrorMessage = m.ErrorMessage,
@@ -96,7 +99,8 @@ namespace Infrastructure.InMemory
                 TotalTokens = m.TotalTokens,
                 ExecutionDurationMs = m.ExecutionDurationMs,
                 CreatedAt = m.CreatedAt,
-                RawJsonResponse = m.RawJsonResponse
+                RawJsonResponse = m.RawJsonResponse,
+                RawJsonRequest = m.RawJsonRequest
             };
         }
     }
