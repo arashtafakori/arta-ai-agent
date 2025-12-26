@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace API.Seeders
 {
-    public class ChatOptionsSeeder : BackgroundService
+    public class ChatOptionsSeeder
     {
         private readonly IServiceProvider _services;
         private readonly ILogger<ChatOptionsSeeder> _logger;
@@ -24,7 +24,7 @@ namespace API.Seeders
             _logger = logger;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        public async Task SeedAsync(string profileName, CancellationToken stoppingToken = default)
         {
             using var scope = _services.CreateScope();
 
@@ -46,7 +46,7 @@ namespace API.Seeders
                 return;
             }
 
-            if (chatOptionService.ListRaw().Any())
+            if (chatOptionService.ListRaw().Any(a => string.Equals(a.Profile, profileName, StringComparison.OrdinalIgnoreCase)))
             {
                 return;
             }
@@ -128,4 +128,5 @@ namespace API.Seeders
         }
     }
 }
+
 

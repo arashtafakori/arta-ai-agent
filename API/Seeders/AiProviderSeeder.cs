@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace API.Seeders
 {
-    public class AiProviderSeeder : BackgroundService
+    public class AiProviderSeeder
     {
         private readonly IServiceProvider _services;
 
@@ -21,7 +21,7 @@ namespace API.Seeders
             _services = services;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        public async Task SeedAsync(string profileName, CancellationToken stoppingToken = default)
         {
             using var scope = _services.CreateScope();
             var repositoryType = Environment.GetEnvironmentVariable("REPOSITORY_TYPE") ?? "InMemory";
@@ -51,12 +51,12 @@ namespace API.Seeders
                 return;
             }
             
-            if (provider.List().Any())
+            if (provider.List().Any(a => string.Equals(a.Profile, profileName, StringComparison.OrdinalIgnoreCase)))
                 return;
 
             foreach (var item in items)
             {
-                var existing = provider.List().FirstOrDefault(a => string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
+                var existing = provider.List().FirstOrDefault(a => string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase) && string.Equals(a.Profile, profileName, StringComparison.OrdinalIgnoreCase));
                 if (existing == null)
                 {
                     try

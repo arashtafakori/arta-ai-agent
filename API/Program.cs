@@ -84,13 +84,16 @@ builder.Services.AddScoped<API.Services.VertexImagen4ForImageGenerationAiProvide
 builder.Services.AddScoped<API.Services.VertexImagen4FastForImageGenerationAiProviderService>();
 builder.Services.AddScoped<API.Services.GoogleCloudTextToSpeechAiProviderService>();
 
+// Seeders
+builder.Services.AddScoped<API.Seeders.AiProviderSeeder>();
+builder.Services.AddScoped<API.Seeders.ConversationProfilesSeeder>();
+builder.Services.AddScoped<API.Seeders.ChatOptionsSeeder>();
+
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";
 // Disable seeding when using InMemory repositories (e.g., during tests)
 if (!disableSeeders && !string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase))
 {
-    builder.Services.AddHostedService<API.Seeders.AiProviderSeeder>();
-    builder.Services.AddHostedService<API.Seeders.ConversationProfilesSeeder>();
-    builder.Services.AddHostedService<API.Seeders.ChatOptionsSeeder>();
+    builder.Services.AddHostedService<API.Seeders.StartupSeeder>();
 }
 
 builder.Services.AddHostedService<Application.Background.TemporaryChatCleanupService>();

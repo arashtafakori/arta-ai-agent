@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace API.Seeders
 {
-    public class ConversationProfilesSeeder : BackgroundService
+    public class ConversationProfilesSeeder
     {
         private readonly IServiceProvider _services;
         private readonly ILogger<ConversationProfilesSeeder> _logger;
@@ -24,7 +24,7 @@ namespace API.Seeders
             _logger = logger;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        public async Task SeedAsync(string profileName, CancellationToken stoppingToken = default)
         {
             using var scope = _services.CreateScope();
 
@@ -48,7 +48,7 @@ namespace API.Seeders
             }
 
             // Do not seed when profiles already exist
-            if (profileService.ListRaw().Any())
+            if (profileService.ListRaw().Any(a => string.Equals(a.Profile, profileName, StringComparison.OrdinalIgnoreCase)))
             {
                 return;
             }
