@@ -15,6 +15,7 @@ namespace Application
         private readonly IConversationProfileRepository _profiles;
         private readonly IChronicleClient _chronicleClient;
         private readonly IStringLocalizer<SharedResources> _localizer;
+        private readonly ICurrentUserService _currentUserService;
 
         private readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
@@ -25,11 +26,13 @@ namespace Application
         public ConversationProfileService(
             IConversationProfileRepository profiles,
             IChronicleClient chronicleClient,
-            IStringLocalizer<SharedResources> localizer)
+            IStringLocalizer<SharedResources> localizer,
+            ICurrentUserService currentUserService)
         {
             _profiles = profiles;
             _chronicleClient = chronicleClient;
             _localizer = localizer;
+            _currentUserService = currentUserService;
         }
 
         public IEnumerable<ConversationProfile> ListRaw() => _profiles.GetAll();
@@ -53,7 +56,7 @@ namespace Application
             // Check uniqueness for the name
             CheckNameUniqueness(profileName);
 
-            var profile = ConversationProfile.CreateBase(userId, profileName, enabled: true, description: description);
+            var profile = ConversationProfile.CreateBase(_currentUserService.Profile ?? string.Empty, userId, profileName, enabled: true, description: description);
             _profiles.Add(profile);
 
             var json = SerializeSnapshot(profile);
@@ -79,6 +82,7 @@ namespace Application
             // Save previous state for change tracking
             var previousProfile = new ConversationProfile(
                 profile.Id,
+                profile.Profile,
                 profile.UserId,
                 profile.Name,
                 profile.Enabled,
@@ -199,6 +203,7 @@ namespace Application
 
             var profile = new ConversationProfile(
                 id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                profile: _currentUserService.Profile ?? string.Empty,
                 userId: userId,
                 name: name,
                 enabled: enabled,
@@ -297,6 +302,7 @@ namespace Application
 
             var profile = new ConversationProfile(
                 id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                profile: _currentUserService.Profile ?? string.Empty,
                 userId: userId,
                 name: name,
                 enabled: enabled,

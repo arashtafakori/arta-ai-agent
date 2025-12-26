@@ -11,9 +11,11 @@ namespace Infrastructure.MongoDB.Repositories
     public class MongoAiProviderRepository : MongoRepositoryBase, IAiProviderRepository
     {
         private readonly IMongoCollection<BsonDocument> _collection;
+        private readonly ICurrentUserService _currentUserService;
 
-        public MongoAiProviderRepository(string connectionString) : base(connectionString)
+        public MongoAiProviderRepository(string connectionString, ICurrentUserService currentUserService) : base(connectionString)
         {
+            _currentUserService = currentUserService;
             _collection = _database.GetCollection<BsonDocument>("ai_providers");
             EnsureIndexes();
         }
@@ -21,15 +23,20 @@ namespace Infrastructure.MongoDB.Repositories
         protected override void EnsureIndexes()
         {
             var indexKeysName = Builders<BsonDocument>.IndexKeys.Ascending("name");
-            _database.GetCollection<BsonDocument>("ai_providers").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = true }));
+            _database.GetCollection<BsonDocument>("ai_providers").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysName, new CreateIndexOptions { Unique = false }));
             
             var indexKeysOrder = Builders<BsonDocument>.IndexKeys.Ascending("order");
             _database.GetCollection<BsonDocument>("ai_providers").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysOrder, new CreateIndexOptions { Unique = false }));
+
+            var indexKeysProfile = Builders<BsonDocument>.IndexKeys.Ascending("profile");
+            _database.GetCollection<BsonDocument>("ai_providers").Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysProfile));
         }
 
         public IEnumerable<AiProvider> GetAll()
         {
-            return _collection.Find(new BsonDocument())
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.Eq("profile", profile);
+            return _collection.Find(filter)
                 .Sort(Builders<BsonDocument>.Sort.Ascending("order"))
                 .ToList()
                 .Select(MapToDomain);
@@ -37,14 +44,22 @@ namespace Infrastructure.MongoDB.Repositories
 
         public AiProvider? GetById(string id)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             var doc = _collection.Find(filter).FirstOrDefault();
             return doc == null ? null : MapToDomain(doc);
         }
 
         public AiProvider? GetByName(string name)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("name", name);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("name", name),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             var doc = _collection.Find(filter).FirstOrDefault();
             return doc == null ? null : MapToDomain(doc);
         }
@@ -54,6 +69,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", aiProvider.Id },
+                { "profile", aiProvider.Profile },
                 { "provider", aiProvider.Provider },
                 { "name", aiProvider.Name },
                 { "configuration", aiProvider.Configuration != null ? BsonDocument.Parse(aiProvider.Configuration) : BsonNull.Value },
@@ -67,13 +83,21 @@ namespace Infrastructure.MongoDB.Repositories
 
         public void Remove(AiProvider aiProvider)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", aiProvider.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", aiProvider.Id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             _collection.DeleteOne(filter);
         }
 
         public void UpdateInfo(AiProvider aiProvider)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", aiProvider.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", aiProvider.Id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             var update = Builders<BsonDocument>.Update
                 .Set("provider", aiProvider.Provider)
                 .Set("name", aiProvider.Name)
@@ -88,14 +112,16 @@ namespace Infrastructure.MongoDB.Repositories
 
         public void Clear()
         {
-            _database.DropCollection("ai_providers");
-            EnsureIndexes();
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.Eq("profile", profile);
+            _collection.DeleteMany(filter);
         }
 
         private static AiProvider MapToDomain(BsonDocument doc)
         {
             return new AiProvider(
                 doc["_id"].AsString,
+                doc.Contains("profile") && !doc["profile"].IsBsonNull ? doc["profile"].AsString : string.Empty,
                 doc.Contains("provider") && !doc["provider"].IsBsonNull ? doc["provider"].AsString : string.Empty,
                 doc["name"].AsString,
                 doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].ToJson() : null,

@@ -10,6 +10,7 @@ namespace Domain
     {
         // --- 1. Basic Identifiers ---
         public string Id { get; set; } = default!;          // Unique ID for this log entry (NanoId)
+        public string Profile { get; set; } = string.Empty;
         public string ChatSessionId { get; set; } = default!; // The session this log belongs to
         public string? MessageId { get; set; }               // The ID of the actual ChatMessage record shown to the user
         public string? UserId { get; set; }                  // The user who initiated the request

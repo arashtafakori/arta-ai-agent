@@ -9,7 +9,12 @@ namespace Infrastructure.InMemory
 {
     public class InMemoryChatMessageLogRepository : AiAgentInMemoryRepositoryBase, IChatMessageLogRepository
     {
-        public InMemoryChatMessageLogRepository(string databaseName) : base(databaseName) { }
+        private readonly ICurrentUserService _currentUserService;
+
+        public InMemoryChatMessageLogRepository(string databaseName, ICurrentUserService currentUserService) : base(databaseName)
+        {
+            _currentUserService = currentUserService;
+        }
 
         public void Add(ChatMessageLog log)
         {
@@ -21,7 +26,8 @@ namespace Infrastructure.InMemory
         public void Update(ChatMessageLog log)
         {
             _db.Database.EnsureCreated();
-            var existing = _db.ChatMessageLogs.FirstOrDefault(x => x.Id == log.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var existing = _db.ChatMessageLogs.FirstOrDefault(x => x.Id == log.Id && x.Profile == profile);
             if (existing != null)
             {
                 // Update the entity fields
@@ -55,15 +61,17 @@ namespace Infrastructure.InMemory
         public ChatMessageLog? GetById(string id)
         {
             _db.Database.EnsureCreated();
-            var m = _db.ChatMessageLogs.AsNoTracking().FirstOrDefault(x => x.Id == id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var m = _db.ChatMessageLogs.AsNoTracking().FirstOrDefault(x => x.Id == id && x.Profile == profile);
             return m == null ? null : MapToDomain(m);
         }
 
         public IEnumerable<ChatMessageLog> GetByChatSessionId(string chatSessionId)
         {
             _db.Database.EnsureCreated();
+            var profile = _currentUserService.Profile ?? string.Empty;
             return _db.ChatMessageLogs.AsNoTracking()
-                .Where(m => m.ChatSessionId == chatSessionId)
+                .Where(m => m.ChatSessionId == chatSessionId && m.Profile == profile)
                 .OrderBy(m => m.CreatedAt)
                 .Select(m => MapToDomain(m))
                 .ToList();
@@ -72,8 +80,9 @@ namespace Infrastructure.InMemory
         public IEnumerable<ChatMessageLog> GetByMessageId(string messageId)
         {
             _db.Database.EnsureCreated();
+            var profile = _currentUserService.Profile ?? string.Empty;
             return _db.ChatMessageLogs.AsNoTracking()
-                .Where(m => m.MessageId == messageId)
+                .Where(m => m.MessageId == messageId && m.Profile == profile)
                 .OrderBy(m => m.CreatedAt)
                 .Select(m => MapToDomain(m))
                 .ToList();
@@ -82,7 +91,8 @@ namespace Infrastructure.InMemory
         public void RemoveByChatSessionId(string chatSessionId)
         {
             _db.Database.EnsureCreated();
-            var toRemove = _db.ChatMessageLogs.Where(m => m.ChatSessionId == chatSessionId).ToList();
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var toRemove = _db.ChatMessageLogs.Where(m => m.ChatSessionId == chatSessionId && m.Profile == profile).ToList();
             if (toRemove.Any())
             {
                 _db.ChatMessageLogs.RemoveRange(toRemove);
@@ -93,7 +103,8 @@ namespace Infrastructure.InMemory
         public void RemoveByMessageId(string messageId)
         {
             _db.Database.EnsureCreated();
-            var toRemove = _db.ChatMessageLogs.Where(m => m.MessageId == messageId).ToList();
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var toRemove = _db.ChatMessageLogs.Where(m => m.MessageId == messageId && m.Profile == profile).ToList();
             if (toRemove.Any())
             {
                 _db.ChatMessageLogs.RemoveRange(toRemove);
@@ -106,6 +117,7 @@ namespace Infrastructure.InMemory
             return new ChatMessageLog
             {
                 Id = m.Id,
+                Profile = m.Profile,
                 ChatSessionId = m.ChatSessionId,
                 MessageId = m.MessageId,
                 UserId = m.UserId,
@@ -139,6 +151,7 @@ namespace Infrastructure.InMemory
             return new ChatMessageLogEntity
             {
                 Id = log.Id,
+                Profile = log.Profile,
                 ChatSessionId = log.ChatSessionId,
                 MessageId = log.MessageId,
                 UserId = log.UserId,

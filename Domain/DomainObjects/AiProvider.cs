@@ -7,6 +7,7 @@ namespace Domain
     public class AiProvider
     {
         public string Id { get; }
+        public string Profile { get; private set; }
         public string Provider { get; private set; }
         public string Name { get; private set; }
         public string? Configuration { get; private set; }
@@ -15,7 +16,7 @@ namespace Domain
         public string VersionId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
 
-        public AiProvider(string id, string provider, string name, string? configuration, bool isEnabled, int order)
+        public AiProvider(string id, string profile, string provider, string name, string? configuration, bool isEnabled, int order)
         {
             // Validate Provider
             if (string.IsNullOrWhiteSpace(provider))
@@ -34,6 +35,7 @@ namespace Domain
                 throw new EntityFieldLengthOutOfRangeException(DomainObjectsNames.AiProvider, nameof(Configuration), 0, 20000);
 
             Id = id;
+            Profile = string.IsNullOrWhiteSpace(profile) ? string.Empty : profile.Trim();
             Provider = provider.Trim();
             Name = name.Trim();
             Configuration = string.IsNullOrWhiteSpace(configuration) ? null : configuration.Trim();
@@ -43,9 +45,10 @@ namespace Domain
             UpdatedAt = DateTime.UtcNow;
         }
 
-        public AiProvider(string id, string provider, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
+        public AiProvider(string id, string profile, string provider, string name, string? configuration, bool isEnabled, int order, string versionId, DateTime updatedAt)
         {
             Id = id;
+            Profile = profile;
             Provider = provider;
             Name = name;
             Configuration = configuration;
@@ -55,10 +58,10 @@ namespace Domain
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static AiProvider Create(string provider, string name, string? configuration, bool isEnabled, int order)
+        public static AiProvider Create(string profile, string provider, string name, string? configuration, bool isEnabled, int order)
         {
             var id = NanoId.NewNanoId();
-            return new AiProvider(id, provider, name, configuration, isEnabled, order);
+            return new AiProvider(id, profile, provider, name, configuration, isEnabled, order);
         }
 
         public void UpdateInfo(string? provider, string? name, string? configuration, bool? isEnabled, int? order)

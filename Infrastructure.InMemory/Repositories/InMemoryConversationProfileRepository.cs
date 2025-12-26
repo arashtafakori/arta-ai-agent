@@ -8,13 +8,18 @@ namespace Infrastructure.InMemory
 {
     public class InMemoryConversationProfileRepository : AiAgentInMemoryRepositoryBase, IConversationProfileRepository
     {
-        public InMemoryConversationProfileRepository(string databaseName) : base(databaseName)
+        private readonly ICurrentUserService _currentUserService;
+
+        public InMemoryConversationProfileRepository(string databaseName, ICurrentUserService currentUserService) : base(databaseName)
         {
+            _currentUserService = currentUserService;
         }
 
         public IEnumerable<ConversationProfile> GetAll()
         {
+            var profile = _currentUserService.Profile ?? string.Empty;
             return _db.ConversationProfiles
+                .Where(p => p.Profile == profile)
                 .OrderByDescending(p => p.UpdatedAt)
                 .Select(FromEntity)
                 .ToList();
@@ -22,7 +27,8 @@ namespace Infrastructure.InMemory
 
         public ConversationProfile? GetById(string id)
         {
-            var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == id && x.Profile == profile);
             return e == null ? null : FromEntity(e);
         }
 
@@ -34,7 +40,8 @@ namespace Infrastructure.InMemory
 
         public void Update(ConversationProfile profile)
         {
-            var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == profile.Id);
+            var currentProfile = _currentUserService.Profile ?? string.Empty;
+            var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == profile.Id && x.Profile == currentProfile);
             if (e != null)
             {
                 e.UserId = profile.UserId;
@@ -49,7 +56,8 @@ namespace Infrastructure.InMemory
 
         public void Remove(ConversationProfile profile)
         {
-            var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == profile.Id);
+            var currentProfile = _currentUserService.Profile ?? string.Empty;
+            var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == profile.Id && x.Profile == currentProfile);
             if (e != null)
             {
                 _db.ConversationProfiles.Remove(e);
@@ -59,13 +67,16 @@ namespace Infrastructure.InMemory
 
         public void Clear()
         {
-            _db.ConversationProfiles.RemoveRange(_db.ConversationProfiles);
+            var currentProfile = _currentUserService.Profile ?? string.Empty;
+            var entities = _db.ConversationProfiles.Where(p => p.Profile == currentProfile);
+            _db.ConversationProfiles.RemoveRange(entities);
             _db.SaveChanges();
         }
 
         private static ConversationProfileEntity ToEntity(ConversationProfile p) => new ConversationProfileEntity
         {
             Id = p.Id,
+            Profile = p.Profile,
             UserId = p.UserId,
             Name = p.Name,
             Enabled = p.Enabled,
@@ -75,6 +86,6 @@ namespace Infrastructure.InMemory
         };
 
         private static ConversationProfile FromEntity(ConversationProfileEntity e) =>
-            new ConversationProfile(e.Id, e.UserId, e.Name, e.Enabled, e.PayloadJson, e.Description, e.UpdatedAt);
+            new ConversationProfile(e.Id, e.Profile, e.UserId, e.Name, e.Enabled, e.PayloadJson, e.Description, e.UpdatedAt);
     }
 }

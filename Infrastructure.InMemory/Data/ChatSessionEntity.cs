@@ -7,6 +7,7 @@ namespace Infrastructure.InMemory.Data
     {
         [Key]
         public string Id { get; set; } = default!;
+        public string Profile { get; set; } = string.Empty;
         public string UserId { get; set; } = default!;
         public string? Title { get; set; }
         public string? LastSummary { get; set; }

@@ -9,6 +9,7 @@ namespace Domain
     public class ChatSession
     {
         public string Id { get; }
+        public string Profile { get; }
         public string UserId { get; }
         public string? Title { get; private set; }
         public string? LastSummary { get; private set; }
@@ -20,9 +21,10 @@ namespace Domain
         private readonly List<ChatMessage> _messages = new();
         public IReadOnlyList<ChatMessage> Messages => _messages.AsReadOnly();
 
-        public ChatSession(string id, string userId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
+        public ChatSession(string id, string profile, string userId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
         {
             Id = id;
+            Profile = string.IsNullOrWhiteSpace(profile) ? string.Empty : profile.Trim();
             UserId = userId;
             Title = title;
             LastSummary = lastSummary;
@@ -38,11 +40,12 @@ namespace Domain
             }
         }
 
-        public static ChatSession Create(string userId, string? title = null, bool isTemporaryChat = false)
+        public static ChatSession Create(string profile, string userId, string? title = null, bool isTemporaryChat = false)
         {
             var id = NanoId.NewNanoId();
             return new ChatSession(
                 id: id,
+                profile: profile,
                 userId: userId,
                 title: title,
                 lastSummary: null,

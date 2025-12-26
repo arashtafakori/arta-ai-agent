@@ -12,6 +12,7 @@ namespace Application
     {
         private readonly IChatOptionRepository _chatOptions;
         private readonly IChronicleClient _chronicleClient;
+        private readonly ICurrentUserService _currentUserService;
 
         private readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
@@ -21,10 +22,12 @@ namespace Application
 
         public ChatOptionService(
             IChatOptionRepository chatOptions,
-            IChronicleClient chronicleClient)
+            IChronicleClient chronicleClient,
+            ICurrentUserService currentUserService)
         {
             _chatOptions = chatOptions;
             _chronicleClient = chronicleClient;
+            _currentUserService = currentUserService;
         }
 
         public IEnumerable<ChatOption> ListRaw() => _chatOptions.GetAll();
@@ -44,7 +47,7 @@ namespace Application
 
             CheckNameUniqueness(name);
 
-            var chatOption = ChatOption.CreateBase(userId, name, enabled, @protected, description: description);
+            var chatOption = ChatOption.CreateBase(_currentUserService.Profile ?? string.Empty, userId, name, enabled, @protected, description: description);
             _chatOptions.Add(chatOption);
 
             var json = SerializeSnapshot(chatOption);
@@ -66,6 +69,7 @@ namespace Application
 
             var chatOption = new ChatOption(
                 id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                profile: _currentUserService.Profile ?? string.Empty,
                 userId: userId,
                 name: name,
                 enabled: enabled,
@@ -122,6 +126,7 @@ namespace Application
 
             var chatOption = new ChatOption(
                 id: Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                profile: _currentUserService.Profile ?? string.Empty,
                 userId: userId,
                 name: name,
                 enabled: enabled,
@@ -160,6 +165,7 @@ namespace Application
 
             var previousChatOption = new ChatOption(
                 chatOption.Id,
+                chatOption.Profile,
                 chatOption.UserId,
                 chatOption.Name,
                 chatOption.Enabled,

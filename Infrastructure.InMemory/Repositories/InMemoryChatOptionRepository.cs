@@ -8,19 +8,24 @@ namespace Infrastructure.InMemory
 {
     public class InMemoryChatOptionRepository : AiAgentInMemoryRepositoryBase, IChatOptionRepository
     {
-        public InMemoryChatOptionRepository(string databaseName) : base(databaseName)
+        private readonly ICurrentUserService _currentUserService;
+
+        public InMemoryChatOptionRepository(string databaseName, ICurrentUserService currentUserService) : base(databaseName)
         {
+            _currentUserService = currentUserService;
         }
 
         public ChatOption? GetById(string id)
         {
-            var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == id && x.Profile == profile);
             return entity == null ? null : MapToDomain(entity);
         }
 
         public IEnumerable<ChatOption> GetAll()
         {
-            return _db.ChatOptions.Select(MapToDomain).ToList();
+            var profile = _currentUserService.Profile ?? string.Empty;
+            return _db.ChatOptions.Where(x => x.Profile == profile).Select(MapToDomain).ToList();
         }
 
         public void Add(ChatOption chatOption)
@@ -32,7 +37,8 @@ namespace Infrastructure.InMemory
 
         public void Update(ChatOption chatOption)
         {
-            var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == chatOption.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == chatOption.Id && x.Profile == profile);
             if (entity != null)
             {
                 entity.Name = chatOption.Name;
@@ -47,7 +53,8 @@ namespace Infrastructure.InMemory
 
         public void Remove(ChatOption chatOption)
         {
-            var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == chatOption.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == chatOption.Id && x.Profile == profile);
             if (entity != null)
             {
                 _db.ChatOptions.Remove(entity);
@@ -59,6 +66,7 @@ namespace Infrastructure.InMemory
         {
             return new ChatOption(
                 entity.Id,
+                entity.Profile,
                 entity.UserId,
                 entity.Name,
                 entity.Enabled,
@@ -73,6 +81,7 @@ namespace Infrastructure.InMemory
             return new ChatOptionEntity
             {
                 Id = domain.Id,
+                Profile = domain.Profile,
                 UserId = domain.UserId,
                 Name = domain.Name,
                 Enabled = domain.Enabled,
@@ -84,4 +93,5 @@ namespace Infrastructure.InMemory
         }
     }
 }
+
 

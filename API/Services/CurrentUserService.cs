@@ -22,6 +22,14 @@ namespace API.Services
 					?? user?.FindFirst("user_id")?.Value;
 			}
 		}
+
+		public string? Profile
+		{
+			get
+			{
+				return _httpContextAccessor.HttpContext?.Request.Headers["ai_agent_profile"].ToString();
+			}
+		}
 	}
 }
 

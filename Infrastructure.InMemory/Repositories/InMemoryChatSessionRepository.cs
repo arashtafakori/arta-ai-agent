@@ -9,16 +9,24 @@ namespace Infrastructure.InMemory
 {
     public class InMemoryChatSessionRepository : AiAgentInMemoryRepositoryBase, IChatSessionRepository
     {
-        public InMemoryChatSessionRepository(string databaseName) : base(databaseName) { }
+        private readonly ICurrentUserService _currentUserService;
+
+        public InMemoryChatSessionRepository(string databaseName, ICurrentUserService currentUserService) : base(databaseName)
+        {
+            _currentUserService = currentUserService;
+        }
 
         public IEnumerable<ChatSession> GetAll()
         {
             _db.Database.EnsureCreated();
+            var profile = _currentUserService.Profile ?? string.Empty;
             return _db.ChatSessions.AsNoTracking()
+                .Where(cs => cs.Profile == profile)
                 .OrderByDescending(cs => cs.IsPinned)
                 .ThenByDescending(cs => cs.UpdatedAt)
                 .Select(cs => new ChatSession(
                     cs.Id,
+                    cs.Profile,
                     cs.UserId,
                     cs.Title,
                     cs.LastSummary,
@@ -28,10 +36,11 @@ namespace Infrastructure.InMemory
                     cs.UpdatedAt,
                     cs.CreatedAt,
                     _db.ChatMessages
-                        .Where(m => m.ChatSessionId == cs.Id)
+                        .Where(m => m.ChatSessionId == cs.Id && m.Profile == profile)
                         .OrderBy(m => m.SentAt)
                         .Select(m => new ChatMessage(
                             m.Id,
+                            m.Profile,
                             m.UserId,
                             m.ChatSessionId,
                             m.Sender == "User" ? MessageSender.User : MessageSender.AI,
@@ -51,12 +60,14 @@ namespace Infrastructure.InMemory
         public IEnumerable<ChatSession> GetByUserId(string userId)
         {
             _db.Database.EnsureCreated();
+            var profile = _currentUserService.Profile ?? string.Empty;
             return _db.ChatSessions.AsNoTracking()
-                .Where(cs => cs.UserId == userId)
+                .Where(cs => cs.UserId == userId && cs.Profile == profile)
                 .OrderByDescending(cs => cs.IsPinned)
                 .ThenByDescending(cs => cs.UpdatedAt)
                 .Select(cs => new ChatSession(
                     cs.Id,
+                    cs.Profile,
                     cs.UserId,
                     cs.Title,
                     cs.LastSummary,
@@ -66,10 +77,11 @@ namespace Infrastructure.InMemory
                     cs.UpdatedAt,
                     cs.CreatedAt,
                     _db.ChatMessages
-                        .Where(m => m.ChatSessionId == cs.Id)
+                        .Where(m => m.ChatSessionId == cs.Id && m.Profile == profile)
                         .OrderBy(m => m.SentAt)
                         .Select(m => new ChatMessage(
                             m.Id,
+                            m.Profile,
                             m.UserId,
                             m.ChatSessionId,
                             m.Sender == "User" ? MessageSender.User : MessageSender.AI,
@@ -89,14 +101,16 @@ namespace Infrastructure.InMemory
         public ChatSession? GetById(string id)
         {
             _db.Database.EnsureCreated();
-            var cs = _db.ChatSessions.AsNoTracking().FirstOrDefault(x => x.Id == id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var cs = _db.ChatSessions.AsNoTracking().FirstOrDefault(x => x.Id == id && x.Profile == profile);
             if (cs == null) return null;
 
             var messages = _db.ChatMessages
-                .Where(m => m.ChatSessionId == id)
+                .Where(m => m.ChatSessionId == id && m.Profile == profile)
                 .OrderBy(m => m.SentAt)
                 .Select(m => new ChatMessage(
                     m.Id,
+                    m.Profile,
                     m.UserId,
                     m.ChatSessionId,
                     m.Sender == "User" ? MessageSender.User : MessageSender.AI,
@@ -112,6 +126,7 @@ namespace Infrastructure.InMemory
 
             return new ChatSession(
                 cs.Id,
+                cs.Profile,
                 cs.UserId,
                 cs.Title,
                 cs.LastSummary,
@@ -130,6 +145,7 @@ namespace Infrastructure.InMemory
             _db.ChatSessions.Add(new ChatSessionEntity
             {
                 Id = chatSession.Id,
+                Profile = chatSession.Profile,
                 UserId = chatSession.UserId,
                 Title = chatSession.Title,
                 LastSummary = chatSession.LastSummary,
@@ -146,6 +162,7 @@ namespace Infrastructure.InMemory
                 _db.ChatMessages.Add(new ChatMessageEntity
                 {
                     Id = message.Id,
+                    Profile = message.Profile,
                     UserId = message.UserId,
                     ChatSessionId = message.ChatSessionId,
                     Sender = message.Sender.ToString(),
@@ -165,16 +182,17 @@ namespace Infrastructure.InMemory
         public void Remove(ChatSession chatSession)
         {
             _db.Database.EnsureCreated();
+            var profile = _currentUserService.Profile ?? string.Empty;
             
             // Remove logs first
-            var logs = _db.ChatMessageLogs.Where(l => l.ChatSessionId == chatSession.Id).ToList();
+            var logs = _db.ChatMessageLogs.Where(l => l.ChatSessionId == chatSession.Id && l.Profile == profile).ToList();
             if (logs.Any()) _db.ChatMessageLogs.RemoveRange(logs);
 
             // Remove messages first (EF should handle this if cascade is on, but let's be explicit)
-            var messages = _db.ChatMessages.Where(m => m.ChatSessionId == chatSession.Id).ToList();
+            var messages = _db.ChatMessages.Where(m => m.ChatSessionId == chatSession.Id && m.Profile == profile).ToList();
             if (messages.Any()) _db.ChatMessages.RemoveRange(messages);
 
-            var entity = _db.ChatSessions.Local.FirstOrDefault(e => e.Id == chatSession.Id) ?? new ChatSessionEntity { Id = chatSession.Id };
+            var entity = _db.ChatSessions.Local.FirstOrDefault(e => e.Id == chatSession.Id && e.Profile == profile) ?? new ChatSessionEntity { Id = chatSession.Id, Profile = profile };
             if (_db.Entry(entity).State == EntityState.Detached)
             {
                 _db.Attach(entity);
@@ -186,7 +204,8 @@ namespace Infrastructure.InMemory
         public void UpdateInfo(ChatSession chatSession)
         {
             _db.Database.EnsureCreated();
-            var entity = _db.ChatSessions.FirstOrDefault(e => e.Id == chatSession.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var entity = _db.ChatSessions.FirstOrDefault(e => e.Id == chatSession.Id && e.Profile == profile);
             if (entity == null) return;
             entity.Title = chatSession.Title;
             entity.LastSummary = chatSession.LastSummary;
@@ -198,9 +217,13 @@ namespace Infrastructure.InMemory
 
         public void Clear()
         {
-            _db.ChatSessions.RemoveRange(_db.ChatSessions);
-            _db.ChatMessages.RemoveRange(_db.ChatMessages);
-            _db.ChatMessageLogs.RemoveRange(_db.ChatMessageLogs);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var sessions = _db.ChatSessions.Where(cs => cs.Profile == profile);
+            var messages = _db.ChatMessages.Where(m => m.Profile == profile);
+            var logs = _db.ChatMessageLogs.Where(l => l.Profile == profile);
+            _db.ChatSessions.RemoveRange(sessions);
+            _db.ChatMessages.RemoveRange(messages);
+            _db.ChatMessageLogs.RemoveRange(logs);
             _db.SaveChanges();
         }
     }

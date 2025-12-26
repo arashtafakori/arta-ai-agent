@@ -5,6 +5,7 @@ namespace Infrastructure.InMemory.Data
     public class ChatOptionEntity
     {
         public string Id { get; set; } = default!;
+        public string Profile { get; set; } = string.Empty;
         public string UserId { get; set; } = default!;
         public string Name { get; set; } = default!;
         public bool Enabled { get; set; } = true;
@@ -14,4 +15,5 @@ namespace Infrastructure.InMemory.Data
         public DateTime UpdatedAt { get; set; }
     }
 }
+
 

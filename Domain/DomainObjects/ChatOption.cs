@@ -7,6 +7,7 @@ namespace Domain
     public class ChatOption
     {
         public string Id { get; }
+        public string Profile { get; private set; }
         public string UserId { get; private set; }
         public DateTime UpdatedAt { get; private set; }
         public string Name { get; private set; }
@@ -17,6 +18,7 @@ namespace Domain
 
         public ChatOption(
             string id,
+            string profile,
             string userId,
             string name,
             bool enabled,
@@ -25,6 +27,7 @@ namespace Domain
             string? description = null)
             : this(
                 id,
+                profile,
                 userId,
                 name,
                 enabled,
@@ -37,6 +40,7 @@ namespace Domain
 
         public ChatOption(
             string id,
+            string profile,
             string userId,
             string name,
             bool enabled,
@@ -47,6 +51,7 @@ namespace Domain
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
 
+            Profile = string.IsNullOrWhiteSpace(profile) ? string.Empty : profile.Trim();
             UserId = NormalizeRequired(userId, nameof(UserId), DomainConstraints.Length100);
             Name = NormalizeRequired(name, nameof(Name), DomainConstraints.Length250);
             Enabled = enabled;
@@ -57,11 +62,12 @@ namespace Domain
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static ChatOption CreateBase(string userId, string name, bool enabled = true, bool @protected = false, string? payloadJson = null, string? description = null)
+        public static ChatOption CreateBase(string profile, string userId, string name, bool enabled = true, bool @protected = false, string? payloadJson = null, string? description = null)
         {
             var id = NanoId.NewNanoId();
             return new ChatOption(
                 id,
+                profile: profile,
                 userId: userId,
                 name: name,
                 enabled: enabled,
@@ -145,4 +151,5 @@ namespace Domain
         Duplicated
     }
 }
+
 

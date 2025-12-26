@@ -61,7 +61,7 @@ namespace Application
             var userId = _currentUser.UserId;
             if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
 
-            var chatSession = ChatSession.Create(userId, title, isTemporaryChat);
+            var chatSession = ChatSession.Create(_currentUser.Profile ?? string.Empty, userId, title, isTemporaryChat);
             _chatSessionRepository.Add(chatSession);
 
             var json = SerializeSnapshot(chatSession);
@@ -138,7 +138,7 @@ namespace Application
             var userId = _currentUser.UserId;
             if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
 
-            var message = ChatMessage.Create(userId, chatSessionId, sender, content, isError, errorDetails, logId);
+            var message = ChatMessage.Create(_currentUser.Profile ?? string.Empty, userId, chatSessionId, sender, content, isError, errorDetails, logId);
             _chatMessageRepository.Add(message);
             chatSession.AddMessage(message);
             _chatSessionRepository.UpdateInfo(chatSession);

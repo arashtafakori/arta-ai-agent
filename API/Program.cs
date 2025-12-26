@@ -49,21 +49,21 @@ var mongoConn = GetEnvOrNull("MONGO_CONNECTION_STRING")
 
 if (repositoryType == "InMemory")
 {
-    builder.Services.AddScoped<IAiProviderRepository>(sp => new InMemoryAiProviderRepository("InMemoryDb"));
-    builder.Services.AddScoped<IConversationProfileRepository>(sp => new InMemoryConversationProfileRepository("InMemoryDb"));
-    builder.Services.AddScoped<IChatOptionRepository>(sp => new InMemoryChatOptionRepository("InMemoryDb"));
-    builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb"));
-    builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb"));
-    builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new InMemoryChatMessageLogRepository("InMemoryDb"));
+    builder.Services.AddScoped<IAiProviderRepository>(sp => new InMemoryAiProviderRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IConversationProfileRepository>(sp => new InMemoryConversationProfileRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IChatOptionRepository>(sp => new InMemoryChatOptionRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new InMemoryChatMessageLogRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
 }
 else
 {
-    builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!));
-    builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationProfileRepository(mongoConn!));
-    builder.Services.AddScoped<IChatOptionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatOptionRepository(mongoConn!));
-    builder.Services.AddScoped<IChatSessionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatSessionRepository(mongoConn!));
-    builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!));
-    builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!));
+    builder.Services.AddScoped<IAiProviderRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoAiProviderRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IConversationProfileRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoConversationProfileRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IChatOptionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatOptionRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IChatSessionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatSessionRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
 }
 
 builder.Services.AddHttpContextAccessor();

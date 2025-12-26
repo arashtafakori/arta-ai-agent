@@ -5,6 +5,7 @@ namespace Infrastructure.InMemory.Data
     public class ChatMessageLogEntity
     {
         public string Id { get; set; } = default!;
+        public string Profile { get; set; } = string.Empty;
         public string ChatSessionId { get; set; } = default!;
         public string? MessageId { get; set; }
         public string? UserId { get; set; }

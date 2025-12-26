@@ -12,13 +12,16 @@ namespace Application
     {
         private readonly IAiProviderRepository _aiProviderRepository;
         private readonly IChronicleClient _chronicleClient;
+        private readonly ICurrentUserService _currentUserService;
 
         public AiProviderService(
             IAiProviderRepository aiProviderRepository,
-            IChronicleClient chronicleClient)
+            IChronicleClient chronicleClient,
+            ICurrentUserService currentUserService)
         {
             _aiProviderRepository = aiProviderRepository;
             _chronicleClient = chronicleClient;
+            _currentUserService = currentUserService;
         }
 
         public IEnumerable<AiProvider> List()
@@ -41,6 +44,7 @@ namespace Application
 
         public AiProvider Create(string provider, string name, string? configuration, bool isEnabled, int order)
         {
+            var profile = _currentUserService.Profile ?? string.Empty;
             // Check for duplicate name
             var existing = _aiProviderRepository.GetByName(name);
             if (existing != null)
@@ -52,7 +56,7 @@ namespace Application
                 order = allProviders.Any() ? allProviders.Max(a => a.Order) + 1 : 1;
             }
 
-            var aiProvider = AiProvider.Create(provider, name, configuration, isEnabled, order);
+            var aiProvider = AiProvider.Create(profile, provider, name, configuration, isEnabled, order);
             _aiProviderRepository.Add(aiProvider);
 
             var json = SerializeSnapshot(aiProvider);

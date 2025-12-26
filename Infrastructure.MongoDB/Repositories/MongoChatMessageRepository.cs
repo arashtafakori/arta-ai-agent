@@ -11,9 +11,11 @@ namespace Infrastructure.MongoDB.Repositories
     public class MongoChatMessageRepository : MongoRepositoryBase, IChatMessageRepository
     {
         private readonly IMongoCollection<BsonDocument> _collection;
+        private readonly ICurrentUserService _currentUserService;
 
-        public MongoChatMessageRepository(string connectionString) : base(connectionString)
+        public MongoChatMessageRepository(string connectionString, ICurrentUserService currentUserService) : base(connectionString)
         {
+            _currentUserService = currentUserService;
             _collection = _database.GetCollection<BsonDocument>("chat_messages");
             EnsureIndexes();
         }
@@ -26,11 +28,18 @@ namespace Infrastructure.MongoDB.Repositories
 
             var indexKeysSentAt = Builders<BsonDocument>.IndexKeys.Ascending("sentAt");
             collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysSentAt, new CreateIndexOptions { Unique = false }));
+
+            var indexKeysProfile = Builders<BsonDocument>.IndexKeys.Ascending("profile");
+            collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysProfile));
         }
 
         public IEnumerable<ChatMessage> GetByChatSessionId(string chatSessionId)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             return _collection.Find(filter)
                 .Sort(Builders<BsonDocument>.Sort.Ascending("sentAt"))
                 .ToList()
@@ -39,7 +48,11 @@ namespace Infrastructure.MongoDB.Repositories
 
         public ChatMessage? GetById(string id)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             var doc = _collection.Find(filter).FirstOrDefault();
             return doc == null ? null : MapToDomain(doc);
         }
@@ -49,6 +62,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", chatMessage.Id },
+                { "profile", chatMessage.Profile },
                 { "userId", chatMessage.UserId },
                 { "chatSessionId", chatMessage.ChatSessionId },
                 { "sender", chatMessage.Sender.ToString() },
@@ -65,18 +79,29 @@ namespace Infrastructure.MongoDB.Repositories
 
         public void Remove(ChatMessage chatMessage)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", chatMessage.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", chatMessage.Id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             _collection.DeleteOne(filter);
 
             // Also remove message logs
             var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
-            var logsFilter = Builders<BsonDocument>.Filter.Eq("messageId", chatMessage.Id);
+            var logsFilter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("messageId", chatMessage.Id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             logsCollection.DeleteMany(logsFilter);
         }
 
         public void UpdateInfo(ChatMessage chatMessage)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", chatMessage.Id);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", chatMessage.Id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             var update = Builders<BsonDocument>.Update
                 .Set("content", chatMessage.Content)
                 .Set("isError", chatMessage.IsError)
@@ -90,26 +115,33 @@ namespace Infrastructure.MongoDB.Repositories
 
         public void Clear()
         {
-            _database.DropCollection("chat_messages");
-            _database.DropCollection("chat_message_logs");
-            EnsureIndexes();
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.Eq("profile", profile);
+            _collection.DeleteMany(filter);
+
+            var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
+            logsCollection.DeleteMany(filter);
         }
 
         public void RemoveByChatSessionId(string chatSessionId)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId);
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
             _collection.DeleteMany(filter);
 
             // Also remove message logs
             var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
-            var logsFilter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSessionId);
-            logsCollection.DeleteMany(logsFilter);
+            logsCollection.DeleteMany(filter);
         }
 
         private static ChatMessage MapToDomain(BsonDocument doc)
         {
             return new ChatMessage(
                 id: doc["_id"].AsString,
+                profile: doc.Contains("profile") && !doc["profile"].IsBsonNull ? doc["profile"].AsString : string.Empty,
                 userId: doc["userId"].AsString,
                 chatSessionId: doc["chatSessionId"].AsString,
                 sender: Enum.Parse<MessageSender>(doc["sender"].AsString),

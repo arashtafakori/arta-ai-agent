@@ -7,6 +7,7 @@ namespace Infrastructure.InMemory.Data
     {
         [Key]
         public string Id { get; set; } = default!;
+        public string Profile { get; set; } = string.Empty;
         public string UserId { get; set; } = default!;
         public string ChatSessionId { get; set; } = default!;
         public string Sender { get; set; } = default!; // "User" or "AI"
