@@ -1,3 +1,4 @@
+using Application;
 using Application.ChatMessageLogs;
 using Domain;
 using MongoDB.Bson;

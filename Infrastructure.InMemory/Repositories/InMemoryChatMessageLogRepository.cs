@@ -4,6 +4,7 @@ using System.Linq;
 using Application.ChatMessageLogs;
 using Infrastructure.InMemory.Data;
 using Microsoft.EntityFrameworkCore;
+using Application;
 
 namespace Infrastructure.InMemory
 {
