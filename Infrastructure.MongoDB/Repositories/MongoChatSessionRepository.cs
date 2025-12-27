@@ -70,16 +70,12 @@ namespace Infrastructure.MongoDB.Repositories
         private IEnumerable<ChatMessage> GetMessagesForSession(string sessionId, string profile)
         {
             var messagesCollection = _database.GetCollection<BsonDocument>("chat_messages");
-            var filter = Builders<BsonDocument>.Filter.And(
-                Builders<BsonDocument>.Filter.Eq("chatSessionId", sessionId),
-                Builders<BsonDocument>.Filter.Eq("profile", profile)
-            );
+            var filter = Builders<BsonDocument>.Filter.Eq("chatSessionId", sessionId);
             return messagesCollection.Find(filter)
                 .Sort(Builders<BsonDocument>.Sort.Ascending("sentAt"))
                 .ToList()
                 .Select(doc => new ChatMessage(
                     id: doc["_id"].AsString,
-                    profile: doc.Contains("profile") && !doc["profile"].IsBsonNull ? doc["profile"].AsString : string.Empty,
                     userId: doc["userId"].AsString,
                     chatSessionId: doc["chatSessionId"].AsString,
                     sender: Enum.Parse<MessageSender>(doc["sender"].AsString),
@@ -117,7 +113,6 @@ namespace Infrastructure.MongoDB.Repositories
                 var messageDocs = chatSession.Messages.Select(m => new BsonDocument
                 {
                     { "_id", m.Id },
-                    { "profile", m.Profile },
                     { "userId", m.UserId },
                     { "chatSessionId", m.ChatSessionId },
                     { "sender", m.Sender.ToString() },
@@ -144,18 +139,12 @@ namespace Infrastructure.MongoDB.Repositories
             
             // Also remove messages
             var messagesCollection = _database.GetCollection<BsonDocument>("chat_messages");
-            var messageFilter = Builders<BsonDocument>.Filter.And(
-                Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSession.Id),
-                Builders<BsonDocument>.Filter.Eq("profile", profile)
-            );
+            var messageFilter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSession.Id);
             messagesCollection.DeleteMany(messageFilter);
 
             // Also remove message logs
             var logsCollection = _database.GetCollection<BsonDocument>("chat_message_logs");
-            var logsFilter = Builders<BsonDocument>.Filter.And(
-                Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSession.Id),
-                Builders<BsonDocument>.Filter.Eq("profile", profile)
-            );
+            var logsFilter = Builders<BsonDocument>.Filter.Eq("chatSessionId", chatSession.Id);
             logsCollection.DeleteMany(logsFilter);
         }
 

@@ -21,9 +21,6 @@ namespace Application.ChatMessageLogs
             if (string.IsNullOrWhiteSpace(log.Id))
                 log.Id = NanoId.NewNanoId();
             
-            if (string.IsNullOrWhiteSpace(log.Profile))
-                log.Profile = _currentUserService.Profile ?? string.Empty;
-
             if (string.IsNullOrWhiteSpace(log.UserId))
                 log.UserId = _currentUserService.UserId;
 
