@@ -13,6 +13,7 @@ namespace Infrastructure.InMemory.Data
         public string? LastSummary { get; set; }
         public bool IsPinned { get; set; }
         public bool IsTemporaryChat { get; set; }
+        public bool IsActionSession { get; set; }
         public string VersionId { get; set; } = default!;
         public DateTime UpdatedAt { get; set; }
         public DateTime CreatedAt { get; set; }

@@ -4,13 +4,14 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using API.Controllers;
-using Application;
 using Application.AiConfigurations;
+using Application.Chat;
+using Application.Exceptions;
+using Application.AiProviders.Providers.VertexImagen;
 using Domain;
 using Microsoft.Extensions.Logging;
 
-namespace API.Services
+namespace Application.AiProviders.Providers
 {
     public class GoogleCloudVertexAiProviderService : IAiProviderHttpService
     {
@@ -108,18 +109,6 @@ namespace API.Services
             };
         }
 
-        /*
-        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
-        {
-            return new PromptAnalysisResponse
-            {
-                responseText = "",
-                useImageModel = true,
-                useAudioModel = false
-            };
-        }
-        */
-
         public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
             return null;
@@ -131,3 +120,4 @@ namespace API.Services
         }
     }
 }
+

@@ -1,4 +1,6 @@
-﻿namespace API.Services
+using System;
+
+namespace Application.Exceptions
 {
     public class ConfigurationException : Exception
     {
@@ -10,3 +12,4 @@
         }
     }
 }
+

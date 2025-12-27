@@ -7,15 +7,14 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using API.Controllers;
-using Application;
 using Application.AiConfigurations;
+using Application.Chat;
+using Application.Exceptions;
 using Domain;
 using Google.Apis.Auth.OAuth2;
-using Google.Apis.Util.Store;
 using Microsoft.Extensions.Logging;
 
-namespace API.Services
+namespace Application.AiProviders.Providers.VertexImagen
 {
     public abstract class VertexImagenBaseAiProviderService
     {
@@ -194,11 +193,6 @@ namespace API.Services
                 // { "aspectRatio", "1:1" }, // Optional, maybe let model decide or config?
                 { "personGeneration", "allow_adult" }
             };
-
-            // You might want to pull parameters from model.ApiParameters if we kept it?
-            // The user said "it does not need 'api_parameters' field" for Gemini/Deepseek.
-            // For VertexAI, they said "it does not need 'api_parameters' field".
-            // So I won't use it.
 
             var requestBody = new
             {

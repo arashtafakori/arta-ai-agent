@@ -64,6 +64,9 @@ else
     builder.Services.AddScoped<IChatSessionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatSessionRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<Application.Actions.IActionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionRepository(mongoConn!));
+    builder.Services.AddScoped<Application.Actions.IActionActivityRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityRepository(mongoConn!));
+    builder.Services.AddScoped<Application.Actions.IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -75,14 +78,17 @@ builder.Services.AddScoped<Application.AiProviderService>();
 builder.Services.AddScoped<Application.ConversationProfileService>();
 builder.Services.AddScoped<Application.ChatOptionService>();
 builder.Services.AddScoped<Application.ChatSessionService>();
+builder.Services.AddScoped<Application.Chat.AiChatService>();
+builder.Services.AddScoped<Application.Actions.ActionService>();
+builder.Services.AddSingleton<Application.Actions.ActionRunner>();
 builder.Services.AddScoped<Application.ChatMessageLogs.ChatMessageLogService>();
-builder.Services.AddScoped<API.Services.GeminiAiProviderService>();
-builder.Services.AddScoped<API.Services.DeepseekAiProviderService>();
-builder.Services.AddScoped<API.Services.GoogleCloudVertexAiProviderService>();
-builder.Services.AddScoped<API.Services.VertexImagen4UltraForImageGenerationAiProviderService>();
-builder.Services.AddScoped<API.Services.VertexImagen4ForImageGenerationAiProviderService>();
-builder.Services.AddScoped<API.Services.VertexImagen4FastForImageGenerationAiProviderService>();
-builder.Services.AddScoped<API.Services.GoogleCloudTextToSpeechAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.GeminiAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.DeepseekAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.GoogleCloudVertexAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.VertexImagen.VertexImagen4UltraForImageGenerationAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.VertexImagen.VertexImagen4ForImageGenerationAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.VertexImagen.VertexImagen4FastForImageGenerationAiProviderService>();
+builder.Services.AddScoped<Application.AiProviders.Providers.GoogleCloudTextToSpeechAiProviderService>();
 
 // Seeders
 builder.Services.AddScoped<API.Seeders.AiProviderSeeder>();

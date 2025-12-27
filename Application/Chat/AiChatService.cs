@@ -1,0 +1,108 @@
+using Application.AiConfigurations;
+using Application.ChatMessageLogs;
+using Application.AiProviders.Providers;
+using Application.Exceptions;
+using Domain;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Artasoft.Utils.Application;
+
+namespace Application.Chat
+{
+    public interface IAiChatService
+    {
+        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
+    }
+
+    public class AiChatService : IAiChatService
+    {
+        private readonly GeminiAiProviderService _geminiService;
+        private readonly DeepseekAiProviderService _deepseekService;
+        private readonly GoogleCloudVertexAiProviderService _vertexAiService;
+        private readonly GoogleCloudTextToSpeechAiProviderService _textToSpeechService;
+        private readonly AiProviderService _aiProviderService;
+        private readonly ChatMessageLogService _chatMessageLogService;
+        private readonly ChatSessionService _chatSessionService;
+
+        public AiChatService(
+            GeminiAiProviderService geminiService,
+            DeepseekAiProviderService deepseekService,
+            GoogleCloudVertexAiProviderService vertexAiService,
+            GoogleCloudTextToSpeechAiProviderService textToSpeechService,
+            AiProviderService aiProviderService,
+            ChatMessageLogService chatMessageLogService,
+            ChatSessionService chatSessionService)
+        {
+            _geminiService = geminiService;
+            _deepseekService = deepseekService;
+            _vertexAiService = vertexAiService;
+            _textToSpeechService = textToSpeechService;
+            _aiProviderService = aiProviderService;
+            _chatMessageLogService = chatMessageLogService;
+            _chatSessionService = chatSessionService;
+        }
+
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken)
+        {
+            var provider = _aiProviderService.GetById(aiProviderId);
+            if (provider == null) throw new ApplicationValidationException($"Provider {aiProviderId} not found");
+
+            IAiProviderHttpService service = provider.Provider switch
+            {
+                AiProviderTypes.Gemini => _geminiService,
+                AiProviderTypes.Deepseek => _deepseekService,
+                AiProviderTypes.GoogleCloudVertexAI => _vertexAiService,
+                AiProviderTypes.GoogleCloudTextToSpeech => _textToSpeechService,
+                _ => throw new ApplicationValidationException($"Unsupported provider: {provider.Provider}")
+            };
+
+            var requestLog = new ChatMessageLog
+            {
+                Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                ChatSessionId = chatSessionId,
+                ProviderId = aiProviderId,
+                ProviderName = provider.Name,
+                ModelId = modelId,
+                UserMessage = userMessage,
+                SystemMessage = systemMessage,
+                MessageType = LogMessageType.Request,
+                CreatedAt = DateTime.UtcNow,
+                RawBodyRequest = "Action request"
+            };
+            
+            _chatMessageLogService.Add(requestLog);
+
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                var response = await service.ChatAsync(aiProviderId, modelId, systemMessage, userMessage, cancellationToken);
+                stopwatch.Stop();
+
+                requestLog.RawBodyResponse = response.RawResponse;
+                requestLog.InputTokens = response.InputTokens;
+                requestLog.OutputTokens = response.OutputTokens;
+                requestLog.TotalTokens = response.TotalTokens;
+                requestLog.ExecutionDurationMs = stopwatch.ElapsedMilliseconds;
+                requestLog.IsSuccessful = true;
+                requestLog.ResultContent = response.Content;
+                _chatMessageLogService.Update(requestLog);
+
+                return response;
+            }
+            catch (Exception ex)
+            {
+                stopwatch.Stop();
+                requestLog.IsSuccessful = false;
+                requestLog.ErrorMessage = ex.Message;
+                requestLog.ExecutionDurationMs = stopwatch.ElapsedMilliseconds;
+                _chatMessageLogService.Update(requestLog);
+                throw;
+            }
+        }
+    }
+}
+

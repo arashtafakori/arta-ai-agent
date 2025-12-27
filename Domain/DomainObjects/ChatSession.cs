@@ -16,12 +16,13 @@ namespace Domain
         public bool IsPinned { get; private set; }
         public bool IsTemporaryChat { get; private set; }
         public string VersionId { get; private set; }
+        public bool IsActionSession { get; private set; }
         public DateTime UpdatedAt { get; private set; }
         public DateTime CreatedAt { get; }
         private readonly List<ChatMessage> _messages = new();
         public IReadOnlyList<ChatMessage> Messages => _messages.AsReadOnly();
 
-        public ChatSession(string id, string profile, string userId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
+        public ChatSession(string id, string profile, string userId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, bool isActionSession, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
         {
             Id = id;
             Profile = string.IsNullOrWhiteSpace(profile) ? string.Empty : profile.Trim();
@@ -30,6 +31,7 @@ namespace Domain
             LastSummary = lastSummary;
             IsPinned = isPinned;
             IsTemporaryChat = isTemporaryChat;
+            IsActionSession = isActionSession;
             VersionId = string.IsNullOrWhiteSpace(versionId) ? NanoId.NewNanoId() : versionId;
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
             CreatedAt = createdAt == default ? DateTime.UtcNow : createdAt;
@@ -40,7 +42,7 @@ namespace Domain
             }
         }
 
-        public static ChatSession Create(string profile, string userId, string? title = null, bool isTemporaryChat = false)
+        public static ChatSession Create(string profile, string userId, string? title = null, bool isTemporaryChat = false, bool isActionSession = false)
         {
             var id = NanoId.NewNanoId();
             return new ChatSession(
@@ -51,6 +53,7 @@ namespace Domain
                 lastSummary: null,
                 isPinned: false,
                 isTemporaryChat: isTemporaryChat,
+                isActionSession: isActionSession,
                 versionId: NanoId.NewNanoId(),
                 updatedAt: DateTime.UtcNow,
                 createdAt: DateTime.UtcNow

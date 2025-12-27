@@ -56,12 +56,12 @@ namespace Application
             return chatSession!;
         }
 
-        public ChatSession Create(string? title = null, bool isTemporaryChat = false)
+        public ChatSession Create(string? title = null, bool isTemporaryChat = false, bool isActionSession = false)
         {
             var userId = _currentUser.UserId;
             if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
 
-            var chatSession = ChatSession.Create(_currentUser.Profile ?? string.Empty, userId, title, isTemporaryChat);
+            var chatSession = ChatSession.Create(_currentUser.Profile ?? string.Empty, userId, title, isTemporaryChat, isActionSession);
             _chatSessionRepository.Add(chatSession);
 
             var json = SerializeSnapshot(chatSession);

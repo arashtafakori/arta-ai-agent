@@ -8,14 +8,14 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using API.Controllers;
-using Application;
 using Application.AiConfigurations;
+using Application.Chat;
+using Application.Exceptions;
 using Domain;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.Extensions.Logging;
 
-namespace API.Services
+namespace Application.AiProviders.Providers
 {
     public class GoogleCloudTextToSpeechAiProviderService : IAiProviderHttpService
     {
@@ -169,19 +169,6 @@ namespace API.Services
             };
         }
 
-        /*
-        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
-        {
-            // For TTS, we always want audio
-            return new PromptAnalysisResponse
-            {
-                responseText = "",
-                useImageModel = false,
-                useAudioModel = true
-            };
-        }
-        */
-
         public async Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken)
         {
             return null;
@@ -260,5 +247,4 @@ namespace API.Services
         }
     }
 }
-
 

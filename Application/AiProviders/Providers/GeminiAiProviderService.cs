@@ -4,16 +4,15 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using API.Controllers;
-using Application;
 using Application.AiConfigurations;
+using Application.Chat;
+using Application.Exceptions;
 using Domain;
 using Microsoft.Extensions.Logging;
 
-namespace API.Services
+namespace Application.AiProviders.Providers
 {
     public class GeminiAiProviderService : IAiProviderHttpService
     {
@@ -36,148 +35,6 @@ namespace API.Services
             // Gemini models support multimodal inputs/outputs
             return model.Contains("gemini", StringComparison.OrdinalIgnoreCase);
         }
-
-        /*
-        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
-        {
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.Timeout = TimeSpan.FromMinutes(2);
-
-            // Strip "models/" prefix if present
-            var modelId = model.StartsWith("models/", StringComparison.OrdinalIgnoreCase) 
-                ? model.Substring(7) 
-                : model;
-
-            // Use the provided model for analysis
-            var analysisModelId = modelId;
-
-            var analysisPrompt = $@"Analyze the following user prompt and determine what type of response is needed. 
-Respond ONLY with a valid JSON object in this exact format (no markdown, no code blocks, just raw JSON):
-{{
-  ""responseText"": ""a brief text response or explanation if needed, empty string if not needed"",
-  ""useImageModel"": true/false,
-  ""useAudioModel"": true/false
-}}
-
-User prompt: {prompt}
-
-Determine:
-- useImageModel: true if the user wants to generate, create, draw, or visualize an image/picture/photo
-- useAudioModel: true if the user wants to generate, create, or produce audio/sound/voice/speech
-- responseText: provide a brief text response if the user needs explanation or if neither image nor audio is needed, otherwise empty string";
-
-            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{analysisModelId}:generateContent?key={apiKey}";
-
-            var requestBody = new
-            {
-                contents = new[]
-                {
-                    new
-                    {
-                        parts = new[]
-                        {
-                            new { text = analysisPrompt }
-                        }
-                    }
-                },
-                generationConfig = new
-                {
-                    temperature = 0.1,
-                    topK = 1,
-                    topP = 0.1,
-                    maxOutputTokens = 500,
-                    responseMimeType = "application/json"
-                }
-            };
-
-            var json = JsonSerializer.Serialize(requestBody);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            var response = await httpClient.PostAsync(url, content, cancellationToken);
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                {
-                    throw new ConfigurationException("Invalid API key for Gemini.", "Gemini");
-                }
-                _logger.LogWarning("Failed to analyze prompt, falling back to text response. Error: {Error}", responseContent);
-                return new PromptAnalysisResponse
-                {
-                    responseText = prompt,
-                    useImageModel = false,
-                    useAudioModel = false
-                };
-            }
-
-            try
-            {
-                var responseJson = JsonDocument.Parse(responseContent);
-                var candidates = responseJson.RootElement.GetProperty("candidates");
-
-                if (candidates.ValueKind == JsonValueKind.Array && candidates.GetArrayLength() == 0)
-                {
-                    throw new Exception("No response candidates from Gemini API.");
-                }
-
-                var firstCandidate = candidates[0];
-                var parts = firstCandidate.GetProperty("content").GetProperty("parts");
-                var textContent = new StringBuilder();
-
-                foreach (var part in parts.EnumerateArray())
-                {
-                    if (part.TryGetProperty("text", out var textElement))
-                    {
-                        var text = textElement.GetString();
-                        if (!string.IsNullOrEmpty(text))
-                        {
-                            textContent.Append(text);
-                        }
-                    }
-                }
-
-                var analysisText = textContent.ToString().Trim();
-                
-                // Try to extract JSON from the response (in case it's wrapped in markdown or has extra text)
-                var jsonMatch = Regex.Match(analysisText, @"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", RegexOptions.Singleline);
-                if (jsonMatch.Success)
-                {
-                    analysisText = jsonMatch.Value;
-                }
-
-                var analysis = JsonSerializer.Deserialize<PromptAnalysisResponse>(analysisText, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
-
-                if (analysis == null)
-                {
-                    throw new Exception("Failed to parse analysis response");
-                }
-
-                // Capture tokens from analysis call
-                if (responseJson.RootElement.TryGetProperty("usageMetadata", out var usage))
-                {
-                    if (usage.TryGetProperty("promptTokenCount", out var it)) analysis.InputTokens = it.GetInt32();
-                    if (usage.TryGetProperty("candidatesTokenCount", out var ot)) analysis.OutputTokens = ot.GetInt32();
-                    if (usage.TryGetProperty("totalTokenCount", out var tt)) analysis.TotalTokens = tt.GetInt32();
-                }
-
-                return analysis;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to parse prompt analysis, falling back to text response");
-                return new PromptAnalysisResponse
-                {
-                    responseText = prompt,
-                    useImageModel = false,
-                    useAudioModel = false
-                };
-            }
-        }
-        */
 
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
@@ -363,3 +220,4 @@ Determine:
         }
     }
 }
+

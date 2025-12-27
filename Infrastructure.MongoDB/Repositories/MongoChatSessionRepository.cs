@@ -33,23 +33,47 @@ namespace Infrastructure.MongoDB.Repositories
             collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysProfile));
         }
 
-        public IEnumerable<ChatSession> GetAll()
+        public IEnumerable<ChatSession> GetAll(bool includeActionSessions = false)
         {
             var profile = _currentUserService.Profile ?? string.Empty;
-            var filter = Builders<BsonDocument>.Filter.Eq("profile", profile);
+            var filters = new List<FilterDefinition<BsonDocument>>
+            {
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            };
+
+            if (!includeActionSessions)
+            {
+                filters.Add(Builders<BsonDocument>.Filter.Or(
+                    Builders<BsonDocument>.Filter.Eq("isActionSession", false),
+                    Builders<BsonDocument>.Filter.Exists("isActionSession", false)
+                ));
+            }
+
+            var filter = Builders<BsonDocument>.Filter.And(filters);
             return _collection.Find(filter)
                 .Sort(Builders<BsonDocument>.Sort.Descending("createdAt"))
                 .ToList()
                 .Select(doc => MapToDomain(doc, GetMessagesForSession(doc["_id"].AsString, profile)));
         }
 
-        public IEnumerable<ChatSession> GetByUserId(string userId)
+        public IEnumerable<ChatSession> GetByUserId(string userId, bool includeActionSessions = false)
         {
             var profile = _currentUserService.Profile ?? string.Empty;
-            var filter = Builders<BsonDocument>.Filter.And(
+            var filters = new List<FilterDefinition<BsonDocument>>
+            {
                 Builders<BsonDocument>.Filter.Eq("userId", userId),
                 Builders<BsonDocument>.Filter.Eq("profile", profile)
-            );
+            };
+
+            if (!includeActionSessions)
+            {
+                filters.Add(Builders<BsonDocument>.Filter.Or(
+                    Builders<BsonDocument>.Filter.Eq("isActionSession", false),
+                    Builders<BsonDocument>.Filter.Exists("isActionSession", false)
+                ));
+            }
+
+            var filter = Builders<BsonDocument>.Filter.And(filters);
             return _collection.Find(filter)
                 .Sort(Builders<BsonDocument>.Sort.Descending("createdAt"))
                 .ToList()
@@ -100,6 +124,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "lastSummary", chatSession.LastSummary != null ? (BsonValue)chatSession.LastSummary : BsonNull.Value },
                 { "isPinned", chatSession.IsPinned },
                 { "isTemporaryChat", chatSession.IsTemporaryChat },
+                { "isActionSession", chatSession.IsActionSession },
                 { "versionId", chatSession.VersionId },
                 { "updatedAt", chatSession.UpdatedAt },
                 { "createdAt", chatSession.CreatedAt }
@@ -160,6 +185,7 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("lastSummary", chatSession.LastSummary != null ? (BsonValue)chatSession.LastSummary : BsonNull.Value)
                 .Set("isPinned", chatSession.IsPinned)
                 .Set("isTemporaryChat", chatSession.IsTemporaryChat)
+                .Set("isActionSession", chatSession.IsActionSession)
                 .Set("versionId", chatSession.VersionId)
                 .Set("updatedAt", chatSession.UpdatedAt);
             
@@ -189,6 +215,7 @@ namespace Infrastructure.MongoDB.Repositories
                 lastSummary: doc.Contains("lastSummary") && !doc["lastSummary"].IsBsonNull ? doc["lastSummary"].AsString : null,
                 isPinned: doc.Contains("isPinned") && !doc["isPinned"].IsBsonNull ? doc["isPinned"].AsBoolean : false,
                 isTemporaryChat: doc.Contains("isTemporaryChat") && !doc["isTemporaryChat"].IsBsonNull ? doc["isTemporaryChat"].AsBoolean : false,
+                isActionSession: doc.Contains("isActionSession") && !doc["isActionSession"].IsBsonNull ? doc["isActionSession"].AsBoolean : false,
                 versionId: doc["versionId"].AsString,
                 updatedAt: doc["updatedAt"].ToUniversalTime(),
                 createdAt: doc["createdAt"].ToUniversalTime(),

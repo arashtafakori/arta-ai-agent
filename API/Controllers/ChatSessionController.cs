@@ -36,6 +36,7 @@ namespace API.Controllers
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
                 IsTemporaryChat = cs.IsTemporaryChat,
+                IsActionSession = cs.IsActionSession,
                 VersionId = cs.VersionId,
                 UpdatedAt = cs.UpdatedAt,
                 CreatedAt = cs.CreatedAt,
@@ -64,6 +65,7 @@ namespace API.Controllers
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
                 IsTemporaryChat = cs.IsTemporaryChat,
+                IsActionSession = cs.IsActionSession,
                 VersionId = cs.VersionId,
                 UpdatedAt = cs.UpdatedAt,
                 CreatedAt = cs.CreatedAt,
@@ -94,7 +96,7 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<ChatSessionDto>> Create([FromBody] CreateChatSessionRequest request)
         {
-            var cs = _service.Create(request.Title, request.IsTemporaryChat);
+            var cs = _service.Create(request.Title, request.IsTemporaryChat, request.IsActionSession);
             var dto = new ChatSessionDto
             {
                 Id = cs.Id,
@@ -103,6 +105,7 @@ namespace API.Controllers
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
                 IsTemporaryChat = cs.IsTemporaryChat,
+                IsActionSession = cs.IsActionSession,
                 VersionId = cs.VersionId,
                 UpdatedAt = cs.UpdatedAt,
                 CreatedAt = cs.CreatedAt,
@@ -235,7 +238,6 @@ namespace API.Controllers
                 Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
             });
         }
-
         [HttpGet("{id}/drafts")]
         public async Task<ActionResult<ApiResponse<List<ChronicleDraftDto>>>> ListDrafts(string id)
         {
@@ -260,7 +262,6 @@ namespace API.Controllers
                 Meta = new ApiMeta { Timestamp = DateTime.UtcNow.ToString("o"), RequestId = HttpContext.TraceIdentifier }
             });
         }
-
         [HttpDelete("{id}/drafts/{draftId}")]
         public async Task<ActionResult<ApiResponse<object>>> DeleteDraft(string id, string draftId)
         {
@@ -289,7 +290,6 @@ namespace API.Controllers
             });
         }
     }
-
     public class ChatSessionDto
     {
         public string? Id { get; set; }
@@ -298,6 +298,7 @@ namespace API.Controllers
         public string? LastSummary { get; set; }
         public bool IsPinned { get; set; }
         public bool IsTemporaryChat { get; set; }
+        public bool IsActionSession { get; set; }
         public string? VersionId { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public DateTime? CreatedAt { get; set; }
@@ -329,6 +330,7 @@ namespace API.Controllers
     {
         public string? Title { get; set; }
         public bool IsTemporaryChat { get; set; }
+        public bool IsActionSession { get; set; }
     }
 
     public class UpdateChatSessionTitleRequest

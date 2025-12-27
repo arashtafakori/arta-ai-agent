@@ -5,8 +5,8 @@ namespace Application
 {
     public interface IChatSessionRepository
     {
-        IEnumerable<ChatSession> GetAll();
-        IEnumerable<ChatSession> GetByUserId(string userId);
+        IEnumerable<ChatSession> GetAll(bool includeActionSessions = false);
+        IEnumerable<ChatSession> GetByUserId(string userId, bool includeActionSessions = false);
         ChatSession? GetById(string id);
         void Add(ChatSession chatSession);
         void Remove(ChatSession chatSession);

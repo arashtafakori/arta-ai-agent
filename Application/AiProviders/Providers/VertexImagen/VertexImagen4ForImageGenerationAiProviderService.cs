@@ -1,8 +1,8 @@
 using System.Net.Http;
-using Application;
+using Domain;
 using Microsoft.Extensions.Logging;
 
-namespace API.Services
+namespace Application.AiProviders.Providers.VertexImagen
 {
     public class VertexImagen4ForImageGenerationAiProviderService : VertexImagenBaseAiProviderService
     {

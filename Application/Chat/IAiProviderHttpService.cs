@@ -1,8 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
-using API.Controllers;
 
-namespace API.Services
+namespace Application.Chat
 {
     public interface IAiProviderHttpService
     {
@@ -12,10 +11,9 @@ namespace API.Services
         
         Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken);
         
-        // Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken);
-        
         Task<string?> GenerateImageAsync(string prompt, string apiKey, CancellationToken cancellationToken);
         
         Task<string?> GenerateAudioAsync(string prompt, string apiKey, CancellationToken cancellationToken);
     }
 }
+

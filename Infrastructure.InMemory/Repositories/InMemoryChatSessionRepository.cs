@@ -16,12 +16,19 @@ namespace Infrastructure.InMemory
             _currentUserService = currentUserService;
         }
 
-        public IEnumerable<ChatSession> GetAll()
+        public IEnumerable<ChatSession> GetAll(bool includeActionSessions = false)
         {
             _db.Database.EnsureCreated();
             var profile = _currentUserService.Profile ?? string.Empty;
-            return _db.ChatSessions.AsNoTracking()
-                .Where(cs => cs.Profile == profile)
+            var query = _db.ChatSessions.AsNoTracking()
+                .Where(cs => cs.Profile == profile);
+
+            if (!includeActionSessions)
+            {
+                query = query.Where(cs => !cs.IsActionSession);
+            }
+
+            return query
                 .OrderByDescending(cs => cs.IsPinned)
                 .ThenByDescending(cs => cs.UpdatedAt)
                 .Select(cs => new ChatSession(
@@ -32,6 +39,7 @@ namespace Infrastructure.InMemory
                     cs.LastSummary,
                     cs.IsPinned,
                     cs.IsTemporaryChat,
+                    cs.IsActionSession,
                     cs.VersionId,
                     cs.UpdatedAt,
                     cs.CreatedAt,
@@ -56,12 +64,19 @@ namespace Infrastructure.InMemory
                 .ToList();
         }
 
-        public IEnumerable<ChatSession> GetByUserId(string userId)
+        public IEnumerable<ChatSession> GetByUserId(string userId, bool includeActionSessions = false)
         {
             _db.Database.EnsureCreated();
             var profile = _currentUserService.Profile ?? string.Empty;
-            return _db.ChatSessions.AsNoTracking()
-                .Where(cs => cs.UserId == userId && cs.Profile == profile)
+            var query = _db.ChatSessions.AsNoTracking()
+                .Where(cs => cs.UserId == userId && cs.Profile == profile);
+
+            if (!includeActionSessions)
+            {
+                query = query.Where(cs => !cs.IsActionSession);
+            }
+
+            return query
                 .OrderByDescending(cs => cs.IsPinned)
                 .ThenByDescending(cs => cs.UpdatedAt)
                 .Select(cs => new ChatSession(
@@ -72,6 +87,7 @@ namespace Infrastructure.InMemory
                     cs.LastSummary,
                     cs.IsPinned,
                     cs.IsTemporaryChat,
+                    cs.IsActionSession,
                     cs.VersionId,
                     cs.UpdatedAt,
                     cs.CreatedAt,
@@ -129,6 +145,7 @@ namespace Infrastructure.InMemory
                 cs.LastSummary,
                 cs.IsPinned,
                 cs.IsTemporaryChat,
+                cs.IsActionSession,
                 cs.VersionId,
                 cs.UpdatedAt,
                 cs.CreatedAt,
@@ -148,6 +165,7 @@ namespace Infrastructure.InMemory
                 LastSummary = chatSession.LastSummary,
                 IsPinned = chatSession.IsPinned,
                 IsTemporaryChat = chatSession.IsTemporaryChat,
+                IsActionSession = chatSession.IsActionSession,
                 VersionId = chatSession.VersionId,
                 UpdatedAt = chatSession.UpdatedAt,
                 CreatedAt = chatSession.CreatedAt

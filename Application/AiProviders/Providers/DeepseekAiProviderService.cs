@@ -4,16 +4,15 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using API.Controllers;
-using Application;
 using Application.AiConfigurations;
+using Application.Chat;
+using Application.Exceptions;
 using Domain;
 using Microsoft.Extensions.Logging;
 
-namespace API.Services
+namespace Application.AiProviders.Providers
 {
     public class DeepseekAiProviderService : IAiProviderHttpService
     {
@@ -36,122 +35,6 @@ namespace API.Services
             // Deepseek models are text-only
             return false;
         }
-
-        /*
-        public async Task<PromptAnalysisResponse> AnalyzePromptAsync(string prompt, string model, string apiKey, CancellationToken cancellationToken)
-        {
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.Timeout = TimeSpan.FromMinutes(2);
-            httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
-
-            var analysisPrompt = $@"Analyze the following user prompt and determine what type of response is needed. 
-Respond ONLY with a valid JSON object in this exact format (no markdown, no code blocks, just raw JSON):
-{{
-  ""responseText"": ""a brief text response or explanation if needed, empty string if not needed"",
-  ""useImageModel"": true/false,
-  ""useAudioModel"": true/false
-}}
-
-User prompt: {prompt}
-
-Determine:
-- useImageModel: true if the user wants to generate, create, draw, or visualize an image/picture/photo
-- useAudioModel: true if the user wants to generate, create, or produce audio/sound/voice/speech
-- responseText: provide a brief text response if the user needs explanation or if neither image nor audio is needed, otherwise empty string";
-
-            var url = "https://api.deepseek.com/v1/chat/completions";
-
-            var requestBody = new
-            {
-                model = model,
-                messages = new[]
-                {
-                    new
-                    {
-                        role = "user",
-                        content = analysisPrompt
-                    }
-                },
-                temperature = 0.1,
-                max_tokens = 500,
-                response_format = new { type = "json_object" }
-            };
-
-            var json = JsonSerializer.Serialize(requestBody);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            var response = await httpClient.PostAsync(url, content, cancellationToken);
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized 
-                    || response.StatusCode == System.Net.HttpStatusCode.Forbidden)
-                {
-                    throw new ConfigurationException("ConfigurationError", "Invalid API key for Deepseek.");
-                }
-                _logger.LogWarning("Failed to analyze prompt, falling back to text response. Error: {Error}", responseContent);
-                return new PromptAnalysisResponse
-                {
-                    responseText = prompt,
-                    useImageModel = false,
-                    useAudioModel = false
-                };
-            }
-
-            try
-            {
-                var responseJson = JsonDocument.Parse(responseContent);
-                var choices = responseJson.RootElement.GetProperty("choices");
-
-                if (choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() == 0)
-                {
-                    throw new Exception("No response choices from Deepseek API.");
-                }
-
-                var firstChoice = choices[0];
-                var message = firstChoice.GetProperty("message");
-                var analysisText = message.GetProperty("content").GetString() ?? "";
-
-                // Try to extract JSON from the response (in case it's wrapped in markdown or has extra text)
-                var jsonMatch = Regex.Match(analysisText, @"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", RegexOptions.Singleline);
-                if (jsonMatch.Success)
-                {
-                    analysisText = jsonMatch.Value;
-                }
-
-                var analysis = JsonSerializer.Deserialize<PromptAnalysisResponse>(analysisText, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                });
-
-                if (analysis == null)
-                {
-                    throw new Exception("Failed to parse analysis response");
-                }
-
-                // Capture tokens from analysis call
-                if (responseJson.RootElement.TryGetProperty("usage", out var usage))
-                {
-                    if (usage.TryGetProperty("prompt_tokens", out var it) && it.ValueKind == JsonValueKind.Number) analysis.InputTokens = it.GetInt32();
-                    if (usage.TryGetProperty("completion_tokens", out var ot) && ot.ValueKind == JsonValueKind.Number) analysis.OutputTokens = ot.GetInt32();
-                    if (usage.TryGetProperty("total_tokens", out var tt) && tt.ValueKind == JsonValueKind.Number) analysis.TotalTokens = tt.GetInt32();
-                }
-
-                return analysis;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to parse prompt analysis, falling back to text response");
-                return new PromptAnalysisResponse
-                {
-                    responseText = prompt,
-                    useImageModel = false,
-                    useAudioModel = false
-                };
-            }
-        }
-        */
 
         public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken)
         {
@@ -301,3 +184,4 @@ Determine:
         }
     }
 }
+
