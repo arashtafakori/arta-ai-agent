@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Application.Actions;
 using Domain;
 using Artasoft.Utils.Application;
+using Artasoft.ActionFramework.Application;
+using Artasoft.ActionFramework.Domain;
 
 namespace Application.Actions
 {
@@ -36,7 +38,7 @@ namespace Application.Actions
             _actionRunner = actionRunner;
         }
 
-        public async Task<IEnumerable<Domain.Action>> ListActionsAsync()
+        public async Task<IEnumerable<Artasoft.ActionFramework.Domain.Action>> ListActionsAsync()
         {
             return await _actionRepository.GetAllAsync();
         }

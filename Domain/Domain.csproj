@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Artasoft.ActionFramework" Version="1.0.0" />
     <PackageReference Include="Artasoft.Utils" Version="1.0.0" />
     <PackageReference Include="Microsoft.Extensions.Localization" Version="9.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />

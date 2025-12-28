@@ -1,4 +1,5 @@
 using Application.Actions;
+using Artasoft.ActionFramework.Application;
 using Domain;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -24,20 +25,20 @@ namespace Infrastructure.MongoDB.Repositories
             _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionType));
         }
 
-        public async Task<Domain.Action?> GetByIdAsync(string id)
+        public async Task<Artasoft.ActionFramework.Domain.Action?> GetByIdAsync(string id)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
             var doc = await _collection.Find(filter).FirstOrDefaultAsync();
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public async Task<IEnumerable<Domain.Action>> GetAllAsync()
+        public async Task<IEnumerable<Artasoft.ActionFramework.Domain.Action>> GetAllAsync()
         {
             var docs = await _collection.Find(new BsonDocument()).ToListAsync();
             return docs.Select(MapToDomain);
         }
 
-        public async Task AddAsync(Domain.Action action)
+        public async Task AddAsync(Artasoft.ActionFramework.Domain. Action action)
         {
             var doc = new BsonDocument
             {
@@ -55,7 +56,7 @@ namespace Infrastructure.MongoDB.Repositories
             await _collection.InsertOneAsync(doc);
         }
 
-        public async Task UpdateAsync(Domain.Action action)
+        public async Task UpdateAsync(Artasoft.ActionFramework.Domain.Action action)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", action.Id);
             var update = Builders<BsonDocument>.Update
@@ -77,9 +78,9 @@ namespace Infrastructure.MongoDB.Repositories
             await _collection.DeleteOneAsync(filter);
         }
 
-        private static Domain.Action MapToDomain(BsonDocument doc)
+        private static Artasoft.ActionFramework.Domain.Action MapToDomain(BsonDocument doc)
         {
-            return new Domain.Action(
+            return new Artasoft.ActionFramework.Domain.Action(
                 id: doc["_id"].AsString,
                 title: doc["title"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,

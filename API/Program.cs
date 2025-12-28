@@ -1,6 +1,7 @@
 using API;
 using API.Services;
 using Application;
+using Artasoft.ActionFramework.Application;
 using Infrastructure.InMemory;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Localization;
@@ -64,9 +65,9 @@ else
     builder.Services.AddScoped<IChatSessionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatSessionRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
-    builder.Services.AddScoped<Application.Actions.IActionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionRepository(mongoConn!));
-    builder.Services.AddScoped<Application.Actions.IActionActivityRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityRepository(mongoConn!));
-    builder.Services.AddScoped<Application.Actions.IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
+    builder.Services.AddScoped<IActionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionRepository(mongoConn!));
+    builder.Services.AddScoped<IActionActivityRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityRepository(mongoConn!));
+    builder.Services.AddScoped<IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -80,7 +81,7 @@ builder.Services.AddScoped<Application.ChatOptionService>();
 builder.Services.AddScoped<Application.ChatSessionService>();
 builder.Services.AddScoped<Application.Chat.AiChatService>();
 builder.Services.AddScoped<Application.Actions.ActionService>();
-builder.Services.AddSingleton<Application.Actions.ActionRunner>();
+builder.Services.AddSingleton<ActionRunner>();
 builder.Services.AddScoped<Application.ChatMessageLogs.ChatMessageLogService>();
 builder.Services.AddScoped<Application.AiProviders.Providers.GeminiAiProviderService>();
 builder.Services.AddScoped<Application.AiProviders.Providers.DeepseekAiProviderService>();
