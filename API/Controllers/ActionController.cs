@@ -88,6 +88,13 @@ namespace API.Controllers
             await _actionService.PauseActivityAsync(id);
             return Ok();
         }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            await _actionService.DeleteActivityAsync(id);
+            return Ok();
+        }
     }
 }
 

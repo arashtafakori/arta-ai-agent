@@ -128,6 +128,44 @@ namespace Application.Actions
             
             return report;
         }
+
+        public async Task DeleteActivityAsync(string activityId)
+        {
+            var activity = await _activityRepository.GetByIdAsync(activityId);
+            if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
+
+            // Check if activity is running or paused
+            if (activity.Status == "Running" || activity.Status == "Paused")
+            {
+                throw new ApplicationValidationException("Cannot delete a running or paused activity");
+            }
+
+            // Use reflection to call DeleteByActivityIdAsync method on log repository
+            var logRepoType = _logRepository.GetType();
+            var deleteLogsMethod = logRepoType.GetMethod("DeleteByActivityIdAsync");
+            if (deleteLogsMethod != null)
+            {
+                var task = (Task)deleteLogsMethod.Invoke(_logRepository, new object[] { activityId })!;
+                await task;
+            }
+            else
+            {
+                throw new InvalidOperationException("Log repository does not support delete operation");
+            }
+            
+            // Use reflection to call DeleteAsync method on activity repository
+            var activityRepoType = _activityRepository.GetType();
+            var deleteActivityMethod = activityRepoType.GetMethod("DeleteAsync");
+            if (deleteActivityMethod != null)
+            {
+                var task = (Task)deleteActivityMethod.Invoke(_activityRepository, new object[] { activityId })!;
+                await task;
+            }
+            else
+            {
+                throw new InvalidOperationException("Activity repository does not support delete operation");
+            }
+        }
     }
 }
 

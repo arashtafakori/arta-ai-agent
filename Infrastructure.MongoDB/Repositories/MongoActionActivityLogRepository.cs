@@ -47,6 +47,12 @@ namespace Infrastructure.MongoDB.Repositories
             await _collection.InsertOneAsync(doc);
         }
 
+        public async Task DeleteByActivityIdAsync(string activityId)
+        {
+            var filter = Builders<BsonDocument>.Filter.Eq("actionActivityId", activityId);
+            await _collection.DeleteManyAsync(filter);
+        }
+
         private static ActionActivityLog MapToDomain(BsonDocument doc)
         {
             return new ActionActivityLog(

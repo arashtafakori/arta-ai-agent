@@ -68,6 +68,12 @@ namespace Infrastructure.MongoDB.Repositories
             await _collection.UpdateOneAsync(filter, update);
         }
 
+        public async Task DeleteAsync(string id)
+        {
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
+            await _collection.DeleteOneAsync(filter);
+        }
+
         private static ActionActivity MapToDomain(BsonDocument doc)
         {
             return new ActionActivity(
