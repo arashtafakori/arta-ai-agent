@@ -31,6 +31,7 @@ namespace API.Controllers
         }
 
         [HttpGet("provider-types")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetAiProviderTypes()
         {
             var path = Path.Combine(_hostingEnvironment.ContentRootPath, "wwwroot", "assets", "ai-provider-services.json");
