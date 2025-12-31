@@ -29,25 +29,21 @@ namespace API.Controllers
             return Ok(activities);
         }
 
-        [HttpPost("{actionId}/start")]
-        public async Task<IActionResult> StartActivity(string actionId, [FromBody] StartActivityRequest request)
+        [HttpPost("{actionId}/activities")]
+        public async Task<IActionResult> CreateActivity(string actionId, [FromBody] CreateActivityRequest request)
         {
-            var activity = await _actionService.StartActivityAsync(
+            var activity = await _actionService.CreateActivityAsync(
                 actionId, 
-                request.ExecutionPlan, 
-                request.Profile, 
-                request.AiProviderId, 
-                request.ModelId);
+                request.TargetCycleCount, 
+                request.Configuration);
             return Ok(activity);
         }
     }
 
-    public class StartActivityRequest
+    public class CreateActivityRequest
     {
-        public string? ExecutionPlan { get; set; }
-        public string Profile { get; set; } = string.Empty;
-        public string AiProviderId { get; set; } = string.Empty;
-        public string ModelId { get; set; } = string.Empty;
+        public int TargetCycleCount { get; set; }
+        public string? Configuration { get; set; }
     }
 
     [ApiController]
@@ -59,6 +55,25 @@ namespace API.Controllers
         public ActionActivitiesController(ActionService actionService)
         {
             _actionService = actionService;
+        }
+
+        [HttpPatch("{id}/preferences")]
+        public async Task<IActionResult> UpdatePreferences(string id, [FromBody] UpdatePreferencesRequest request)
+        {
+            await _actionService.UpdateActivityPreferencesAsync(
+                id, 
+                request.ChatOptionId, 
+                request.ConversationProfileId, 
+                request.ProviderId, 
+                request.ModelId);
+            return Ok();
+        }
+
+        [HttpPost("{id}/run")]
+        public async Task<IActionResult> Run(string id)
+        {
+            await _actionService.RunActivityAsync(id);
+            return Ok();
         }
 
         [HttpGet("{id}/logs")]
@@ -89,12 +104,27 @@ namespace API.Controllers
             return Ok();
         }
 
+        [HttpPost("{id}/resume")]
+        public async Task<IActionResult> Resume(string id)
+        {
+            await _actionService.ResumeActivityAsync(id);
+            return Ok();
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(string id)
         {
             await _actionService.DeleteActivityAsync(id);
             return Ok();
         }
+    }
+
+    public class UpdatePreferencesRequest
+    {
+        public string? ChatOptionId { get; set; }
+        public string? ConversationProfileId { get; set; }
+        public string? ProviderId { get; set; }
+        public string? ModelId { get; set; }
     }
 }
 

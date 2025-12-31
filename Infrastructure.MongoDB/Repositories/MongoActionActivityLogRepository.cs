@@ -39,8 +39,6 @@ namespace Infrastructure.MongoDB.Repositories
             {
                 { "_id", log.Id },
                 { "actionActivityId", log.ActionActivityId },
-                { "cycleIndex", log.CycleIndex },
-                { "chatMessageId", log.ChatMessageId != null ? (BsonValue)log.ChatMessageId : BsonNull.Value },
                 { "log", log.Log != null ? (BsonValue)log.Log : BsonNull.Value },
                 { "createdAt", log.CreatedAt }
             };
@@ -58,8 +56,6 @@ namespace Infrastructure.MongoDB.Repositories
             return new ActionActivityLog(
                 id: doc["_id"].AsString,
                 actionActivityId: doc["actionActivityId"].AsString,
-                cycleIndex: doc["cycleIndex"].AsInt32,
-                chatMessageId: doc.Contains("chatMessageId") && !doc["chatMessageId"].IsBsonNull ? doc["chatMessageId"].AsString : null,
                 log: doc.Contains("log") && !doc["log"].IsBsonNull ? doc["log"].AsString : null,
                 createdAt: doc["createdAt"].ToUniversalTime()
             );

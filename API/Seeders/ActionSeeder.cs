@@ -59,21 +59,15 @@ namespace API.Seeders
             foreach (var item in items)
             {
                 var existing = existingActions.FirstOrDefault(a => 
-                    string.Equals(a.Title, item.Title, StringComparison.OrdinalIgnoreCase) && 
-                    string.Equals(a.Profile, profileName, StringComparison.OrdinalIgnoreCase));
+                    string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
                 
                 if (existing == null)
                 {
                     var action = Artasoft.ActionFramework.Domain.Action.Create(
-                        item.Title,
+                        item.Name,
                         item.Description,
                         item.ActionType,
-                        item.MaxAttemptsPerCycle,
-                        item.ContinueOnSuccess,
-                        item.IsInfinite,
-                        item.TargetCycleCount,
-                        profileName,
-                        item.Parameters != null ? JsonSerializer.Serialize(item.Parameters) : null
+                        item.Steps != null ? JsonSerializer.Serialize(item.Steps) : null
                     );
                     await actionRepository.AddAsync(action);
                 }
@@ -82,14 +76,10 @@ namespace API.Seeders
 
         public class ActionSeedItem
         {
-            public string Title { get; set; } = default!;
+            public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public string ActionType { get; set; } = default!;
-            public int MaxAttemptsPerCycle { get; set; }
-            public bool ContinueOnSuccess { get; set; }
-            public bool IsInfinite { get; set; }
-            public int TargetCycleCount { get; set; }
-            public object? Parameters { get; set; }
+            public object? Steps { get; set; }
         }
     }
 }

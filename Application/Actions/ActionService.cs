@@ -15,7 +15,7 @@ namespace Application.Actions
         private readonly IActionRepository _actionRepository;
         private readonly IActionActivityRepository _activityRepository;
         private readonly IActionActivityLogRepository _logRepository;
-        private readonly IChatSessionRepository _chatSessionRepository;
+        private readonly IActionActivityReportRepository _reportRepository;
         private readonly ICurrentUserService _currentUser;
         private readonly IEnumerable<IAction> _actions;
         private readonly ActionRunner _actionRunner;
@@ -24,7 +24,7 @@ namespace Application.Actions
             IActionRepository actionRepository,
             IActionActivityRepository activityRepository,
             IActionActivityLogRepository logRepository,
-            IChatSessionRepository chatSessionRepository,
+            IActionActivityReportRepository reportRepository,
             ICurrentUserService currentUser,
             IEnumerable<IAction> actions,
             ActionRunner actionRunner)
@@ -32,7 +32,7 @@ namespace Application.Actions
             _actionRepository = actionRepository;
             _activityRepository = activityRepository;
             _logRepository = logRepository;
-            _chatSessionRepository = chatSessionRepository;
+            _reportRepository = reportRepository;
             _currentUser = currentUser;
             _actions = actions;
             _actionRunner = actionRunner;
@@ -53,27 +53,55 @@ namespace Application.Actions
             return await _logRepository.GetByActivityIdAsync(activityId);
         }
 
-        public async Task<ActionActivity> StartActivityAsync(string actionId, string? executionPlan, string profile, string aiProviderId, string modelId)
+        public async Task<ActionActivity> CreateActivityAsync(string actionId, int targetCycleCount, string? configuration)
         {
-            var action = await _actionRepository.GetByIdAsync(actionId);
+            var activity = ActionActivity.Create(actionId, targetCycleCount: targetCycleCount, configuration: configuration);
+            await _activityRepository.AddAsync(activity);
+            return activity;
+        }
+
+        public async Task UpdateActivityPreferencesAsync(string activityId, string? chatOptionId, string? conversationProfileId, string? providerId, string? modelId)
+        {
+            var activity = await _activityRepository.GetByIdAsync(activityId);
+            if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
+
+            activity.UpdatePreferences(chatOptionId, conversationProfileId, providerId, modelId);
+            await _activityRepository.UpdateAsync(activity);
+        }
+
+        public async Task RunActivityAsync(string activityId)
+        {
+            var activity = await _activityRepository.GetByIdAsync(activityId);
+            if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
+
+            if (activity.IsClosed) throw new ApplicationValidationException("Cannot run a closed activity");
+
+            if (string.IsNullOrEmpty(activity.ChatOptionId) || 
+                string.IsNullOrEmpty(activity.ConversationProfileId) || 
+                string.IsNullOrEmpty(activity.ProviderId) || 
+                string.IsNullOrEmpty(activity.ModelId))
+            {
+                throw new ApplicationValidationException("Provider, Model, Chat Option, and Conversation Profile must be assigned before running the activity.");
+            }
+
+            var action = await _actionRepository.GetByIdAsync(activity.ActionId);
             if (action == null) throw new EntityNotFoundApplicationException("Action not found");
 
-            var userId = _currentUser.UserId;
-            if (string.IsNullOrEmpty(userId)) throw new ApplicationValidationException("User ID is required");
-
-            // Create a chat session for this action
-            var chatSession = ChatSession.Create(profile, userId, $"Action: {action.Title}", isTemporaryChat: false, isActionSession: true);
-            _chatSessionRepository.Add(chatSession);
-
-            var activity = ActionActivity.Create(actionId, chatSession.Id, executionPlan);
-            await _activityRepository.AddAsync(activity);
+            // Close all other activities of the same action
+            var otherActivities = await _activityRepository.GetByActionIdAsync(activity.ActionId);
+            foreach (var other in otherActivities.Where(a => a.Id != activity.Id && !a.IsClosed))
+            {
+                await _actionRunner.StopAsync(other.Id);
+                other.Close();
+                await _activityRepository.UpdateAsync(other);
+            }
 
             var concreteAction = _actions.FirstOrDefault(a => a.ActionType == action.ActionType);
             if (concreteAction == null) throw new ApplicationValidationException($"Action implementation for {action.ActionType} not found");
 
             _actionRunner.Run(activity, concreteAction);
-
-            return activity;
+            activity.UpdateStatus("Running");
+            await _activityRepository.UpdateAsync(activity);
         }
 
         public async Task StopActivityAsync(string activityId)
@@ -96,37 +124,50 @@ namespace Application.Actions
             await _activityRepository.UpdateAsync(activity);
         }
 
+        public async Task ResumeActivityAsync(string activityId)
+        {
+            var activity = await _activityRepository.GetByIdAsync(activityId);
+            if (activity == null) return;
+
+            var action = await _actionRepository.GetByIdAsync(activity.ActionId);
+            if (action == null) throw new EntityNotFoundApplicationException("Action not found");
+
+            var concreteAction = _actions.FirstOrDefault(a => a.ActionType == action.ActionType);
+            if (concreteAction == null) throw new ApplicationValidationException($"Action implementation for {action.ActionType} not found");
+
+            _actionRunner.Resume(activity, concreteAction);
+            activity.UpdateStatus("Running");
+            await _activityRepository.UpdateAsync(activity);
+        }
+
         public async Task<ActionActivityReport> GetReportAsync(string activityId)
         {
+            var report = await _reportRepository.GetByActivityIdAsync(activityId);
+            if (report != null) return report;
+
             var activity = await _activityRepository.GetByIdAsync(activityId);
             if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
 
             var logs = await _logRepository.GetByActivityIdAsync(activityId);
-            var action = await _actionRepository.GetByIdAsync(activity.ActionId);
-
-            var report = new ActionActivityReport
+            
+            // This is a fallback report if one doesn't exist in DB
+            return new ActionActivityReport
             {
                 Id = Guid.NewGuid().ToString(),
                 ActionId = activity.ActionId,
                 ActionActivityId = activity.Id,
                 Summary = new ActionReportSummary
                 {
-                    Total = action?.TargetCycleCount ?? 0,
-                    // These should be calculated based on logs
+                    Total = activity.TargetCycleCount,
                     Passed = logs.Count(l => l.Log?.Contains("\"status\":\"succeeded\"") == true),
                     Failed = logs.Count(l => l.Log?.Contains("\"status\":\"failed\"") == true),
                 },
                 Cycles = logs.Select(l => new CycleReportItem
                 {
-                    CycleIndex = l.CycleIndex,
-                    // AttemptNumber and Status would need more complex parsing of the Log JSON
+                    // Status parsing logic...
                     Status = l.Log?.Contains("\"status\":\"succeeded\"") == true ? "succeeded" : "failed"
                 }).ToList()
             };
-            
-            report.Summary.Remained = report.Summary.Total - (report.Summary.Passed + report.Summary.Failed);
-            
-            return report;
         }
 
         public async Task DeleteActivityAsync(string activityId)
@@ -134,37 +175,14 @@ namespace Application.Actions
             var activity = await _activityRepository.GetByIdAsync(activityId);
             if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
 
-            // Check if activity is running or paused
             if (activity.Status == "Running" || activity.Status == "Paused")
             {
                 throw new ApplicationValidationException("Cannot delete a running or paused activity");
             }
 
-            // Use reflection to call DeleteByActivityIdAsync method on log repository
-            var logRepoType = _logRepository.GetType();
-            var deleteLogsMethod = logRepoType.GetMethod("DeleteByActivityIdAsync");
-            if (deleteLogsMethod != null)
-            {
-                var task = (Task)deleteLogsMethod.Invoke(_logRepository, new object[] { activityId })!;
-                await task;
-            }
-            else
-            {
-                throw new InvalidOperationException("Log repository does not support delete operation");
-            }
-            
-            // Use reflection to call DeleteAsync method on activity repository
-            var activityRepoType = _activityRepository.GetType();
-            var deleteActivityMethod = activityRepoType.GetMethod("DeleteAsync");
-            if (deleteActivityMethod != null)
-            {
-                var task = (Task)deleteActivityMethod.Invoke(_activityRepository, new object[] { activityId })!;
-                await task;
-            }
-            else
-            {
-                throw new InvalidOperationException("Activity repository does not support delete operation");
-            }
+            await _logRepository.DeleteByActivityIdAsync(activityId);
+            await _reportRepository.DeleteByActivityIdAsync(activityId);
+            await _activityRepository.DeleteAsync(activityId);
         }
     }
 }

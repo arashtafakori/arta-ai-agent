@@ -38,20 +38,15 @@ namespace Infrastructure.MongoDB.Repositories
             return docs.Select(MapToDomain);
         }
 
-        public async Task AddAsync(Artasoft.ActionFramework.Domain. Action action)
+        public async Task AddAsync(Artasoft.ActionFramework.Domain.Action action)
         {
             var doc = new BsonDocument
             {
                 { "_id", action.Id },
-                { "title", action.Title },
+                { "name", action.Name },
                 { "description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value },
                 { "actionType", action.ActionType },
-                { "maxAttemptsPerCycle", action.MaxAttemptsPerCycle },
-                { "continueOnSuccess", action.ContinueOnSuccess },
-                { "isInfinite", action.IsInfinite },
-                { "targetCycleCount", action.TargetCycleCount },
-                { "profile", action.Profile },
-                { "parameters", action.Parameters != null ? (BsonValue)action.Parameters : BsonNull.Value }
+                { "steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value }
             };
             await _collection.InsertOneAsync(doc);
         }
@@ -60,15 +55,10 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", action.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("title", action.Title)
+                .Set("name", action.Name)
                 .Set("description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value)
                 .Set("actionType", action.ActionType)
-                .Set("maxAttemptsPerCycle", action.MaxAttemptsPerCycle)
-                .Set("continueOnSuccess", action.ContinueOnSuccess)
-                .Set("isInfinite", action.IsInfinite)
-                .Set("targetCycleCount", action.TargetCycleCount)
-                .Set("profile", action.Profile)
-                .Set("parameters", action.Parameters != null ? (BsonValue)action.Parameters : BsonNull.Value);
+                .Set("steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -82,15 +72,10 @@ namespace Infrastructure.MongoDB.Repositories
         {
             return new Artasoft.ActionFramework.Domain.Action(
                 id: doc["_id"].AsString,
-                title: doc["title"].AsString,
+                name: doc["name"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
                 actionType: doc["actionType"].AsString,
-                maxAttemptsPerCycle: doc["maxAttemptsPerCycle"].AsInt32,
-                continueOnSuccess: doc["continueOnSuccess"].AsBoolean,
-                isInfinite: doc["isInfinite"].AsBoolean,
-                targetCycleCount: doc["targetCycleCount"].AsInt32,
-                profile: doc["profile"].AsString,
-                parameters: doc.Contains("parameters") && !doc["parameters"].IsBsonNull ? doc["parameters"].AsString : null
+                steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null
             );
         }
     }

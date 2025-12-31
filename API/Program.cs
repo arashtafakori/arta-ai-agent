@@ -68,6 +68,7 @@ else
     builder.Services.AddScoped<IActionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
+    builder.Services.AddScoped<IActionActivityReportRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityReportRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
