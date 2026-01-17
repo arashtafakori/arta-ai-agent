@@ -56,6 +56,16 @@ namespace Application.Actions
         public async Task<ActionActivity> CreateActivityAsync(string actionId, int targetCycleCount, string? configuration)
         {
             var activity = ActionActivity.Create(actionId, targetCycleCount: targetCycleCount, configuration: configuration);
+            
+            // Outdate all other activities of the same action
+            var otherActivities = await _activityRepository.GetByActionIdAsync(actionId);
+            foreach (var other in otherActivities.Where(a => !a.IsClosed))
+            {
+                await _actionRunner.StopAsync(other.Id);
+                other.Outdate();
+                await _activityRepository.UpdateAsync(other);
+            }
+
             await _activityRepository.AddAsync(activity);
             return activity;
         }
@@ -77,22 +87,21 @@ namespace Application.Actions
             if (activity.IsClosed) throw new ApplicationValidationException("Cannot run a closed activity");
 
             if (string.IsNullOrEmpty(activity.ChatOptionId) || 
-                string.IsNullOrEmpty(activity.ConversationProfileId) || 
                 string.IsNullOrEmpty(activity.ProviderId) || 
                 string.IsNullOrEmpty(activity.ModelId))
             {
-                throw new ApplicationValidationException("Provider, Model, Chat Option, and Conversation Profile must be assigned before running the activity.");
+                throw new ApplicationValidationException("Provider, Model, and Chat Option must be assigned before running the activity.");
             }
 
             var action = await _actionRepository.GetByIdAsync(activity.ActionId);
             if (action == null) throw new EntityNotFoundApplicationException("Action not found");
 
-            // Close all other activities of the same action
+            // Outdate all other activities of the same action
             var otherActivities = await _activityRepository.GetByActionIdAsync(activity.ActionId);
             foreach (var other in otherActivities.Where(a => a.Id != activity.Id && !a.IsClosed))
             {
                 await _actionRunner.StopAsync(other.Id);
-                other.Close();
+                other.Outdate();
                 await _activityRepository.UpdateAsync(other);
             }
 
