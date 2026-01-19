@@ -70,12 +70,18 @@ namespace Application.Actions
             return activity;
         }
 
-        public async Task UpdateActivityPreferencesAsync(string activityId, string? chatOptionId, string? conversationProfileId, string? providerId, string? modelId)
+        public async Task UpdateActivityPreferencesAsync(
+            string activityId, 
+            string? chatOptionId, 
+            string? conversationProfileId, 
+            string? providerId, 
+            string? modelId,
+            string? preferencesLog = null)
         {
             var activity = await _activityRepository.GetByIdAsync(activityId);
             if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
 
-            activity.UpdatePreferences(chatOptionId, conversationProfileId, providerId, modelId);
+            activity.UpdatePreferences(chatOptionId, conversationProfileId, providerId, modelId, preferencesLog);
             await _activityRepository.UpdateAsync(activity);
         }
 

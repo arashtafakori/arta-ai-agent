@@ -53,6 +53,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "targetCycleCount", activity.TargetCycleCount },
                 { "isClosed", activity.IsClosed },
                 { "configuration", activity.Configuration != null ? (BsonValue)activity.Configuration : BsonNull.Value },
+                { "preferencesLog", activity.PreferencesLog != null ? (BsonValue)activity.PreferencesLog : BsonNull.Value },
                 { "status", activity.Status },
                 { "createdAt", activity.CreatedAt },
                 { "updatedAt", activity.UpdatedAt }
@@ -71,6 +72,7 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("targetCycleCount", activity.TargetCycleCount)
                 .Set("isClosed", activity.IsClosed)
                 .Set("configuration", activity.Configuration != null ? (BsonValue)activity.Configuration : BsonNull.Value)
+                .Set("preferencesLog", activity.PreferencesLog != null ? (BsonValue)activity.PreferencesLog : BsonNull.Value)
                 .Set("status", activity.Status)
                 .Set("updatedAt", activity.UpdatedAt);
             await _collection.UpdateOneAsync(filter, update);
@@ -94,6 +96,7 @@ namespace Infrastructure.MongoDB.Repositories
                 targetCycleCount: doc.Contains("targetCycleCount") ? doc["targetCycleCount"].AsInt32 : 0,
                 isClosed: doc.Contains("isClosed") ? doc["isClosed"].AsBoolean : false,
                 configuration: doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].AsString : null,
+                preferencesLog: doc.Contains("preferencesLog") && !doc["preferencesLog"].IsBsonNull ? doc["preferencesLog"].AsString : null,
                 status: doc["status"].AsString,
                 createdAt: doc["createdAt"].ToUniversalTime(),
                 updatedAt: doc["updatedAt"].ToUniversalTime()

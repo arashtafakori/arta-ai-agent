@@ -65,7 +65,8 @@ namespace API.Controllers
                 request.ChatOptionId, 
                 request.ConversationProfileId, 
                 request.ProviderId, 
-                request.ModelId);
+                request.ModelId,
+                request.PreferencesLog);
             return Ok();
         }
 
@@ -125,6 +126,7 @@ namespace API.Controllers
         public string? ConversationProfileId { get; set; }
         public string? ProviderId { get; set; }
         public string? ModelId { get; set; }
+        public string? PreferencesLog { get; set; }
     }
 }
 
