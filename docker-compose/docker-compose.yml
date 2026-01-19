@@ -23,8 +23,8 @@ services:
 
   api:
     build:
-      context: ..
-      dockerfile: API/Dockerfile
+      context: ../../
+      dockerfile: arta-ai-agent-service/API/Dockerfile
     image: arta/admin-server:latest
     container_name: ai-agent-service-api
     env_file:

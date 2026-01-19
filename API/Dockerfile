@@ -2,19 +2,22 @@ FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 
 # Copy project files first to leverage Docker layer caching
-COPY API/API.csproj API/
-COPY Application/Application.csproj Application/
-COPY Domain/Domain.csproj Domain/
-COPY Infrastructure.InMemory/Infrastructure.InMemory.csproj Infrastructure.InMemory/
-COPY Infrastructure.MongoDB/Infrastructure.MongoDB.csproj Infrastructure.MongoDB/
-# No local Utils project; dependencies restored via NuGet
+COPY arta-ai-agent-service/API/API.csproj arta-ai-agent-service/API/
+COPY arta-ai-agent-service/Application/Application.csproj arta-ai-agent-service/Application/
+COPY arta-ai-agent-service/Domain/Domain.csproj arta-ai-agent-service/Domain/
+COPY arta-ai-agent-service/Infrastructure.InMemory/Infrastructure.InMemory.csproj arta-ai-agent-service/Infrastructure.InMemory/
+COPY arta-ai-agent-service/Infrastructure.MongoDB/Infrastructure.MongoDB.csproj arta-ai-agent-service/Infrastructure.MongoDB/
 
-RUN dotnet restore API/API.csproj
+# Copy base projects to allow local builds to include changes in these projects
+COPY arta-dotnet-base/ActionFramework/Artasoft.ActionFramework.csproj arta-dotnet-base/ActionFramework/
+COPY arta-dotnet-base/Utils/Artasoft.Utils.csproj arta-dotnet-base/Utils/
+
+RUN dotnet restore arta-ai-agent-service/API/API.csproj
 
 # Copy the rest of the source
 COPY . .
 
-WORKDIR /src/API
+WORKDIR /src/arta-ai-agent-service/API
 RUN dotnet publish API.csproj -c Release -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
@@ -24,5 +27,3 @@ COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://+:10022
 EXPOSE 10022
 ENTRYPOINT ["dotnet", "API.dll"]
-
-

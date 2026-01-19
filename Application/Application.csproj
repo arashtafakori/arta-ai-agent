@@ -2,10 +2,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Domain\Domain.csproj" />
+    <ProjectReference Include="..\..\arta-dotnet-base\Utils\Artasoft.Utils.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Artasoft.Utils" Version="1.0.0" />
     <PackageReference Include="Google.Apis.Auth" Version="1.73.0" />
     <PackageReference Include="Microsoft.Extensions.Localization" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.0" />
