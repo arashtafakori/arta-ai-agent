@@ -13,6 +13,7 @@ namespace Application
     {
         private readonly IChatOptionRepository _chatOptions;
         private readonly IActionActivityRepository _activityRepository;
+        private readonly Chat.IChatRepository _chatRepository;
         private readonly IChronicleClient _chronicleClient;
         private readonly ICurrentUserService _currentUserService;
 
@@ -25,11 +26,13 @@ namespace Application
         public ChatOptionService(
             IChatOptionRepository chatOptions,
             IActionActivityRepository activityRepository,
+            Chat.IChatRepository chatRepository,
             IChronicleClient chronicleClient,
             ICurrentUserService currentUserService)
         {
             _chatOptions = chatOptions;
             _activityRepository = activityRepository;
+            _chatRepository = chatRepository;
             _chronicleClient = chronicleClient;
             _currentUserService = currentUserService;
         }
@@ -188,6 +191,7 @@ namespace Application
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatOption, chatOption.Id, enhanced);
 
             await SynchronizeActivitiesAsync(chatOption);
+            await SynchronizeChatsAsync(chatOption);
 
             return chatOption;
         }
@@ -255,6 +259,7 @@ namespace Application
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatOption, chatOption.Id, enhanced);
 
             await SynchronizeActivitiesAsync(chatOption);
+            await SynchronizeChatsAsync(chatOption);
 
             return chatOption;
         }
@@ -283,6 +288,36 @@ namespace Application
                 catch
                 {
                     // Ignore parsing errors for individual activities
+                }
+            }
+        }
+
+        private async System.Threading.Tasks.Task SynchronizeChatsAsync(ChatOption chatOption)
+        {
+            var chats = await _chatRepository.GetByChatOptionIdAsync(chatOption.Id);
+            foreach (var chat in chats)
+            {
+                try
+                {
+                    var root = string.IsNullOrEmpty(chat.CachedPreferences) 
+                        ? new JsonObject() 
+                        : JsonNode.Parse(chat.CachedPreferences) as JsonObject ?? new JsonObject();
+
+                    if (root["ChatOption"] is not JsonObject coPref)
+                    {
+                        coPref = new JsonObject();
+                        root["ChatOption"] = coPref;
+                    }
+
+                    coPref["Name"] = chatOption.Name;
+                    coPref["PreviewContent"] = GetPreviewData(chatOption);
+                    
+                    chat.UpdateCachedPreferences(root.ToJsonString());
+                    await _chatRepository.UpdateAsync(chat);
+                }
+                catch
+                {
+                    // Ignore parsing errors
                 }
             }
         }

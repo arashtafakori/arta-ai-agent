@@ -96,11 +96,12 @@ namespace API.Controllers
         [HttpPost]
         public ActionResult<ApiResponse<ChatSessionDto>> Create([FromBody] CreateChatSessionRequest request)
         {
-            var cs = _service.Create(request.Title, request.IsTemporaryChat, request.IsActionSession);
+            var cs = _service.Create(request.Title, request.IsTemporaryChat, request.IsActionSession, request.ChatId);
             var dto = new ChatSessionDto
             {
                 Id = cs.Id,
                 UserId = cs.UserId,
+                ChatId = cs.ChatId,
                 Title = cs.Title,
                 LastSummary = cs.LastSummary,
                 IsPinned = cs.IsPinned,
@@ -294,6 +295,7 @@ namespace API.Controllers
     {
         public string? Id { get; set; }
         public string? UserId { get; set; }
+        public string? ChatId { get; set; }
         public string? Title { get; set; }
         public string? LastSummary { get; set; }
         public bool IsPinned { get; set; }
@@ -328,6 +330,7 @@ namespace API.Controllers
 
     public class CreateChatSessionRequest
     {
+        public string? ChatId { get; set; }
         public string? Title { get; set; }
         public bool IsTemporaryChat { get; set; }
         public bool IsActionSession { get; set; }

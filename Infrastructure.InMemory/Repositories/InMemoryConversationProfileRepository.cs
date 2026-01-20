@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Application;
 using Domain;
 using Infrastructure.InMemory.Data;
@@ -30,6 +31,11 @@ namespace Infrastructure.InMemory
             var profile = _currentUserService.Profile ?? string.Empty;
             var e = _db.ConversationProfiles.FirstOrDefault(x => x.Id == id && x.Profile == profile);
             return e == null ? null : FromEntity(e);
+        }
+
+        public Task<ConversationProfile?> GetByIdAsync(string id)
+        {
+            return Task.FromResult(GetById(id));
         }
 
         public void Add(ConversationProfile profile)

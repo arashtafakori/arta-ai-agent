@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Application;
 using Domain;
 using Infrastructure.InMemory.Data;
@@ -20,6 +21,11 @@ namespace Infrastructure.InMemory
             var profile = _currentUserService.Profile ?? string.Empty;
             var entity = _db.ChatOptions.FirstOrDefault(x => x.Id == id && x.Profile == profile);
             return entity == null ? null : MapToDomain(entity);
+        }
+
+        public Task<ChatOption?> GetByIdAsync(string id)
+        {
+            return Task.FromResult(GetById(id));
         }
 
         public IEnumerable<ChatOption> GetAll()

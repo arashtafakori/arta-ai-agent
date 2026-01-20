@@ -15,6 +15,7 @@ namespace Application
 
         private readonly IConversationProfileRepository _profiles;
         private readonly IActionActivityRepository _activityRepository;
+        private readonly Chat.IChatRepository _chatRepository;
         private readonly IChronicleClient _chronicleClient;
         private readonly IStringLocalizer<SharedResources> _localizer;
         private readonly ICurrentUserService _currentUserService;
@@ -28,12 +29,14 @@ namespace Application
         public ConversationProfileService(
             IConversationProfileRepository profiles,
             IActionActivityRepository activityRepository,
+            Chat.IChatRepository chatRepository,
             IChronicleClient chronicleClient,
             IStringLocalizer<SharedResources> localizer,
             ICurrentUserService currentUserService)
         {
             _profiles = profiles;
             _activityRepository = activityRepository;
+            _chatRepository = chatRepository;
             _chronicleClient = chronicleClient;
             _localizer = localizer;
             _currentUserService = currentUserService;
@@ -104,6 +107,7 @@ namespace Application
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
             await SynchronizeActivitiesAsync(profile);
+            await SynchronizeChatsAsync(profile);
 
             return profile;
         }
@@ -196,6 +200,7 @@ namespace Application
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
             await SynchronizeActivitiesAsync(profile);
+            await SynchronizeChatsAsync(profile);
 
             return profile;
         }
@@ -224,6 +229,36 @@ namespace Application
                 catch
                 {
                     // Ignore parsing errors for individual activities
+                }
+            }
+        }
+
+        private async System.Threading.Tasks.Task SynchronizeChatsAsync(ConversationProfile profile)
+        {
+            var chats = await _chatRepository.GetByConversationProfileIdAsync(profile.Id);
+            foreach (var chat in chats)
+            {
+                try
+                {
+                    var root = string.IsNullOrEmpty(chat.CachedPreferences) 
+                        ? new JsonObject() 
+                        : JsonNode.Parse(chat.CachedPreferences) as JsonObject ?? new JsonObject();
+
+                    if (root["ConversationProfile"] is not JsonObject cpPref)
+                    {
+                        cpPref = new JsonObject();
+                        root["ConversationProfile"] = cpPref;
+                    }
+
+                    cpPref["Name"] = profile.Name;
+                    cpPref["PreviewContent"] = GetPreviewData(profile);
+                    
+                    chat.UpdateCachedPreferences(root.ToJsonString());
+                    await _chatRepository.UpdateAsync(chat);
+                }
+                catch
+                {
+                    // Ignore parsing errors
                 }
             }
         }

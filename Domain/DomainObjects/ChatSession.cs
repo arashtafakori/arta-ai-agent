@@ -11,6 +11,7 @@ namespace Domain
         public string Id { get; }
         public string Profile { get; }
         public string UserId { get; }
+        public string? ChatId { get; private set; }
         public string? Title { get; private set; }
         public string? LastSummary { get; private set; }
         public bool IsPinned { get; private set; }
@@ -22,11 +23,12 @@ namespace Domain
         private readonly List<ChatMessage> _messages = new();
         public IReadOnlyList<ChatMessage> Messages => _messages.AsReadOnly();
 
-        public ChatSession(string id, string profile, string userId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, bool isActionSession, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
+        public ChatSession(string id, string profile, string userId, string? chatId, string? title, string? lastSummary, bool isPinned, bool isTemporaryChat, bool isActionSession, string versionId, DateTime updatedAt, DateTime createdAt, IEnumerable<ChatMessage>? messages = null)
         {
             Id = id;
             Profile = string.IsNullOrWhiteSpace(profile) ? string.Empty : profile.Trim();
             UserId = userId;
+            ChatId = chatId;
             Title = title;
             LastSummary = lastSummary;
             IsPinned = isPinned;
@@ -42,13 +44,14 @@ namespace Domain
             }
         }
 
-        public static ChatSession Create(string profile, string userId, string? title = null, bool isTemporaryChat = false, bool isActionSession = false)
+        public static ChatSession Create(string profile, string userId, string? chatId = null, string? title = null, bool isTemporaryChat = false, bool isActionSession = false)
         {
             var id = NanoId.NewNanoId();
             return new ChatSession(
                 id: id,
                 profile: profile,
                 userId: userId,
+                chatId: chatId,
                 title: title,
                 lastSummary: null,
                 isPinned: false,
@@ -120,6 +123,12 @@ namespace Domain
                 _messages.Remove(message);
                 BumpVersion();
             }
+        }
+
+        public void SetChatId(string? chatId)
+        {
+            ChatId = chatId;
+            BumpVersion();
         }
 
         private void BumpVersion()

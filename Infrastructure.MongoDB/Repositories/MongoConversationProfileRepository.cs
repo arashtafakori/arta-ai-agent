@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Application;
 using Domain;
 using MongoDB.Bson;
@@ -52,6 +53,17 @@ namespace Infrastructure.MongoDB.Repositories
                 Builders<BsonDocument>.Filter.Eq("profile", profile)
             );
             var doc = _collection.Find(filter).FirstOrDefault();
+            return doc == null ? null : MapToDomain(doc);
+        }
+
+        public async Task<ConversationProfile?> GetByIdAsync(string id)
+        {
+            var profile = _currentUserService.Profile ?? string.Empty;
+            var filter = Builders<BsonDocument>.Filter.And(
+                Builders<BsonDocument>.Filter.Eq("_id", id),
+                Builders<BsonDocument>.Filter.Eq("profile", profile)
+            );
+            var doc = await _collection.Find(filter).FirstOrDefaultAsync();
             return doc == null ? null : MapToDomain(doc);
         }
 
