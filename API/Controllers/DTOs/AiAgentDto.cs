@@ -35,6 +35,7 @@ namespace API.Controllers
     {
         public string? ChatSessionId { get; set; }
         public string? MessageId { get; set; }
+        public string? ActionActivityId { get; set; }
         public string AiProviderId { get; set; } = default!;
         public string ModelId { get; set; } = default!;
         public string Prompt { get; set; } = default!;

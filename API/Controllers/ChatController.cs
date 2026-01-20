@@ -5,6 +5,8 @@ using Application.ChatMessageLogs;
 using Application.Chat;
 using Application.AiProviders.Providers;
 using Application.Exceptions;
+using Artasoft.ActionFramework.Application;
+using Artasoft.ActionFramework.Domain;
 using Artasoft.Utils.Domain;
 using Domain;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -30,6 +33,7 @@ namespace API.Controllers
         private readonly ConversationProfileService _conversationProfileService;
         private readonly ChatMessageLogService _chatMessageLogService;
         private readonly ChatSessionService _chatSessionService;
+        private readonly IActionActivityRepository _activityRepository;
 
         public ChatController(
             GeminiAiProviderService geminiService, 
@@ -40,7 +44,8 @@ namespace API.Controllers
             ChatOptionService chatOptionService,
             ConversationProfileService conversationProfileService,
             ChatMessageLogService chatMessageLogService,
-            ChatSessionService chatSessionService)
+            ChatSessionService chatSessionService,
+            IActionActivityRepository activityRepository)
         {
             _geminiService = geminiService;
             _deepseekService = deepseekService;
@@ -51,6 +56,7 @@ namespace API.Controllers
             _conversationProfileService = conversationProfileService;
             _chatMessageLogService = chatMessageLogService;
             _chatSessionService = chatSessionService;
+            _activityRepository = activityRepository;
         }
 
         [HttpGet("configuration/{providerId}")]
@@ -85,6 +91,7 @@ namespace API.Controllers
                 Id = NanoId.NewNanoId(),
                 ChatSessionId = request.ChatSessionId ?? "unknown",
                 MessageId = request.MessageId,
+                ActionActivityId = request.ActionActivityId,
                 ProviderId = request.AiProviderId,
                 ModelId = request.ModelId,
                 UserMessage = request.Prompt,
@@ -190,6 +197,7 @@ namespace API.Controllers
                         Id = NanoId.NewNanoId(),
                         ChatSessionId = requestLog.ChatSessionId,
                         MessageId = requestLog.MessageId,
+                        ActionActivityId = requestLog.ActionActivityId,
                         ProviderId = requestLog.ProviderId,
                         ProviderName = requestLog.ProviderName,
                         ModelId = requestLog.ModelId,
@@ -232,6 +240,7 @@ namespace API.Controllers
                         Id = NanoId.NewNanoId(),
                         ChatSessionId = requestLog.ChatSessionId,
                         MessageId = requestLog.MessageId,
+                        ActionActivityId = requestLog.ActionActivityId,
                         ProviderId = requestLog.ProviderId,
                         ProviderName = requestLog.ProviderName,
                         ModelId = requestLog.ModelId,
@@ -303,6 +312,32 @@ namespace API.Controllers
             string? chatOptionPreview = null;
             string? profilePreview = null;
 
+            // 0. Try to get previews from Action Activity Cached Preferences if provided
+            if (!string.IsNullOrWhiteSpace(request.ActionActivityId))
+            {
+                var activity = await _activityRepository.GetByIdAsync(request.ActionActivityId);
+                if (activity != null && !string.IsNullOrWhiteSpace(activity.CachedPreferences))
+                {
+                    try
+                    {
+                        var root = JsonNode.Parse(activity.CachedPreferences) as JsonObject;
+                        if (root != null)
+                        {
+                            if (root["ChatOption"] is JsonObject coLog && coLog["PreviewContent"] != null)
+                            {
+                                chatOptionPreview = coLog["PreviewContent"]?.GetValue<string>();
+                            }
+
+                            if (root["ConversationProfile"] is JsonObject cpLog && cpLog["PreviewContent"] != null)
+                            {
+                                profilePreview = cpLog["PreviewContent"]?.GetValue<string>();
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+
             // 1. Get Chat Options Preview (System Message Part)
             ChatOptionsDto? chatOptionsData = null;
             if (!string.IsNullOrWhiteSpace(request.ChatOptionId))
@@ -310,7 +345,11 @@ namespace API.Controllers
                 var chatOption = _chatOptionService.GetById(request.ChatOptionId);
                 if (chatOption != null)
                 {
-                    chatOptionPreview = _chatOptionService.GetPreviewData(chatOption);
+                    if (string.IsNullOrEmpty(chatOptionPreview))
+                    {
+                        chatOptionPreview = _chatOptionService.GetPreviewData(chatOption);
+                    }
+                    
                     systemSb.AppendLine(chatOptionPreview);
                     systemSb.AppendLine();
 
@@ -321,6 +360,11 @@ namespace API.Controllers
                     catch { }
                 }
             }
+            else if (!string.IsNullOrEmpty(chatOptionPreview))
+            {
+                systemSb.AppendLine(chatOptionPreview);
+                systemSb.AppendLine();
+            }
 
             // 2. Get Conversation Profile Preview (System Message Part)
             if (!string.IsNullOrWhiteSpace(request.ConversationProfileId))
@@ -328,10 +372,19 @@ namespace API.Controllers
                 var profile = _conversationProfileService.GetById(request.ConversationProfileId);
                 if (profile != null)
                 {
-                    profilePreview = _conversationProfileService.GetPreviewData(profile);
+                    if (string.IsNullOrEmpty(profilePreview))
+                    {
+                        profilePreview = _conversationProfileService.GetPreviewData(profile);
+                    }
+                    
                     systemSb.AppendLine(profilePreview);
                     systemSb.AppendLine();
                 }
+            }
+            else if (!string.IsNullOrEmpty(profilePreview))
+            {
+                systemSb.AppendLine(profilePreview);
+                systemSb.AppendLine();
             }
 
             // 3. Process Chat Summary (User Message Part or System Message Part? User says System Message is for config/restriction)

@@ -13,6 +13,7 @@ namespace Domain
         public string ChatSessionId { get; set; } = default!; // The session this log belongs to
         public string? MessageId { get; set; }               // The ID of the actual ChatMessage record shown to the user
         public string? UserId { get; set; }                  // The user who initiated the request
+        public string? ActionActivityId { get; set; }        // The action activity that initiated the request (if any)
 
         // --- 2. Provider & Model Information ---
         public string ProviderId { get; set; } = default!;   // e.g. "deepseek-provider-01"

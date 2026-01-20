@@ -2,11 +2,13 @@ using Application.AiConfigurations;
 using Application.ChatMessageLogs;
 using Application.AiProviders.Providers;
 using Application.Exceptions;
+using Artasoft.ActionFramework.Domain;
 using Domain;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Artasoft.Utils.Application;
@@ -16,6 +18,7 @@ namespace Application.Chat
     public interface IAiChatService
     {
         Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
+        Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
     }
 
     public class AiChatService : IAiChatService
@@ -102,6 +105,57 @@ namespace Application.Chat
                 _chatMessageLogService.Update(requestLog);
                 throw;
             }
+        }
+
+        public async Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken)
+        {
+            if (activity == null) throw new ArgumentNullException(nameof(activity));
+
+            var enhancedSystemMessage = new System.Text.StringBuilder();
+
+            if (!string.IsNullOrWhiteSpace(activity.CachedPreferences))
+            {
+                try
+                {
+                    var root = JsonNode.Parse(activity.CachedPreferences) as JsonObject;
+                    if (root != null)
+                    {
+                        if (root["ChatOption"] is JsonObject coLog && coLog["PreviewContent"] != null)
+                        {
+                            var preview = coLog["PreviewContent"]?.GetValue<string>();
+                            if (!string.IsNullOrWhiteSpace(preview))
+                            {
+                                enhancedSystemMessage.AppendLine(preview);
+                                enhancedSystemMessage.AppendLine();
+                            }
+                        }
+
+                        if (root["ConversationProfile"] is JsonObject cpLog && cpLog["PreviewContent"] != null)
+                        {
+                            var preview = cpLog["PreviewContent"]?.GetValue<string>();
+                            if (!string.IsNullOrWhiteSpace(preview))
+                            {
+                                enhancedSystemMessage.AppendLine(preview);
+                                enhancedSystemMessage.AppendLine();
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (!string.IsNullOrWhiteSpace(systemMessage))
+            {
+                enhancedSystemMessage.Append(systemMessage);
+            }
+
+            return await ChatAsync(
+                activity.ProviderId!, 
+                activity.ModelId!, 
+                enhancedSystemMessage.ToString().Trim(), 
+                userMessage, 
+                chatSessionId, 
+                cancellationToken);
         }
     }
 }
