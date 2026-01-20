@@ -21,17 +21,20 @@ namespace API.Controllers
         private readonly AiChatService _aiChatService;
         private readonly ChatSessionService _chatSessionService;
         private readonly ChatService _chatService;
+        private readonly AiProviderService _aiProviderService;
         private readonly IActionActivityRepository _activityRepository;
 
         public ChatController(
             AiChatService aiChatService,
             ChatSessionService chatSessionService,
             ChatService chatService,
+            AiProviderService aiProviderService,
             IActionActivityRepository activityRepository)
         {
             _aiChatService = aiChatService;
             _chatSessionService = chatSessionService;
             _chatService = chatService;
+            _aiProviderService = aiProviderService;
             _activityRepository = activityRepository;
         }
 
@@ -107,10 +110,12 @@ namespace API.Controllers
         }
 
         [HttpGet("configuration/{id}")]
-        public ActionResult<ChatOptionsDto> GetConfiguration(string id)
+        public ActionResult GetConfiguration(string id)
         {
-            // Placeholder for the original configuration endpoint
-            return Ok(new ChatOptionsDto());
+            var provider = _aiProviderService.GetById(id);
+            if (provider == null) return NotFound();
+
+            return Ok(new { configuration = provider.Configuration });
         }
     }
 
