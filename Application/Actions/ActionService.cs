@@ -76,12 +76,12 @@ namespace Application.Actions
             string? conversationProfileId, 
             string? providerId, 
             string? modelId,
-            string? preferencesLog = null)
+            string? cachedPreferences = null)
         {
             var activity = await _activityRepository.GetByIdAsync(activityId);
             if (activity == null) throw new EntityNotFoundApplicationException("Activity not found");
 
-            activity.UpdatePreferences(chatOptionId, conversationProfileId, providerId, modelId, preferencesLog);
+            activity.UpdatePreferences(chatOptionId, conversationProfileId, providerId, modelId, cachedPreferences);
             await _activityRepository.UpdateAsync(activity);
         }
 

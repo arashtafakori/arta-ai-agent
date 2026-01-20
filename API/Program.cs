@@ -56,6 +56,10 @@ if (repositoryType == "InMemory")
     builder.Services.AddScoped<IChatSessionRepository>(sp => new InMemoryChatSessionRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new InMemoryChatMessageLogRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
+    builder.Services.AddScoped<IActionRepository>(sp => new InMemoryActionRepository());
+    builder.Services.AddScoped<IActionActivityRepository>(sp => new InMemoryActionActivityRepository());
+    builder.Services.AddScoped<IActionActivityLogRepository>(sp => new InMemoryActionActivityLogRepository());
+    builder.Services.AddScoped<IActionActivityReportRepository>(sp => new InMemoryActionActivityReportRepository());
 }
 else
 {

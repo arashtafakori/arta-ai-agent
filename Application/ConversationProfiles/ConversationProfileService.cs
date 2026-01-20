@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Artasoft.ActionFramework.Application;
 using Artasoft.Utils.Application;
 using Domain;
 using Microsoft.Extensions.Localization;
@@ -13,6 +14,7 @@ namespace Application
         private const string EntityName = "ConversationProfile";
 
         private readonly IConversationProfileRepository _profiles;
+        private readonly IActionActivityRepository _activityRepository;
         private readonly IChronicleClient _chronicleClient;
         private readonly IStringLocalizer<SharedResources> _localizer;
         private readonly ICurrentUserService _currentUserService;
@@ -25,11 +27,13 @@ namespace Application
 
         public ConversationProfileService(
             IConversationProfileRepository profiles,
+            IActionActivityRepository activityRepository,
             IChronicleClient chronicleClient,
             IStringLocalizer<SharedResources> localizer,
             ICurrentUserService currentUserService)
         {
             _profiles = profiles;
+            _activityRepository = activityRepository;
             _chronicleClient = chronicleClient;
             _localizer = localizer;
             _currentUserService = currentUserService;
@@ -67,7 +71,7 @@ namespace Application
             return profile;
         }
 
-        public ConversationProfile UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, string? description = null)
+        public async Task<ConversationProfile> UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, string? description = null)
         {
             var profile = _profiles.GetById(id);
             if (profile == null)
@@ -99,10 +103,12 @@ namespace Application
             var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
+            await SynchronizeActivitiesAsync(profile);
+
             return profile;
         }
 
-        public ConversationProfile UpdatePayload(string id, string payloadJson, string actionMessage)
+        public async Task<ConversationProfile> UpdatePayload(string id, string payloadJson, string actionMessage)
         {
             var profile = _profiles.GetById(id);
             if (profile == null)
@@ -189,7 +195,37 @@ namespace Application
             var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ConversationProfile, profile.Id, enhanced);
 
+            await SynchronizeActivitiesAsync(profile);
+
             return profile;
+        }
+
+        private async System.Threading.Tasks.Task SynchronizeActivitiesAsync(ConversationProfile profile)
+        {
+            var activities = await _activityRepository.GetByConversationProfileIdAsync(profile.Id);
+            foreach (var activity in activities)
+            {
+                if (string.IsNullOrEmpty(activity.CachedPreferences)) continue;
+
+                try
+                {
+                    var root = JsonNode.Parse(activity.CachedPreferences) as JsonObject;
+                    if (root == null) continue;
+
+                    if (root["ConversationProfile"] is JsonObject cpLog)
+                    {
+                        cpLog["Name"] = profile.Name;
+                        cpLog["PreviewContent"] = GetPreviewData(profile);
+                        
+                        activity.UpdateCachedPreferences(root.ToJsonString());
+                        await _activityRepository.UpdateAsync(activity);
+                    }
+                }
+                catch
+                {
+                    // Ignore parsing errors for individual activities
+                }
+            }
         }
 
         public ConversationProfile Create(string userId, string name, bool enabled, string? description, string payloadJson)

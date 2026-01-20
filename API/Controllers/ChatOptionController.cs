@@ -69,10 +69,10 @@ namespace API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<ApiResponse<object>> UpdateContent(string id, [FromBody] object body)
+        public async Task<ActionResult<ApiResponse<object>>> UpdateContent(string id, [FromBody] object body)
         {
             var jsonContent = System.Text.Json.JsonSerializer.Serialize(body);
-            var updated = _service.UpdatePayload(id, jsonContent, "Chat option content updated");
+            var updated = await _service.UpdatePayload(id, jsonContent, "Chat option content updated");
             return Ok(new ApiResponse<object> { Success = true, Data = MapToDto(updated) });
         }
 

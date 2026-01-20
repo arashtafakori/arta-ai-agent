@@ -66,7 +66,7 @@ namespace API.Controllers
                 request.ConversationProfileId, 
                 request.ProviderId, 
                 request.ModelId,
-                request.PreferencesLog);
+                request.CachedPreferences);
             return Ok();
         }
 
@@ -126,7 +126,7 @@ namespace API.Controllers
         public string? ConversationProfileId { get; set; }
         public string? ProviderId { get; set; }
         public string? ModelId { get; set; }
-        public string? PreferencesLog { get; set; }
+        public string? CachedPreferences { get; set; }
     }
 }
 

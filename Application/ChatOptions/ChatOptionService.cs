@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Artasoft.ActionFramework.Application;
 using Artasoft.Utils.Application;
 using Domain;
 using Microsoft.Extensions.Localization;
@@ -11,6 +12,7 @@ namespace Application
     public class ChatOptionService
     {
         private readonly IChatOptionRepository _chatOptions;
+        private readonly IActionActivityRepository _activityRepository;
         private readonly IChronicleClient _chronicleClient;
         private readonly ICurrentUserService _currentUserService;
 
@@ -22,10 +24,12 @@ namespace Application
 
         public ChatOptionService(
             IChatOptionRepository chatOptions,
+            IActionActivityRepository activityRepository,
             IChronicleClient chronicleClient,
             ICurrentUserService currentUserService)
         {
             _chatOptions = chatOptions;
+            _activityRepository = activityRepository;
             _chronicleClient = chronicleClient;
             _currentUserService = currentUserService;
         }
@@ -144,7 +148,7 @@ namespace Application
             return chatOption;
         }
 
-        public ChatOption UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, bool? @protected = null, string? description = null)
+        public async Task<ChatOption> UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, bool? @protected = null, string? description = null)
         {
             var chatOption = _chatOptions.GetById(id);
             if (chatOption == null)
@@ -183,10 +187,12 @@ namespace Application
             var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatOption, chatOption.Id, enhanced);
 
+            await SynchronizeActivitiesAsync(chatOption);
+
             return chatOption;
         }
 
-        public ChatOption UpdatePayload(string id, string payloadJson, string actionMessage)
+        public async Task<ChatOption> UpdatePayload(string id, string payloadJson, string actionMessage)
         {
             var chatOption = _chatOptions.GetById(id);
             if (chatOption == null)
@@ -199,11 +205,11 @@ namespace Application
             {
                 if (root.TryGetPropertyValue("name", out var nameNode) && nameNode?.ToString() != chatOption.Name)
                 {
-                     throw new ApplicationValidationException("Cannot change 'Name' of a protected chat option.");
+                    throw new ApplicationValidationException("Cannot change 'Name' of a protected chat option.");
                 }
                 if (root.TryGetPropertyValue("enabled", out var enabledNode) && enabledNode?.GetValue<bool>() != chatOption.Enabled)
                 {
-                     throw new ApplicationValidationException("Cannot change 'Enabled' status of a protected chat option.");
+                    throw new ApplicationValidationException("Cannot change 'Enabled' status of a protected chat option.");
                 }
             }
 
@@ -248,7 +254,37 @@ namespace Application
             var enhanced = AddAction(json, actionMessage);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ChatOption, chatOption.Id, enhanced);
 
+            await SynchronizeActivitiesAsync(chatOption);
+
             return chatOption;
+        }
+
+        private async System.Threading.Tasks.Task SynchronizeActivitiesAsync(ChatOption chatOption)
+        {
+            var activities = await _activityRepository.GetByChatOptionIdAsync(chatOption.Id);
+            foreach (var activity in activities)
+            {
+                if (string.IsNullOrEmpty(activity.CachedPreferences)) continue;
+
+                try
+                {
+                    var root = JsonNode.Parse(activity.CachedPreferences) as JsonObject;
+                    if (root == null) continue;
+
+                    if (root["ChatOption"] is JsonObject coLog)
+                    {
+                        coLog["Name"] = chatOption.Name;
+                        coLog["PreviewContent"] = GetPreviewData(chatOption);
+                        
+                        activity.UpdateCachedPreferences(root.ToJsonString());
+                        await _activityRepository.UpdateAsync(activity);
+                    }
+                }
+                catch
+                {
+                    // Ignore parsing errors for individual activities
+                }
+            }
         }
 
         public void Delete(string id)
