@@ -46,7 +46,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "name", action.Name },
                 { "description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value },
                 { "actionType", action.ActionType },
-                { "steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value }
+                { "plan", action.Plan != null ? (BsonValue)action.Plan : BsonNull.Value }
             };
             await _collection.InsertOneAsync(doc);
         }
@@ -58,7 +58,7 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("name", action.Name)
                 .Set("description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value)
                 .Set("actionType", action.ActionType)
-                .Set("steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value);
+                .Set("plan", action.Plan != null ? (BsonValue)action.Plan : BsonNull.Value);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -75,7 +75,7 @@ namespace Infrastructure.MongoDB.Repositories
                 name: doc["name"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
                 actionType: doc["actionType"].AsString,
-                steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null
+                plan: doc.Contains("plan") && !doc["plan"].IsBsonNull ? doc["plan"].AsString : null
             );
         }
     }

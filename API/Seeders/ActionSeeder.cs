@@ -32,6 +32,7 @@ namespace API.Seeders
             
             if (items == null)
             {
+                items = new List<ActionSeedItem>();
                 var environment = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
                 var webRoot = environment.WebRootPath;
                 if (string.IsNullOrWhiteSpace(webRoot))
@@ -40,13 +41,45 @@ namespace API.Seeders
                 }
 
                 var assetsDir = Path.Combine(webRoot, "assets");
-                var jsonPath = Path.Combine(assetsDir, "actions.json");
+                var actionsDir = Path.Combine(assetsDir, "actions");
 
-                if (!File.Exists(jsonPath))
-                    return;
+                if (Directory.Exists(actionsDir))
+                {
+                    var jsonFiles = Directory.GetFiles(actionsDir, "*.json");
+                    foreach (var jsonFile in jsonFiles)
+                    {
+                        var json = await File.ReadAllTextAsync(jsonFile, stoppingToken);
+                        var actionFile = JsonSerializer.Deserialize<ActionSeedFile>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        
+                        if (actionFile?.Steps != null && actionFile.Steps.Count > 0)
+                        {
+                            var firstItem = actionFile.Steps[0];
+                            var plan = new
+                            {
+                                GlobalConfiguration = actionFile.GlobalConfiguration,
+                                Steps = firstItem.Steps
+                            };
 
-                var json = await File.ReadAllTextAsync(jsonPath, stoppingToken);
-                items = JsonSerializer.Deserialize<List<ActionSeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                            items.Add(new ActionSeedItem
+                            {
+                                Name = firstItem.Name,
+                                Description = firstItem.Description,
+                                ActionType = firstItem.ActionType,
+                                Plan = plan
+                            });
+                        }
+                    }
+                }
+                else
+                {
+                    // Fallback to actions.json if the directory doesn't exist
+                    var jsonPath = Path.Combine(assetsDir, "actions.json");
+                    if (File.Exists(jsonPath))
+                    {
+                        var json = await File.ReadAllTextAsync(jsonPath, stoppingToken);
+                        items = JsonSerializer.Deserialize<List<ActionSeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    }
+                }
             }
 
             if (items == null || items.Count == 0)
@@ -63,15 +96,22 @@ namespace API.Seeders
                 
                 if (existing == null)
                 {
+                    var plan = item.Plan ?? new { GlobalConfiguration = "", Steps = item.Steps };
                     var action = Artasoft.ActionFramework.Domain.Action.Create(
                         item.Name,
                         item.Description,
                         item.ActionType,
-                        item.Steps != null ? JsonSerializer.Serialize(item.Steps) : null
+                        JsonSerializer.Serialize(plan)
                     );
                     await actionRepository.AddAsync(action);
                 }
             }
+        }
+
+        public class ActionSeedFile
+        {
+            public string? GlobalConfiguration { get; set; }
+            public List<ActionSeedItem>? Steps { get; set; }
         }
 
         public class ActionSeedItem
@@ -80,6 +120,7 @@ namespace API.Seeders
             public string? Description { get; set; }
             public string ActionType { get; set; } = default!;
             public object? Steps { get; set; }
+            public object? Plan { get; set; }
         }
     }
 }
