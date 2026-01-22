@@ -53,7 +53,7 @@ namespace API.Seeders
                         
                         if (actionFile != null)
                         {
-                            var plan = new
+                            var plan = new ActionPlan
                             {
                                 GlobalConfiguration = actionFile.GlobalConfiguration,
                                 Steps = actionFile.Steps
@@ -95,7 +95,7 @@ namespace API.Seeders
                 
                 if (existing == null)
                 {
-                    var plan = item.Plan ?? new { GlobalConfiguration = "", Steps = item.Steps };
+                    var plan = item.Plan ?? new ActionPlan { GlobalConfiguration = "", Steps = item.Steps };
                     var action = Artasoft.ActionFramework.Domain.Action.Create(
                         item.Name,
                         item.Description,
@@ -113,8 +113,25 @@ namespace API.Seeders
             public string? Description { get; set; }
             public string ActionType { get; set; } = default!;
             public string? GlobalConfiguration { get; set; }
-            public object? Steps { get; set; }
-            public object? Plan { get; set; }
+            public List<ActionStep>? Steps { get; set; }
+            public ActionPlan? Plan { get; set; }
+        }
+
+        public class ActionPlan
+        {
+            public string? GlobalConfiguration { get; set; }
+            public List<ActionStep>? Steps { get; set; }
+        }
+
+        public class ActionStep
+        {
+            public string Id { get; set; } = default!;
+            public string Name { get; set; } = default!;
+            public string? Prompt { get; set; }
+            public string? IfSucceeded { get; set; }
+            public string? IfFailed { get; set; }
+            public int MaxAttemptsPerCycle { get; set; }
+            public object? Configuration { get; set; }
         }
     }
 }
