@@ -18,9 +18,9 @@ namespace Application.Chat
 {
     public interface IAiChatService
     {
-        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null);
-        Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
-        Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
+        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null, string? messageId = null);
+        Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null);
+        Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null);
     }
 
     public class AiChatService : IAiChatService
@@ -51,7 +51,7 @@ namespace Application.Chat
             _chatSessionService = chatSessionService;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null, string? messageId = null)
         {
             var provider = _aiProviderService.GetById(aiProviderId);
             if (provider == null) throw new ApplicationValidationException($"Provider {aiProviderId} not found");
@@ -87,6 +87,7 @@ namespace Application.Chat
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 ChatSessionId = chatSessionId,
+                MessageId = messageId,
                 ActionActivityId = actionActivityId,
                 ProviderId = aiProviderId,
                 ProviderName = provider.Name,
@@ -108,29 +109,73 @@ namespace Application.Chat
                 var response = await service.ChatAsync(aiProviderId, modelId, systemMessage, userMessage, cancellationToken);
                 stopwatch.Stop();
 
-                requestLog.RawBodyResponse = response.RawResponse;
-                requestLog.InputTokens = response.InputTokens;
-                requestLog.OutputTokens = response.OutputTokens;
-                requestLog.TotalTokens = response.TotalTokens;
-                requestLog.ExecutionDurationMs = stopwatch.ElapsedMilliseconds;
-                requestLog.IsSuccessful = true;
-                requestLog.ResultContent = response.Content;
-                _chatMessageLogService.Update(requestLog);
+                // Update the request log with the actual raw request if available from the provider
+                if (!string.IsNullOrEmpty(response.RawRequest))
+                {
+                    requestLog.RawBodyRequest = response.RawRequest;
+                    _chatMessageLogService.Update(requestLog);
+                }
 
+                var responseLog = new ChatMessageLog
+                {
+                    Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                    ChatSessionId = chatSessionId,
+                    MessageId = messageId,
+                    ActionActivityId = actionActivityId,
+                    ProviderId = aiProviderId,
+                    ProviderName = provider.Name,
+                    ModelId = modelId,
+                    ModelName = modelName ?? modelId,
+                    ModelVersion = modelVersion ?? modelId,
+                    MessageType = LogMessageType.Response,
+                    ParentLogId = requestLog.Id,
+                    ChatMessageLogRefId = requestLog.Id,
+                    IsSuccessful = true,
+                    ResultContent = response.Content,
+                    InputTokens = response.InputTokens,
+                    OutputTokens = response.OutputTokens,
+                    TotalTokens = response.TotalTokens,
+                    ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
+                    CreatedAt = DateTime.UtcNow,
+                    RawBodyResponse = response.RawResponse,
+                    RawBodyRequest = requestLog.RawBodyRequest
+                };
+                _chatMessageLogService.Add(responseLog);
+
+                response.LogId = responseLog.Id;
                 return response;
             }
             catch (Exception ex)
             {
                 stopwatch.Stop();
-                requestLog.IsSuccessful = false;
-                requestLog.ErrorMessage = ex.Message;
-                requestLog.ExecutionDurationMs = stopwatch.ElapsedMilliseconds;
-                _chatMessageLogService.Update(requestLog);
+
+                var errorLog = new ChatMessageLog
+                {
+                    Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                    ChatSessionId = chatSessionId,
+                    MessageId = messageId,
+                    ActionActivityId = actionActivityId,
+                    ProviderId = aiProviderId,
+                    ProviderName = provider.Name,
+                    ModelId = modelId,
+                    ModelName = modelName ?? modelId,
+                    ModelVersion = modelVersion ?? modelId,
+                    MessageType = LogMessageType.Response,
+                    ParentLogId = requestLog.Id,
+                    ChatMessageLogRefId = requestLog.Id,
+                    IsSuccessful = false,
+                    ErrorMessage = ex.Message,
+                    ExecutionDurationMs = stopwatch.ElapsedMilliseconds,
+                    CreatedAt = DateTime.UtcNow,
+                    RawBodyRequest = requestLog.RawBodyRequest
+                };
+                _chatMessageLogService.Add(errorLog);
+
                 throw;
             }
         }
 
-        public async Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null)
         {
             if (activity == null) throw new ArgumentNullException(nameof(activity));
 
@@ -179,10 +224,11 @@ namespace Application.Chat
                 userMessage, 
                 chatSessionId, 
                 cancellationToken,
-                activity.Id);
+                activity.Id,
+                messageId);
         }
 
-        public async Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null)
         {
             if (chat == null) throw new ArgumentNullException(nameof(chat));
 
@@ -230,7 +276,8 @@ namespace Application.Chat
                 enhancedSystemMessage.ToString().Trim(),
                 userMessage,
                 chatSessionId,
-                cancellationToken);
+                cancellationToken,
+                messageId: messageId);
         }
     }
 }

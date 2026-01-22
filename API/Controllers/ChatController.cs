@@ -60,7 +60,7 @@ namespace API.Controllers
                         Error = new ApiError { Code = "NotFound", Message = "Action activity not found" }
                     });
 
-                response = await _aiChatService.ChatAsync(activity, "", request.Prompt, request.ChatSessionId ?? "", cancellationToken);
+                response = await _aiChatService.ChatAsync(activity, "", request.Prompt, request.ChatSessionId ?? "", cancellationToken, request.MessageId);
             }
             else
             {
@@ -84,11 +84,11 @@ namespace API.Controllers
 
                 if (chat != null)
                 {
-                    response = await _aiChatService.ChatAsync(chat, "", request.Prompt, request.ChatSessionId ?? "", cancellationToken);
+                    response = await _aiChatService.ChatAsync(chat, "", request.Prompt, request.ChatSessionId ?? "", cancellationToken, request.MessageId);
                 }
                 else
                 {
-                    response = await _aiChatService.ChatAsync(request.AiProviderId, request.ModelId, "", request.Prompt, request.ChatSessionId ?? "", cancellationToken);
+                    response = await _aiChatService.ChatAsync(request.AiProviderId, request.ModelId, "", request.Prompt, request.ChatSessionId ?? "", cancellationToken, messageId: request.MessageId);
                 }
             }
 
