@@ -49,22 +49,21 @@ namespace API.Seeders
                     foreach (var jsonFile in jsonFiles)
                     {
                         var json = await File.ReadAllTextAsync(jsonFile, stoppingToken);
-                        var actionFile = JsonSerializer.Deserialize<ActionSeedFile>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        var actionFile = JsonSerializer.Deserialize<ActionSeedItem>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                         
-                        if (actionFile?.Steps != null && actionFile.Steps.Count > 0)
+                        if (actionFile != null)
                         {
-                            var firstItem = actionFile.Steps[0];
                             var plan = new
                             {
                                 GlobalConfiguration = actionFile.GlobalConfiguration,
-                                Steps = firstItem.Steps
+                                Steps = actionFile.Steps
                             };
 
                             items.Add(new ActionSeedItem
                             {
-                                Name = firstItem.Name,
-                                Description = firstItem.Description,
-                                ActionType = firstItem.ActionType,
+                                Name = actionFile.Name,
+                                Description = actionFile.Description,
+                                ActionType = actionFile.ActionType,
                                 Plan = plan
                             });
                         }
@@ -108,17 +107,12 @@ namespace API.Seeders
             }
         }
 
-        public class ActionSeedFile
-        {
-            public string? GlobalConfiguration { get; set; }
-            public List<ActionSeedItem>? Steps { get; set; }
-        }
-
         public class ActionSeedItem
         {
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public string ActionType { get; set; } = default!;
+            public string? GlobalConfiguration { get; set; }
             public object? Steps { get; set; }
             public object? Plan { get; set; }
         }
