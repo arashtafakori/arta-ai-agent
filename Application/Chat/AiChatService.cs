@@ -18,7 +18,7 @@ namespace Application.Chat
 {
     public interface IAiChatService
     {
-        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
+        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null);
         Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
         Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken);
     }
@@ -51,7 +51,7 @@ namespace Application.Chat
             _chatSessionService = chatSessionService;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null)
         {
             var provider = _aiProviderService.GetById(aiProviderId);
             if (provider == null) throw new ApplicationValidationException($"Provider {aiProviderId} not found");
@@ -65,13 +65,34 @@ namespace Application.Chat
                 _ => throw new ApplicationValidationException($"Unsupported provider: {provider.Provider}")
             };
 
+            string? modelName = null;
+            string? modelVersion = null;
+
+            if (!string.IsNullOrWhiteSpace(provider.Configuration))
+            {
+                try
+                {
+                    var config = JsonSerializer.Deserialize<AiProviderConfiguration>(provider.Configuration, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    var model = config?.Models?.FirstOrDefault(m => m.Id == modelId);
+                    if (model != null)
+                    {
+                        modelName = model.ModelName;
+                        modelVersion = model.ModelVersion;
+                    }
+                }
+                catch { }
+            }
+
             var requestLog = new ChatMessageLog
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 ChatSessionId = chatSessionId,
+                ActionActivityId = actionActivityId,
                 ProviderId = aiProviderId,
                 ProviderName = provider.Name,
                 ModelId = modelId,
+                ModelName = modelName ?? modelId,
+                ModelVersion = modelVersion ?? modelId,
                 UserMessage = userMessage,
                 SystemMessage = systemMessage,
                 MessageType = LogMessageType.Request,
@@ -157,7 +178,8 @@ namespace Application.Chat
                 enhancedSystemMessage.ToString().Trim(), 
                 userMessage, 
                 chatSessionId, 
-                cancellationToken);
+                cancellationToken,
+                activity.Id);
         }
 
         public async Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken)
