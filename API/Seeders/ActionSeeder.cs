@@ -130,7 +130,7 @@ namespace API.Seeders
             public string? Prompt { get; set; }
             public string? IfSucceeded { get; set; }
             public string? IfFailed { get; set; }
-            public int MaxAttemptsPerCycle { get; set; }
+            public int MaxAttempts { get; set; }
             public object? Configuration { get; set; }
         }
     }
