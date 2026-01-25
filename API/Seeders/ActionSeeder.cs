@@ -53,18 +53,13 @@ namespace API.Seeders
                         
                         if (actionFile != null)
                         {
-                            var plan = new ActionPlan
-                            {
-                                GlobalConfiguration = actionFile.GlobalConfiguration,
-                                Steps = actionFile.Steps
-                            };
-
                             items.Add(new ActionSeedItem
                             {
                                 Name = actionFile.Name,
                                 Description = actionFile.Description,
                                 ActionType = actionFile.ActionType,
-                                Plan = plan
+                                GlobalConfiguration = actionFile.GlobalConfiguration,
+                                Steps = actionFile.Steps
                             });
                         }
                     }
@@ -95,12 +90,12 @@ namespace API.Seeders
                 
                 if (existing == null)
                 {
-                    var plan = item.Plan ?? new ActionPlan { GlobalConfiguration = "", Steps = item.Steps };
                     var action = Artasoft.ActionFramework.Domain.Action.Create(
                         item.Name,
                         item.Description,
                         item.ActionType,
-                        JsonSerializer.Serialize(plan)
+                        item.GlobalConfiguration ?? "",
+                        JsonSerializer.Serialize(item.Steps ?? new List<ActionStep>())
                     );
                     await actionRepository.AddAsync(action);
                 }
@@ -112,13 +107,6 @@ namespace API.Seeders
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public string ActionType { get; set; } = default!;
-            public string? GlobalConfiguration { get; set; }
-            public List<ActionStep>? Steps { get; set; }
-            public ActionPlan? Plan { get; set; }
-        }
-
-        public class ActionPlan
-        {
             public string? GlobalConfiguration { get; set; }
             public List<ActionStep>? Steps { get; set; }
         }
