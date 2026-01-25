@@ -59,7 +59,8 @@ namespace API.Seeders
                                 Description = actionFile.Description,
                                 ActionType = actionFile.ActionType,
                                 GlobalConfiguration = actionFile.GlobalConfiguration,
-                                Steps = actionFile.Steps
+                                Steps = actionFile.Steps,
+                                StepsLayouts = actionFile.StepsLayouts
                             });
                         }
                     }
@@ -95,7 +96,8 @@ namespace API.Seeders
                         item.Description,
                         item.ActionType,
                         item.GlobalConfiguration ?? "",
-                        JsonSerializer.Serialize(item.Steps ?? new List<ActionStep>())
+                        JsonSerializer.Serialize(item.Steps ?? new List<ActionStep>()),
+                        item.StepsLayouts
                     );
                     await actionRepository.AddAsync(action);
                 }
@@ -109,6 +111,7 @@ namespace API.Seeders
             public string ActionType { get; set; } = default!;
             public string? GlobalConfiguration { get; set; }
             public List<ActionStep>? Steps { get; set; }
+            public string? StepsLayouts { get; set; }
         }
 
         public class ActionStep

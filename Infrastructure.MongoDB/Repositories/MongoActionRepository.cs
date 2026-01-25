@@ -47,7 +47,8 @@ namespace Infrastructure.MongoDB.Repositories
                 { "description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value },
                 { "actionType", action.ActionType },
                 { "globalConfiguration", action.GlobalConfiguration != null ? (BsonValue)action.GlobalConfiguration : BsonNull.Value },
-                { "steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value }
+                { "steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value },
+                { "stepsLayouts", action.StepsLayouts != null ? (BsonValue)action.StepsLayouts : BsonNull.Value }
             };
             await _collection.InsertOneAsync(doc);
         }
@@ -60,7 +61,8 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value)
                 .Set("actionType", action.ActionType)
                 .Set("globalConfiguration", action.GlobalConfiguration != null ? (BsonValue)action.GlobalConfiguration : BsonNull.Value)
-                .Set("steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value);
+                .Set("steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value)
+                .Set("stepsLayouts", action.StepsLayouts != null ? (BsonValue)action.StepsLayouts : BsonNull.Value);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -78,7 +80,8 @@ namespace Infrastructure.MongoDB.Repositories
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
                 actionType: doc["actionType"].AsString,
                 globalConfiguration: doc.Contains("globalConfiguration") && !doc["globalConfiguration"].IsBsonNull ? doc["globalConfiguration"].AsString : null,
-                steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null
+                steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null,
+                stepsLayouts: doc.Contains("stepsLayouts") && !doc["stepsLayouts"].IsBsonNull ? doc["stepsLayouts"].AsString : null
             );
         }
     }

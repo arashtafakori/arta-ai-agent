@@ -1,5 +1,6 @@
 using Application.Actions;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace API.Controllers
@@ -20,6 +21,19 @@ namespace API.Controllers
         {
             var actions = await _actionService.ListActionsAsync();
             return Ok(actions);
+        }
+
+        [HttpPatch("{actionId}/steps-layouts")]
+        public async Task<IActionResult> UpdateStepsLayouts(string actionId, [FromBody] UpdateStepsLayoutsRequest request)
+        {
+            if (request.StepsLayouts.ValueKind == JsonValueKind.Undefined ||
+                request.StepsLayouts.ValueKind == JsonValueKind.Null)
+            {
+                return BadRequest("stepsLayouts is required");
+            }
+
+            await _actionService.UpdateStepsLayoutsAsync(actionId, request.StepsLayouts.GetRawText());
+            return Ok();
         }
 
         [HttpGet("{actionId}/activities")]
@@ -44,6 +58,11 @@ namespace API.Controllers
     {
         public int TargetCycleCount { get; set; }
         public string? Configuration { get; set; }
+    }
+
+    public class UpdateStepsLayoutsRequest
+    {
+        public JsonElement StepsLayouts { get; set; }
     }
 
     [ApiController]
