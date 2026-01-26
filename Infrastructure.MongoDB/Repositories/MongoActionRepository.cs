@@ -48,7 +48,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "actionType", action.ActionType },
                 { "globalConfiguration", action.GlobalConfiguration != null ? (BsonValue)action.GlobalConfiguration : BsonNull.Value },
                 { "steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value },
-                { "stepsLayouts", action.StepsLayouts != null ? (BsonValue)action.StepsLayouts : BsonNull.Value }
+                { "layouts", action.Layouts != null ? (BsonValue)action.Layouts : BsonNull.Value }
             };
             await _collection.InsertOneAsync(doc);
         }
@@ -62,7 +62,7 @@ namespace Infrastructure.MongoDB.Repositories
                 .Set("actionType", action.ActionType)
                 .Set("globalConfiguration", action.GlobalConfiguration != null ? (BsonValue)action.GlobalConfiguration : BsonNull.Value)
                 .Set("steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value)
-                .Set("stepsLayouts", action.StepsLayouts != null ? (BsonValue)action.StepsLayouts : BsonNull.Value);
+                .Set("layouts", action.Layouts != null ? (BsonValue)action.Layouts : BsonNull.Value);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -74,6 +74,12 @@ namespace Infrastructure.MongoDB.Repositories
 
         private static Artasoft.ActionFramework.Domain.Action MapToDomain(BsonDocument doc)
         {
+            var layoutsValue = doc.Contains("layouts") && !doc["layouts"].IsBsonNull
+                ? doc["layouts"].AsString
+                : doc.Contains("stepsLayouts") && !doc["stepsLayouts"].IsBsonNull
+                    ? doc["stepsLayouts"].AsString
+                    : null;
+
             return new Artasoft.ActionFramework.Domain.Action(
                 id: doc["_id"].AsString,
                 name: doc["name"].AsString,
@@ -81,7 +87,7 @@ namespace Infrastructure.MongoDB.Repositories
                 actionType: doc["actionType"].AsString,
                 globalConfiguration: doc.Contains("globalConfiguration") && !doc["globalConfiguration"].IsBsonNull ? doc["globalConfiguration"].AsString : null,
                 steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null,
-                stepsLayouts: doc.Contains("stepsLayouts") && !doc["stepsLayouts"].IsBsonNull ? doc["stepsLayouts"].AsString : null
+                layouts: layoutsValue
             );
         }
     }

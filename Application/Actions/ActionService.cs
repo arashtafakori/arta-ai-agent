@@ -43,12 +43,12 @@ namespace Application.Actions
             return await _actionRepository.GetAllAsync();
         }
 
-        public async Task UpdateStepsLayoutsAsync(string actionId, string? stepsLayouts)
+        public async Task UpdateLayoutsAsync(string actionId, string? layouts)
         {
             var action = await _actionRepository.GetByIdAsync(actionId);
             if (action == null) throw new EntityNotFoundApplicationException("Action not found");
 
-            action.UpdateStepsLayouts(stepsLayouts);
+            action.UpdateLayouts(layouts);
             await _actionRepository.UpdateAsync(action);
         }
 

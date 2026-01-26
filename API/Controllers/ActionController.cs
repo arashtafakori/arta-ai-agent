@@ -23,16 +23,22 @@ namespace API.Controllers
             return Ok(actions);
         }
 
+        [HttpPatch("{actionId}/layouts")]
         [HttpPatch("{actionId}/steps-layouts")]
-        public async Task<IActionResult> UpdateStepsLayouts(string actionId, [FromBody] UpdateStepsLayoutsRequest request)
+        public async Task<IActionResult> UpdateLayouts(string actionId, [FromBody] UpdateLayoutsRequest request)
         {
-            if (request.StepsLayouts.ValueKind == JsonValueKind.Undefined ||
-                request.StepsLayouts.ValueKind == JsonValueKind.Null)
+            var layouts = request.Layouts.ValueKind == JsonValueKind.Undefined ||
+                request.Layouts.ValueKind == JsonValueKind.Null
+                    ? request.StepsLayouts
+                    : request.Layouts;
+
+            if (layouts.ValueKind == JsonValueKind.Undefined ||
+                layouts.ValueKind == JsonValueKind.Null)
             {
-                return BadRequest("stepsLayouts is required");
+                return BadRequest("layouts is required");
             }
 
-            await _actionService.UpdateStepsLayoutsAsync(actionId, request.StepsLayouts.GetRawText());
+            await _actionService.UpdateLayoutsAsync(actionId, layouts.GetRawText());
             return Ok();
         }
 
@@ -60,8 +66,9 @@ namespace API.Controllers
         public string? Configuration { get; set; }
     }
 
-    public class UpdateStepsLayoutsRequest
+    public class UpdateLayoutsRequest
     {
+        public JsonElement Layouts { get; set; }
         public JsonElement StepsLayouts { get; set; }
     }
 
