@@ -1,0 +1,51 @@
+using Artasoft.ActionFramework.Domain;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Artasoft.ActionFramework.Application
+{
+    public interface IActionRepository
+    {
+        Task<Domain.Action?> GetByIdAsync(string id);
+        Task<IEnumerable<Domain.Action>> GetAllAsync();
+        Task AddAsync(Domain.Action action);
+        Task UpdateAsync(Domain.Action action);
+        Task DeleteAsync(string id);
+    }
+
+    public interface IActionSetupRepository
+    {
+        Task<ActionSetup?> GetByIdAsync(string id);
+        Task<IEnumerable<ActionSetup>> GetByActionIdAsync(string actionId);
+        Task AddAsync(ActionSetup setup);
+        Task UpdateAsync(ActionSetup setup);
+        Task DeleteAsync(string id);
+    }
+
+    public interface IActionActivityRepository
+    {
+        Task<ActionActivity?> GetByIdAsync(string id);
+        Task<IEnumerable<ActionActivity>> GetByActionIdAsync(string actionId);
+        Task<IEnumerable<ActionActivity>> GetByChatOptionIdAsync(string chatOptionId);
+        Task<IEnumerable<ActionActivity>> GetByConversationProfileIdAsync(string conversationProfileId);
+        Task AddAsync(ActionActivity activity);
+        Task UpdateAsync(ActionActivity activity);
+        Task DeleteAsync(string id);
+    }
+
+    public interface IActionActivityLogRepository
+    {
+        Task<IEnumerable<ActionActivityLog>> GetByActivityIdAsync(string activityId);
+        Task AddAsync(ActionActivityLog log);
+        Task DeleteByActivityIdAsync(string activityId);
+    }
+
+    public interface IActionActivityReportRepository
+    {
+        Task<ActionActivityReport?> GetByActivityIdAsync(string activityId);
+        Task AddAsync(ActionActivityReport report);
+        Task UpdateAsync(ActionActivityReport report);
+        Task DeleteByActivityIdAsync(string activityId);
+    }
+}
+

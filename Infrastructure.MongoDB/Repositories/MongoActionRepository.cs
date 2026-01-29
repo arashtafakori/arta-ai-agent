@@ -3,6 +3,7 @@ using Artasoft.ActionFramework.Application;
 using Domain;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,8 +22,9 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
-            var indexKeysActionType = Builders<BsonDocument>.IndexKeys.Ascending("actionType");
-            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionType));
+            var uniqueKeys = Builders<BsonDocument>.IndexKeys.Ascending("name");
+            var uniqueOptions = new CreateIndexOptions { Unique = true };
+            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(uniqueKeys, uniqueOptions));
         }
 
         public async Task<Artasoft.ActionFramework.Domain.Action?> GetByIdAsync(string id)
@@ -45,10 +47,8 @@ namespace Infrastructure.MongoDB.Repositories
                 { "_id", action.Id },
                 { "name", action.Name },
                 { "description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value },
-                { "actionType", action.ActionType },
-                { "globalConfiguration", action.GlobalConfiguration != null ? (BsonValue)action.GlobalConfiguration : BsonNull.Value },
-                { "steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value },
-                { "layouts", action.Layouts != null ? (BsonValue)action.Layouts : BsonNull.Value }
+                { "createdAt", action.CreatedAt },
+                { "updatedAt", action.UpdatedAt }
             };
             await _collection.InsertOneAsync(doc);
         }
@@ -59,10 +59,7 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("name", action.Name)
                 .Set("description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value)
-                .Set("actionType", action.ActionType)
-                .Set("globalConfiguration", action.GlobalConfiguration != null ? (BsonValue)action.GlobalConfiguration : BsonNull.Value)
-                .Set("steps", action.Steps != null ? (BsonValue)action.Steps : BsonNull.Value)
-                .Set("layouts", action.Layouts != null ? (BsonValue)action.Layouts : BsonNull.Value);
+                .Set("updatedAt", action.UpdatedAt);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -74,20 +71,12 @@ namespace Infrastructure.MongoDB.Repositories
 
         private static Artasoft.ActionFramework.Domain.Action MapToDomain(BsonDocument doc)
         {
-            var layoutsValue = doc.Contains("layouts") && !doc["layouts"].IsBsonNull
-                ? doc["layouts"].AsString
-                : doc.Contains("stepsLayouts") && !doc["stepsLayouts"].IsBsonNull
-                    ? doc["stepsLayouts"].AsString
-                    : null;
-
             return new Artasoft.ActionFramework.Domain.Action(
                 id: doc["_id"].AsString,
                 name: doc["name"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
-                actionType: doc["actionType"].AsString,
-                globalConfiguration: doc.Contains("globalConfiguration") && !doc["globalConfiguration"].IsBsonNull ? doc["globalConfiguration"].AsString : null,
-                steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null,
-                layouts: layoutsValue
+                createdAt: doc.Contains("createdAt") ? doc["createdAt"].ToUniversalTime() : DateTime.UtcNow,
+                updatedAt: doc.Contains("updatedAt") ? doc["updatedAt"].ToUniversalTime() : DateTime.UtcNow
             );
         }
     }

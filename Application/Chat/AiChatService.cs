@@ -217,15 +217,41 @@ namespace Application.Chat
                 enhancedSystemMessage.Append(systemMessage);
             }
 
+            var setupRequirements = ParseSetup(activity.Setup);
+
             return await ChatAsync(
-                activity.ProviderId!, 
-                activity.ModelId!, 
+                setupRequirements.ProviderId!, 
+                setupRequirements.ModelId!, 
                 enhancedSystemMessage.ToString().Trim(), 
                 userMessage, 
                 chatSessionId, 
                 cancellationToken,
                 activity.Id,
                 messageId);
+        }
+
+        private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ParseSetup(string? setupJson)
+        {
+            if (string.IsNullOrWhiteSpace(setupJson))
+            {
+                return (null, null, null, null);
+            }
+
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(setupJson);
+                var root = doc.RootElement;
+                return (
+                    root.TryGetProperty("ChatOptionId", out var chatOptionId) && chatOptionId.ValueKind == System.Text.Json.JsonValueKind.String ? chatOptionId.GetString() : null,
+                    root.TryGetProperty("ConversationProfileId", out var conversationProfileId) && conversationProfileId.ValueKind == System.Text.Json.JsonValueKind.String ? conversationProfileId.GetString() : null,
+                    root.TryGetProperty("ProviderId", out var providerId) && providerId.ValueKind == System.Text.Json.JsonValueKind.String ? providerId.GetString() : null,
+                    root.TryGetProperty("ModelId", out var modelId) && modelId.ValueKind == System.Text.Json.JsonValueKind.String ? modelId.GetString() : null
+                );
+            }
+            catch
+            {
+                return (null, null, null, null);
+            }
         }
 
         public async Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null)

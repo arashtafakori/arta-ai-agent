@@ -20,6 +20,8 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AssemblyName>Arta.AiAgent.Application</AssemblyName>
+    <RootNamespace>Arta.AiAgent.Application</RootNamespace>
   </PropertyGroup>
 
 </Project>

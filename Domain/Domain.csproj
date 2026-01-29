@@ -4,10 +4,11 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AssemblyName>Arta.AiAgent.Domain</AssemblyName>
+    <RootNamespace>Arta.AiAgent.Domain</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\arta-dotnet-base\ActionFramework\Artasoft.ActionFramework.csproj" />
     <ProjectReference Include="..\..\arta-dotnet-base\Utils\Artasoft.Utils.csproj" />
   </ItemGroup>
 

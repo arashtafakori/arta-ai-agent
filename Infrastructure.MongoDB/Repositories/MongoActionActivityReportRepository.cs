@@ -86,8 +86,7 @@ namespace Infrastructure.MongoDB.Repositories
                 {
                     Total = doc["summary"]["total"].AsInt32,
                     Passed = doc["summary"]["passed"].AsInt32,
-                    Failed = doc["summary"]["failed"].AsInt32,
-                    Remained = doc["summary"]["remained"].AsInt32
+                    Failed = doc["summary"]["failed"].AsInt32
                 },
                 Cycles = doc["cycles"].AsBsonArray.Select(c => new CycleReportItem
                 {

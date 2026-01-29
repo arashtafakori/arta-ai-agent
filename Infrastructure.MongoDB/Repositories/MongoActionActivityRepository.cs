@@ -6,6 +6,7 @@ using MongoDB.Bson;
 using MongoDB.Driver;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Infrastructure.MongoDB.Repositories
@@ -56,17 +57,18 @@ namespace Infrastructure.MongoDB.Repositories
 
         public async Task AddAsync(ActionActivity activity)
         {
+            var extracted = ExtractSetupFields(activity.Setup);
             var doc = new BsonDocument
             {
                 { "_id", activity.Id },
                 { "actionId", activity.ActionId },
-                { "chatOptionId", activity.ChatOptionId != null ? (BsonValue)activity.ChatOptionId : BsonNull.Value },
-                { "conversationProfileId", activity.ConversationProfileId != null ? (BsonValue)activity.ConversationProfileId : BsonNull.Value },
-                { "providerId", activity.ProviderId != null ? (BsonValue)activity.ProviderId : BsonNull.Value },
-                { "modelId", activity.ModelId != null ? (BsonValue)activity.ModelId : BsonNull.Value },
+                { "setup", activity.Setup != null ? (BsonValue)activity.Setup : BsonNull.Value },
+                { "chatOptionId", extracted.ChatOptionId != null ? (BsonValue)extracted.ChatOptionId : BsonNull.Value },
+                { "conversationProfileId", extracted.ConversationProfileId != null ? (BsonValue)extracted.ConversationProfileId : BsonNull.Value },
+                { "providerId", extracted.ProviderId != null ? (BsonValue)extracted.ProviderId : BsonNull.Value },
+                { "modelId", extracted.ModelId != null ? (BsonValue)extracted.ModelId : BsonNull.Value },
                 { "targetCycleCount", activity.TargetCycleCount },
                 { "isClosed", activity.IsClosed },
-                { "configuration", activity.Configuration != null ? (BsonValue)activity.Configuration : BsonNull.Value },
                 { "cachedPreferences", activity.CachedPreferences != null ? (BsonValue)activity.CachedPreferences : BsonNull.Value },
                 { "status", activity.Status },
                 { "createdAt", activity.CreatedAt },
@@ -78,14 +80,15 @@ namespace Infrastructure.MongoDB.Repositories
         public async Task UpdateAsync(ActionActivity activity)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", activity.Id);
+            var extracted = ExtractSetupFields(activity.Setup);
             var update = Builders<BsonDocument>.Update
-                .Set("chatOptionId", activity.ChatOptionId != null ? (BsonValue)activity.ChatOptionId : BsonNull.Value)
-                .Set("conversationProfileId", activity.ConversationProfileId != null ? (BsonValue)activity.ConversationProfileId : BsonNull.Value)
-                .Set("providerId", activity.ProviderId != null ? (BsonValue)activity.ProviderId : BsonNull.Value)
-                .Set("modelId", activity.ModelId != null ? (BsonValue)activity.ModelId : BsonNull.Value)
+                .Set("setup", activity.Setup != null ? (BsonValue)activity.Setup : BsonNull.Value)
+                .Set("chatOptionId", extracted.ChatOptionId != null ? (BsonValue)extracted.ChatOptionId : BsonNull.Value)
+                .Set("conversationProfileId", extracted.ConversationProfileId != null ? (BsonValue)extracted.ConversationProfileId : BsonNull.Value)
+                .Set("providerId", extracted.ProviderId != null ? (BsonValue)extracted.ProviderId : BsonNull.Value)
+                .Set("modelId", extracted.ModelId != null ? (BsonValue)extracted.ModelId : BsonNull.Value)
                 .Set("targetCycleCount", activity.TargetCycleCount)
                 .Set("isClosed", activity.IsClosed)
-                .Set("configuration", activity.Configuration != null ? (BsonValue)activity.Configuration : BsonNull.Value)
                 .Set("cachedPreferences", activity.CachedPreferences != null ? (BsonValue)activity.CachedPreferences : BsonNull.Value)
                 .Set("status", activity.Status)
                 .Set("updatedAt", activity.UpdatedAt);
@@ -103,18 +106,38 @@ namespace Infrastructure.MongoDB.Repositories
             return new ActionActivity(
                 id: doc["_id"].AsString,
                 actionId: doc["actionId"].AsString,
-                chatOptionId: doc.Contains("chatOptionId") && !doc["chatOptionId"].IsBsonNull ? doc["chatOptionId"].AsString : null,
-                conversationProfileId: doc.Contains("conversationProfileId") && !doc["conversationProfileId"].IsBsonNull ? doc["conversationProfileId"].AsString : null,
-                providerId: doc.Contains("providerId") && !doc["providerId"].IsBsonNull ? doc["providerId"].AsString : null,
-                modelId: doc.Contains("modelId") && !doc["modelId"].IsBsonNull ? doc["modelId"].AsString : null,
                 targetCycleCount: doc.Contains("targetCycleCount") ? doc["targetCycleCount"].AsInt32 : 0,
                 isClosed: doc.Contains("isClosed") ? doc["isClosed"].AsBoolean : false,
-                configuration: doc.Contains("configuration") && !doc["configuration"].IsBsonNull ? doc["configuration"].AsString : null,
+                setup: doc.Contains("setup") && !doc["setup"].IsBsonNull ? doc["setup"].AsString : null,
                 cachedPreferences: doc.Contains("cachedPreferences") && !doc["cachedPreferences"].IsBsonNull ? doc["cachedPreferences"].AsString : null,
                 status: doc["status"].AsString,
                 createdAt: doc["createdAt"].ToUniversalTime(),
                 updatedAt: doc["updatedAt"].ToUniversalTime()
             );
+        }
+
+        private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractSetupFields(string? setupJson)
+        {
+            if (string.IsNullOrWhiteSpace(setupJson))
+            {
+                return (null, null, null, null);
+            }
+
+            try
+            {
+                using var doc = JsonDocument.Parse(setupJson);
+                var root = doc.RootElement;
+                return (
+                    root.TryGetProperty("ChatOptionId", out var chatOptionId) && chatOptionId.ValueKind == JsonValueKind.String ? chatOptionId.GetString() : null,
+                    root.TryGetProperty("ConversationProfileId", out var conversationProfileId) && conversationProfileId.ValueKind == JsonValueKind.String ? conversationProfileId.GetString() : null,
+                    root.TryGetProperty("ProviderId", out var providerId) && providerId.ValueKind == JsonValueKind.String ? providerId.GetString() : null,
+                    root.TryGetProperty("ModelId", out var modelId) && modelId.ValueKind == JsonValueKind.String ? modelId.GetString() : null
+                );
+            }
+            catch
+            {
+                return (null, null, null, null);
+            }
         }
     }
 }

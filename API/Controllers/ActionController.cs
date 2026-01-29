@@ -1,6 +1,6 @@
 using Application.Actions;
+using Artasoft.ActionFramework.Domain;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace API.Controllers
@@ -23,22 +23,88 @@ namespace API.Controllers
             return Ok(actions);
         }
 
-        [HttpPatch("{actionId}/layouts")]
-        [HttpPatch("{actionId}/steps-layouts")]
-        public async Task<IActionResult> UpdateLayouts(string actionId, [FromBody] UpdateLayoutsRequest request)
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateActionRequest request)
         {
-            var layouts = request.Layouts.ValueKind == JsonValueKind.Undefined ||
-                request.Layouts.ValueKind == JsonValueKind.Null
-                    ? request.StepsLayouts
-                    : request.Layouts;
+            var action = await _actionService.CreateActionAsync(request.Name, request.Description);
+            return Ok(action);
+        }
 
-            if (layouts.ValueKind == JsonValueKind.Undefined ||
-                layouts.ValueKind == JsonValueKind.Null)
-            {
-                return BadRequest("layouts is required");
-            }
+        [HttpPatch("{actionId}")]
+        public async Task<IActionResult> Update(string actionId, [FromBody] UpdateActionRequest request)
+        {
+            await _actionService.UpdateActionAsync(actionId, request.Name, request.Description);
+            return Ok();
+        }
 
-            await _actionService.UpdateLayoutsAsync(actionId, layouts.GetRawText());
+        [HttpDelete("{actionId}")]
+        public async Task<IActionResult> Delete(string actionId)
+        {
+            await _actionService.DeleteActionAsync(actionId);
+            return Ok();
+        }
+
+        [HttpGet("{actionId}/setups")]
+        public async Task<IActionResult> ListSetups(string actionId)
+        {
+            var setups = await _actionService.ListSetupsAsync(actionId);
+            return Ok(setups);
+        }
+
+        [HttpPost("{actionId}/setups")]
+        public async Task<IActionResult> CreateSetup(string actionId, [FromBody] UpsertActionSetupRequest request)
+        {
+            var setup = ActionSetup.Create(
+                actionId: actionId,
+                name: request.Name,
+                protectedValue: request.Protected,
+                chatOptionId: request.ChatOptionId,
+                conversationProfileId: request.ConversationProfileId,
+                providerId: request.ProviderId,
+                modelId: request.ModelId,
+                chatOptionSetup: request.ChatOptionSetup,
+                conversationProfileSetup: request.ConversationProfileSetup,
+                steps: request.Steps,
+                layouts: request.Layouts
+            );
+            var created = await _actionService.CreateSetupAsync(setup);
+            return Ok(created);
+        }
+
+        [HttpPatch("{actionId}/setups/{setupId}")]
+        public async Task<IActionResult> UpdateSetup(string actionId, string setupId, [FromBody] UpsertActionSetupRequest request)
+        {
+            var setup = new ActionSetup(
+                id: setupId,
+                actionId: actionId,
+                protectedValue: request.Protected,
+                name: request.Name,
+                chatOptionId: request.ChatOptionId,
+                conversationProfileId: request.ConversationProfileId,
+                providerId: request.ProviderId,
+                modelId: request.ModelId,
+                chatOptionSetup: request.ChatOptionSetup,
+                conversationProfileSetup: request.ConversationProfileSetup,
+                steps: request.Steps,
+                layouts: request.Layouts,
+                createdAt: request.CreatedAt ?? System.DateTime.UtcNow,
+                updatedAt: System.DateTime.UtcNow
+            );
+            var updated = await _actionService.UpdateSetupAsync(setup);
+            return Ok(updated);
+        }
+
+        [HttpPost("{actionId}/setups/{setupId}/duplicate")]
+        public async Task<IActionResult> DuplicateSetup(string actionId, string setupId, [FromBody] DuplicateSetupRequest request)
+        {
+            var duplicated = await _actionService.DuplicateSetupAsync(setupId, request.Name);
+            return Ok(duplicated);
+        }
+
+        [HttpDelete("{actionId}/setups/{setupId}")]
+        public async Task<IActionResult> DeleteSetup(string actionId, string setupId)
+        {
+            await _actionService.DeleteSetupAsync(setupId);
             return Ok();
         }
 
@@ -55,21 +121,47 @@ namespace API.Controllers
             var activity = await _actionService.CreateActivityAsync(
                 actionId, 
                 request.TargetCycleCount, 
-                request.Configuration);
+                request.Setup);
             return Ok(activity);
         }
+    }
+
+    public class CreateActionRequest
+    {
+        public string Name { get; set; } = default!;
+        public string? Description { get; set; }
+    }
+
+    public class UpdateActionRequest
+    {
+        public string Name { get; set; } = default!;
+        public string? Description { get; set; }
     }
 
     public class CreateActivityRequest
     {
         public int TargetCycleCount { get; set; }
-        public string? Configuration { get; set; }
+        public string? Setup { get; set; }
     }
 
-    public class UpdateLayoutsRequest
+    public class UpsertActionSetupRequest
     {
-        public JsonElement Layouts { get; set; }
-        public JsonElement StepsLayouts { get; set; }
+        public string Name { get; set; } = default!;
+        public bool Protected { get; set; }
+        public string? ChatOptionId { get; set; }
+        public string? ConversationProfileId { get; set; }
+        public string? ProviderId { get; set; }
+        public string? ModelId { get; set; }
+        public string? ChatOptionSetup { get; set; }
+        public string? ConversationProfileSetup { get; set; }
+        public string? Steps { get; set; }
+        public string? Layouts { get; set; }
+        public System.DateTime? CreatedAt { get; set; }
+    }
+
+    public class DuplicateSetupRequest
+    {
+        public string Name { get; set; } = default!;
     }
 
     [ApiController]
@@ -83,15 +175,12 @@ namespace API.Controllers
             _actionService = actionService;
         }
 
-        [HttpPatch("{id}/preferences")]
-        public async Task<IActionResult> UpdatePreferences(string id, [FromBody] UpdatePreferencesRequest request)
+        [HttpPatch("{id}/setup")]
+        public async Task<IActionResult> UpdateSetup(string id, [FromBody] UpdateSetupRequest request)
         {
-            await _actionService.UpdateActivityPreferencesAsync(
-                id, 
-                request.ChatOptionId, 
-                request.ConversationProfileId, 
-                request.ProviderId, 
-                request.ModelId,
+            await _actionService.UpdateActivitySetupAsync(
+                id,
+                request.Setup,
                 request.CachedPreferences);
             return Ok();
         }
@@ -146,12 +235,9 @@ namespace API.Controllers
         }
     }
 
-    public class UpdatePreferencesRequest
+    public class UpdateSetupRequest
     {
-        public string? ChatOptionId { get; set; }
-        public string? ConversationProfileId { get; set; }
-        public string? ProviderId { get; set; }
-        public string? ModelId { get; set; }
+        public string? Setup { get; set; }
         public string? CachedPreferences { get; set; }
     }
 }

@@ -29,6 +29,7 @@ namespace API.Seeders
             if (string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase)) return;
 
             var actionRepository = scope.ServiceProvider.GetRequiredService<IActionRepository>();
+            var setupRepository = scope.ServiceProvider.GetRequiredService<IActionSetupRepository>();
             
             if (items == null)
             {
@@ -57,10 +58,8 @@ namespace API.Seeders
                             {
                                 Name = actionFile.Name,
                                 Description = actionFile.Description,
-                                ActionType = actionFile.ActionType,
-                                GlobalConfiguration = actionFile.GlobalConfiguration,
-                                Steps = actionFile.Steps,
-                                Layouts = actionFile.Layouts ?? actionFile.StepsLayouts
+                                Protected = actionFile.Protected,
+                                Setup = actionFile.Setup
                             });
                         }
                     }
@@ -93,13 +92,18 @@ namespace API.Seeders
                 {
                     var action = Artasoft.ActionFramework.Domain.Action.Create(
                         item.Name,
-                        item.Description,
-                        item.ActionType,
-                        item.GlobalConfiguration ?? "",
-                        JsonSerializer.Serialize(item.Steps ?? new List<ActionStep>()),
-                        item.Layouts ?? item.StepsLayouts
+                        item.Description
                     );
                     await actionRepository.AddAsync(action);
+
+                    var setup = ActionSetup.Create(
+                        actionId: action.Id,
+                        name: "Default",
+                        protectedValue: item.Protected ?? true,
+                        steps: item.Setup?.Steps != null ? JsonSerializer.Serialize(item.Setup.Steps) : null,
+                        layouts: item.Setup?.Layouts
+                    );
+                    await setupRepository.AddAsync(setup);
                 }
             }
         }
@@ -108,16 +112,20 @@ namespace API.Seeders
         {
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
-            public string ActionType { get; set; } = default!;
-            public string? GlobalConfiguration { get; set; }
+            public bool? Protected { get; set; }
+            public ActionSetupSeed? Setup { get; set; }
+        }
+
+        public class ActionSetupSeed
+        {
             public List<ActionStep>? Steps { get; set; }
             public string? Layouts { get; set; }
-            public string? StepsLayouts { get; set; }
         }
 
         public class ActionStep
         {
             public string Id { get; set; } = default!;
+            public string Type { get; set; } = "workflow";
             public string Name { get; set; } = default!;
             public string? Prompt { get; set; }
             public string? IfSucceeded { get; set; }

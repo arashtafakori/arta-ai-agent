@@ -59,6 +59,7 @@ if (repositoryType == "InMemory")
     builder.Services.AddScoped<Application.Chat.IChatRepository>(sp => new InMemoryChatRepository());
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new InMemoryChatMessageLogRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<IActionRepository>(sp => new InMemoryActionRepository());
+    builder.Services.AddScoped<IActionSetupRepository>(sp => new InMemoryActionSetupRepository());
     builder.Services.AddScoped<IActionActivityRepository>(sp => new InMemoryActionActivityRepository());
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new InMemoryActionActivityLogRepository());
     builder.Services.AddScoped<IActionActivityReportRepository>(sp => new InMemoryActionActivityReportRepository());
@@ -73,6 +74,7 @@ else
     builder.Services.AddScoped<Application.Chat.IChatRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatRepository(mongoConn!));
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<IActionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionRepository(mongoConn!));
+    builder.Services.AddScoped<IActionSetupRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionSetupRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityReportRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityReportRepository(mongoConn!));

@@ -2,6 +2,7 @@ using Artasoft.ActionFramework.Application;
 using Artasoft.ActionFramework.Domain;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Infrastructure.InMemory
@@ -22,12 +23,14 @@ namespace Infrastructure.InMemory
 
         public Task<IEnumerable<ActionActivity>> GetByChatOptionIdAsync(string chatOptionId)
         {
-            return Task.FromResult(_activities.Where(a => a.ChatOptionId == chatOptionId).AsEnumerable());
+            var matches = _activities.Where(a => string.Equals(ExtractSetupField(a.Setup, "ChatOptionId"), chatOptionId));
+            return Task.FromResult(matches.AsEnumerable());
         }
 
         public Task<IEnumerable<ActionActivity>> GetByConversationProfileIdAsync(string conversationProfileId)
         {
-            return Task.FromResult(_activities.Where(a => a.ConversationProfileId == conversationProfileId).AsEnumerable());
+            var matches = _activities.Where(a => string.Equals(ExtractSetupField(a.Setup, "ConversationProfileId"), conversationProfileId));
+            return Task.FromResult(matches.AsEnumerable());
         }
 
         public Task AddAsync(ActionActivity activity)
@@ -55,6 +58,24 @@ namespace Infrastructure.InMemory
                 _activities.Remove(existing);
             }
             return Task.CompletedTask;
+        }
+
+        private static string? ExtractSetupField(string? setupJson, string fieldName)
+        {
+            if (string.IsNullOrWhiteSpace(setupJson)) return null;
+            try
+            {
+                using var doc = JsonDocument.Parse(setupJson);
+                if (doc.RootElement.TryGetProperty(fieldName, out var value) && value.ValueKind == JsonValueKind.String)
+                {
+                    return value.GetString();
+                }
+            }
+            catch
+            {
+                // Ignore parsing errors for in-memory filtering
+            }
+            return null;
         }
     }
 }
