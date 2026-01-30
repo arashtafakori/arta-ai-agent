@@ -34,6 +34,6 @@ namespace API.MediaClientService
     {
         public string? Id { get; set; }
         public string? Name { get; set; }
-        public bool? IsProtected { get; set; }
+        public bool? BuiltIn { get; set; }
     }
 }

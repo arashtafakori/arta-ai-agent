@@ -47,14 +47,14 @@ namespace Application
             return chatOption!;
         }
 
-        public ChatOption CreateBase(string userId, string name, bool enabled = true, bool @protected = false, string? description = null)
+        public ChatOption CreateBase(string userId, string name, bool enabled = true, bool @builtIn = false, string? description = null)
         {
             if (string.IsNullOrWhiteSpace(userId))
                 throw ApplicationValidationException.RequiredField(nameof(userId));
 
             CheckNameUniqueness(name);
 
-            var chatOption = ChatOption.CreateBase(_currentUserService.Profile ?? string.Empty, userId, name, enabled, @protected, description: description);
+            var chatOption = ChatOption.CreateBase(_currentUserService.Profile ?? string.Empty, userId, name, enabled, @builtIn, description: description);
             _chatOptions.Add(chatOption);
 
             var json = SerializeSnapshot(chatOption);
@@ -65,7 +65,7 @@ namespace Application
             return chatOption;
         }
 
-        public ChatOption Create(string userId, string name, bool enabled, bool @protected, string? description, string payloadJson)
+        public ChatOption Create(string userId, string name, bool enabled, bool @builtIn, string? description, string payloadJson)
         {
             if (string.IsNullOrWhiteSpace(userId))
                 throw ApplicationValidationException.RequiredField(nameof(userId));
@@ -80,7 +80,7 @@ namespace Application
                 userId: userId,
                 name: name,
                 enabled: enabled,
-                @protected: @protected,
+                @builtIn: @builtIn,
                 payloadJson: payloadJson ?? "{}",
                 description: description);
 
@@ -111,9 +111,9 @@ namespace Application
             if (root.TryGetPropertyValue("enabled", out var enabledNode) && (enabledNode!.GetValueKind() == JsonValueKind.True || enabledNode!.GetValueKind() == JsonValueKind.False))
                 enabled = enabledNode.GetValue<bool>();
 
-            bool @protected = false;
-            if (root.TryGetPropertyValue("protected", out var protectedNode) && (protectedNode!.GetValueKind() == JsonValueKind.True || protectedNode!.GetValueKind() == JsonValueKind.False))
-                @protected = protectedNode.GetValue<bool>();
+            bool @builtIn = false;
+            if (root.TryGetPropertyValue("builtIn", out var builtInNode) && (builtInNode!.GetValueKind() == JsonValueKind.True || builtInNode!.GetValueKind() == JsonValueKind.False))
+                @builtIn = builtInNode.GetValue<bool>();
 
             CheckNameUniqueness(name);
 
@@ -127,7 +127,7 @@ namespace Application
             root.Remove("name");
             root.Remove("enabled");
             root.Remove("description");
-            root.Remove("protected");
+            root.Remove("builtIn");
 
             var cleanedJsonContent = root.ToJsonString(_jsonOptions);
 
@@ -137,7 +137,7 @@ namespace Application
                 userId: userId,
                 name: name,
                 enabled: enabled,
-                @protected: @protected,
+                @builtIn: @builtIn,
                 payloadJson: cleanedJsonContent,
                 description: description);
 
@@ -151,18 +151,18 @@ namespace Application
             return chatOption;
         }
 
-        public async Task<ChatOption> UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, bool? @protected = null, string? description = null)
+        public async Task<ChatOption> UpdateBase(string id, bool? isEnabled, string? userId, string? name = null, bool? @builtIn = null, string? description = null)
         {
             var chatOption = _chatOptions.GetById(id);
             if (chatOption == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatOption);
 
-            if (chatOption.Protected)
+            if (chatOption.BuiltIn)
             {
                 if (isEnabled != null && isEnabled != chatOption.Enabled)
-                    throw new ApplicationValidationException("Cannot change 'Enabled' status of a protected chat option.");
+                    throw new ApplicationValidationException("Cannot change 'Enabled' status of a builtIn chat option.");
                 if (name != null && name != chatOption.Name)
-                    throw new ApplicationValidationException("Cannot change 'Name' of a protected chat option.");
+                    throw new ApplicationValidationException("Cannot change 'Name' of a builtIn chat option.");
             }
 
             if (name != null && name != chatOption.Name)
@@ -176,13 +176,13 @@ namespace Application
                 chatOption.UserId,
                 chatOption.Name,
                 chatOption.Enabled,
-                chatOption.Protected,
+                chatOption.BuiltIn,
                 chatOption.PayloadJson,
                 chatOption.Description,
                 chatOption.UpdatedAt
             );
 
-            chatOption.UpdateBase(userId, name, isEnabled, @protected, description);
+            chatOption.UpdateBase(userId, name, isEnabled, @builtIn, description);
             _chatOptions.Update(chatOption);
 
             var json = SerializeSnapshot(chatOption);
@@ -204,16 +204,16 @@ namespace Application
 
             JsonObject root = ParseToObject(payloadJson);
 
-            // Special rules for protected items
-            if (chatOption.Protected)
+            // Special rules for builtIn items
+            if (chatOption.BuiltIn)
             {
                 if (root.TryGetPropertyValue("name", out var nameNode) && nameNode?.ToString() != chatOption.Name)
                 {
-                    throw new ApplicationValidationException("Cannot change 'Name' of a protected chat option.");
+                    throw new ApplicationValidationException("Cannot change 'Name' of a builtIn chat option.");
                 }
                 if (root.TryGetPropertyValue("enabled", out var enabledNode) && enabledNode?.GetValue<bool>() != chatOption.Enabled)
                 {
-                    throw new ApplicationValidationException("Cannot change 'Enabled' status of a protected chat option.");
+                    throw new ApplicationValidationException("Cannot change 'Enabled' status of a builtIn chat option.");
                 }
             }
 
@@ -242,7 +242,7 @@ namespace Application
             root.Remove("name");
             root.Remove("enabled");
             root.Remove("description");
-            root.Remove("protected");
+            root.Remove("builtIn");
 
             var cleanedPayloadJson = root.ToJsonString(_jsonOptions);
 
@@ -328,8 +328,8 @@ namespace Application
             if (chatOption == null)
                 throw new EntityNotFoundApplicationException(DomainObjectsNames.ChatOption);
 
-            if (chatOption.Protected)
-                throw new ApplicationValidationException("Protected chat options cannot be deleted.");
+            if (chatOption.BuiltIn)
+                throw new ApplicationValidationException("BuiltIn chat options cannot be deleted.");
 
             _chatOptions.Remove(chatOption);
 
@@ -367,7 +367,7 @@ namespace Application
                 ["userId"] = chatOption.UserId,
                 ["name"] = chatOption.Name,
                 ["enabled"] = chatOption.Enabled,
-                ["protected"] = chatOption.Protected,
+                ["builtIn"] = chatOption.BuiltIn,
                 ["description"] = chatOption.Description,
                 ["updatedAt"] = chatOption.UpdatedAt,
                 ["payloadJson"] = chatOption.PayloadJson

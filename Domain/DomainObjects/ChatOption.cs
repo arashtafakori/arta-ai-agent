@@ -13,7 +13,7 @@ namespace Domain
         public string Name { get; private set; }
         public bool Enabled { get; private set; }
         public string Description { get; private set; }
-        public bool Protected { get; private set; }
+        public bool BuiltIn { get; private set; }
         public string PayloadJson { get; private set; }
 
         public ChatOption(
@@ -22,7 +22,7 @@ namespace Domain
             string userId,
             string name,
             bool enabled,
-            bool @protected,
+            bool @builtIn,
             string payloadJson,
             string? description = null)
             : this(
@@ -31,7 +31,7 @@ namespace Domain
                 userId,
                 name,
                 enabled,
-                @protected,
+                @builtIn,
                 payloadJson,
                 description,
                 DateTime.UtcNow)
@@ -44,7 +44,7 @@ namespace Domain
             string userId,
             string name,
             bool enabled,
-            bool @protected,
+            bool @builtIn,
             string payloadJson,
             string? description,
             DateTime updatedAt)
@@ -55,14 +55,14 @@ namespace Domain
             UserId = NormalizeRequired(userId, nameof(UserId), DomainConstraints.Length100);
             Name = NormalizeRequired(name, nameof(Name), DomainConstraints.Length250);
             Enabled = enabled;
-            Protected = @protected;
+            BuiltIn = @builtIn;
             Description = NormalizeOptional(description, nameof(Description), DomainConstraints.Length5000);
             PayloadJson = payloadJson ?? "{}";
 
             UpdatedAt = updatedAt == default ? DateTime.UtcNow : updatedAt;
         }
 
-        public static ChatOption CreateBase(string profile, string userId, string name, bool enabled = true, bool @protected = false, string? payloadJson = null, string? description = null)
+        public static ChatOption CreateBase(string profile, string userId, string name, bool enabled = true, bool @builtIn = false, string? payloadJson = null, string? description = null)
         {
             var id = NanoId.NewNanoId();
             return new ChatOption(
@@ -71,12 +71,12 @@ namespace Domain
                 userId: userId,
                 name: name,
                 enabled: enabled,
-                @protected: @protected,
+                @builtIn: @builtIn,
                 payloadJson: payloadJson ?? "{}",
                 description: description);
         }
 
-        public void UpdateBase(string? userId, string? name, bool? enabled, bool? @protected, string? description)
+        public void UpdateBase(string? userId, string? name, bool? enabled, bool? @builtIn, string? description)
         {
             if (userId != null)
             {
@@ -93,9 +93,9 @@ namespace Domain
                 Enabled = enabled.Value;
             }
 
-            if (@protected != null)
+            if (@builtIn != null)
             {
-                Protected = @protected.Value;
+                BuiltIn = @builtIn.Value;
             }
 
             if (description != null)

@@ -63,7 +63,7 @@ namespace API.Controllers
         public ActionResult<ApiResponse<object>> CreateBase([FromBody] CreateChatOptionRequest req)
         {
             var userId = string.IsNullOrWhiteSpace(req.UserId) ? _currentUser.UserId ?? "test-user" : req.UserId!;
-            var chatOption = _service.CreateBase(userId, req.Name ?? string.Empty, req.Enabled ?? true, req.Protected ?? false, req.Description);
+            var chatOption = _service.CreateBase(userId, req.Name ?? string.Empty, req.Enabled ?? true, req.BuiltIn ?? false, req.Description);
 
             return CreatedAtAction(nameof(GetById), new { id = chatOption.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(chatOption) });
         }
@@ -143,10 +143,10 @@ namespace API.Controllers
                 jsonToSend[kv.Key] = kv.Value?.DeepClone();
             }
             
-            // Add name, enabled and protected at root level
+            // Add name, enabled and builtIn at root level
             jsonToSend["name"] = newName;
             jsonToSend["enabled"] = original.Enabled;
-            jsonToSend["protected"] = false; // Duplicated options should not be protected by default
+            jsonToSend["builtIn"] = false; // Duplicated options should not be builtIn by default
 
             var chatOption = _service.CreateFromJson(jsonToSend.ToJsonString(), userId);
             return CreatedAtAction(nameof(GetById), new { id = chatOption.Id }, new ApiResponse<object> { Success = true, Data = MapToDto(chatOption) });
@@ -172,14 +172,14 @@ namespace API.Controllers
                 ["userId"] = p.UserId,
                 ["name"] = p.Name,
                 ["enabled"] = p.Enabled,
-                ["protected"] = p.Protected,
+                ["builtIn"] = p.BuiltIn,
                 ["description"] = p.Description,
                 ["updatedAt"] = p.UpdatedAt
             };
 
             foreach (var kv in root)
             {
-                if (kv.Key == "id" || kv.Key == "userId" || kv.Key == "updatedAt" || kv.Key == "name" || kv.Key == "enabled" || kv.Key == "description" || kv.Key == "protected")
+                if (kv.Key == "id" || kv.Key == "userId" || kv.Key == "updatedAt" || kv.Key == "name" || kv.Key == "enabled" || kv.Key == "description" || kv.Key == "builtIn")
                     continue;
                 dto[kv.Key] = kv.Value?.DeepClone();
             }
@@ -205,7 +205,7 @@ namespace API.Controllers
         public string? UserId { get; set; }
         public string? Name { get; set; }
         public bool? Enabled { get; set; }
-        public bool? Protected { get; set; }
+        public bool? BuiltIn { get; set; }
         public string? Description { get; set; }
     }
 }

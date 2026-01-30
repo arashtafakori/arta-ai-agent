@@ -2,7 +2,7 @@
   "name": "Default",
   "enabled": true,
   "description": "",
-  "protected": true,
+  "builtIn": true,
 
   "basic": {
     "contextMessageCount": 10,

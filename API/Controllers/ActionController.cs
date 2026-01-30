@@ -57,7 +57,7 @@ namespace API.Controllers
             var setup = ActionSetup.Create(
                 actionId: actionId,
                 name: request.Name,
-                protectedValue: request.Protected,
+                builtInValue: request.BuiltIn,
                 chatOptionId: request.ChatOptionId,
                 conversationProfileId: request.ConversationProfileId,
                 providerId: request.ProviderId,
@@ -77,7 +77,7 @@ namespace API.Controllers
             var setup = new ActionSetup(
                 id: setupId,
                 actionId: actionId,
-                protectedValue: request.Protected,
+                builtInValue: request.BuiltIn,
                 name: request.Name,
                 chatOptionId: request.ChatOptionId,
                 conversationProfileId: request.ConversationProfileId,
@@ -147,7 +147,7 @@ namespace API.Controllers
     public class UpsertActionSetupRequest
     {
         public string Name { get; set; } = default!;
-        public bool Protected { get; set; }
+        public bool BuiltIn { get; set; }
         public string? ChatOptionId { get; set; }
         public string? ConversationProfileId { get; set; }
         public string? ProviderId { get; set; }

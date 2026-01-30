@@ -60,7 +60,7 @@ namespace Application.Actions
             var defaultSetup = ActionSetup.Create(
                 actionId: action.Id,
                 name: "Default",
-                protectedValue: true
+                builtInValue: true
             );
             await _setupRepository.AddAsync(defaultSetup);
 
@@ -155,7 +155,7 @@ namespace Application.Actions
             var copy = ActionSetup.Create(
                 actionId: setup.ActionId,
                 name: newName,
-                protectedValue: false,
+                builtInValue: false,
                 chatOptionId: setup.ChatOptionId,
                 conversationProfileId: setup.ConversationProfileId,
                 providerId: setup.ProviderId,
@@ -173,9 +173,9 @@ namespace Application.Actions
         {
             var setup = await _setupRepository.GetByIdAsync(setupId);
             if (setup == null) return;
-            if (setup.Protected)
+            if (setup.BuiltIn)
             {
-                throw new ApplicationValidationException("Cannot delete a protected setup");
+                throw new ApplicationValidationException("Cannot delete a builtIn setup");
             }
             await _setupRepository.DeleteAsync(setupId);
         }

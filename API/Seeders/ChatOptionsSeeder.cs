@@ -80,12 +80,12 @@ namespace API.Seeders
 
                         var description = root["description"]?.ToString();
                         
-                        bool @protected = false;
-                        if (root["protected"] != null &&
-                            (root["protected"]!.GetValueKind() == JsonValueKind.True ||
-                             root["protected"]!.GetValueKind() == JsonValueKind.False))
+                        bool @builtIn = false;
+                        if (root["builtIn"] != null &&
+                            (root["builtIn"]!.GetValueKind() == JsonValueKind.True ||
+                             root["builtIn"]!.GetValueKind() == JsonValueKind.False))
                         {
-                            @protected = root["protected"]!.GetValue<bool>();
+                            @builtIn = root["builtIn"]!.GetValue<bool>();
                         }
 
                         if (string.IsNullOrWhiteSpace(name))
@@ -96,7 +96,7 @@ namespace API.Seeders
                         root.Remove("name");
                         root.Remove("enabled");
                         root.Remove("description");
-                        root.Remove("protected");
+                        root.Remove("builtIn");
                         
                         root.Remove("id");
                         root.Remove("userId");
@@ -104,7 +104,7 @@ namespace API.Seeders
 
                         var payloadJson = root.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
 
-                        chatOptionService.Create("system", name!, enabled, @protected, description, payloadJson);
+                        chatOptionService.Create("system", name!, enabled, @builtIn, description, payloadJson);
                     }
                 }
                 catch (Exception ex)

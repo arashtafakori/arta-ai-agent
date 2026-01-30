@@ -48,7 +48,7 @@ namespace Infrastructure.MongoDB.Repositories
             {
                 { "_id", setup.Id },
                 { "actionId", setup.ActionId },
-                { "protected", setup.Protected },
+                { "builtIn", setup.BuiltIn },
                 { "name", setup.Name },
                 { "chatOptionId", setup.ChatOptionId != null ? (BsonValue)setup.ChatOptionId : BsonNull.Value },
                 { "conversationProfileId", setup.ConversationProfileId != null ? (BsonValue)setup.ConversationProfileId : BsonNull.Value },
@@ -68,7 +68,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", setup.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("protected", setup.Protected)
+                .Set("builtIn", setup.BuiltIn)
                 .Set("name", setup.Name)
                 .Set("chatOptionId", setup.ChatOptionId != null ? (BsonValue)setup.ChatOptionId : BsonNull.Value)
                 .Set("conversationProfileId", setup.ConversationProfileId != null ? (BsonValue)setup.ConversationProfileId : BsonNull.Value)
@@ -93,7 +93,7 @@ namespace Infrastructure.MongoDB.Repositories
             return new ActionSetup(
                 id: doc["_id"].AsString,
                 actionId: doc["actionId"].AsString,
-                protectedValue: doc.Contains("protected") && doc["protected"].IsBoolean ? doc["protected"].AsBoolean : false,
+                builtInValue: doc.Contains("builtIn") && doc["builtIn"].IsBoolean ? doc["builtIn"].AsBoolean : false,
                 name: doc["name"].AsString,
                 chatOptionId: doc.Contains("chatOptionId") && !doc["chatOptionId"].IsBsonNull ? doc["chatOptionId"].AsString : null,
                 conversationProfileId: doc.Contains("conversationProfileId") && !doc["conversationProfileId"].IsBsonNull ? doc["conversationProfileId"].AsString : null,

@@ -49,7 +49,7 @@ namespace Infrastructure.InMemory
             {
                 entity.Name = chatOption.Name;
                 entity.Enabled = chatOption.Enabled;
-                entity.Protected = chatOption.Protected;
+                entity.BuiltIn = chatOption.BuiltIn;
                 entity.Description = chatOption.Description;
                 entity.PayloadJson = chatOption.PayloadJson;
                 entity.UpdatedAt = chatOption.UpdatedAt;
@@ -76,7 +76,7 @@ namespace Infrastructure.InMemory
                 entity.UserId,
                 entity.Name,
                 entity.Enabled,
-                entity.Protected,
+                entity.BuiltIn,
                 entity.PayloadJson,
                 entity.Description,
                 entity.UpdatedAt);
@@ -91,7 +91,7 @@ namespace Infrastructure.InMemory
                 UserId = domain.UserId,
                 Name = domain.Name,
                 Enabled = domain.Enabled,
-                Protected = domain.Protected,
+                BuiltIn = domain.BuiltIn,
                 Description = domain.Description,
                 PayloadJson = domain.PayloadJson,
                 UpdatedAt = domain.UpdatedAt

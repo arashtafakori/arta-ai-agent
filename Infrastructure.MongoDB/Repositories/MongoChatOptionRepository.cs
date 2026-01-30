@@ -73,7 +73,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "userid", chatOption.UserId },
                 { "name", chatOption.Name },
                 { "enabled", chatOption.Enabled },
-                { "protected", chatOption.Protected },
+                { "builtIn", chatOption.BuiltIn },
                 { "description", chatOption.Description },
                 { "payloadjson", chatOption.PayloadJson },
                 { "updatedat", chatOption.UpdatedAt }
@@ -101,7 +101,7 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("name", chatOption.Name)
                 .Set("enabled", chatOption.Enabled)
-                .Set("protected", chatOption.Protected)
+                .Set("builtIn", chatOption.BuiltIn)
                 .Set("description", chatOption.Description)
                 .Set("payloadjson", chatOption.PayloadJson)
                 .Set("updatedat", chatOption.UpdatedAt);
@@ -117,7 +117,7 @@ namespace Infrastructure.MongoDB.Repositories
                 doc["userid"].AsString,
                 doc["name"].AsString,
                 doc["enabled"].AsBoolean,
-                doc["protected"].AsBoolean,
+                doc["builtIn"].AsBoolean,
                 doc["payloadjson"].AsString,
                 doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
                 doc["updatedat"].ToUniversalTime()

@@ -50,7 +50,7 @@ namespace Infrastructure.InMemory.Data
                 entity.Property(e => e.UserId).IsRequired();
                 entity.Property(e => e.Name).IsRequired();
                 entity.Property(e => e.Enabled).IsRequired();
-                entity.Property(e => e.Protected).IsRequired();
+                entity.Property(e => e.BuiltIn).IsRequired();
                 entity.Property(e => e.PayloadJson).IsRequired();
                 entity.Property(e => e.UpdatedAt).IsRequired();
 

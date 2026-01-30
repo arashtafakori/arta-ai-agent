@@ -58,7 +58,7 @@ namespace API.Seeders
                             {
                                 Name = actionFile.Name,
                                 Description = actionFile.Description,
-                                Protected = actionFile.Protected,
+                                BuiltIn = actionFile.BuiltIn,
                                 Setups = actionFile.Setups,
                                 Setup = actionFile.Setup
                             });
@@ -103,7 +103,7 @@ namespace API.Seeders
                         var setup = ActionSetup.Create(
                             actionId: action.Id,
                             name: setupSeed.Name ?? "Default",
-                            protectedValue: setupSeed.Protected ?? item.Protected ?? true,
+                            builtInValue: setupSeed.BuiltIn ?? item.BuiltIn ?? true,
                             steps: setupSeed.Steps != null ? JsonSerializer.Serialize(NormalizeSteps(setupSeed.Steps)) : null,
                             layouts: setupSeed.Layouts
                         );
@@ -127,7 +127,7 @@ namespace API.Seeders
                     new ActionSetupSeed
                     {
                         Name = "Default",
-                        Protected = item.Protected,
+                        BuiltIn = item.BuiltIn,
                         Steps = item.Setup.Steps,
                         Layouts = item.Setup.Layouts
                     }
@@ -139,7 +139,7 @@ namespace API.Seeders
                 new ActionSetupSeed
                 {
                     Name = "Default",
-                    Protected = item.Protected
+                    BuiltIn = item.BuiltIn
                 }
             };
         }
@@ -160,7 +160,7 @@ namespace API.Seeders
         {
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
-            public bool? Protected { get; set; }
+            public bool? BuiltIn { get; set; }
             public List<ActionSetupSeed>? Setups { get; set; }
             public ActionSetupSeed? Setup { get; set; }
         }
@@ -168,7 +168,7 @@ namespace API.Seeders
         public class ActionSetupSeed
         {
             public string? Name { get; set; }
-            public bool? Protected { get; set; }
+            public bool? BuiltIn { get; set; }
             public List<ActionStep>? Steps { get; set; }
             public string? Layouts { get; set; }
         }

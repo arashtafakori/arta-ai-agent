@@ -7,7 +7,7 @@ namespace Artasoft.ActionFramework.Domain
     {
         public string Id { get; }
         public string ActionId { get; }
-        public bool Protected { get; private set; }
+        public bool BuiltIn { get; private set; }
         public string Name { get; private set; }
         public string? ChatOptionId { get; private set; }
         public string? ConversationProfileId { get; private set; }
@@ -23,7 +23,7 @@ namespace Artasoft.ActionFramework.Domain
         public ActionSetup(
             string id,
             string actionId,
-            bool protectedValue,
+            bool builtInValue,
             string name,
             string? chatOptionId,
             string? conversationProfileId,
@@ -38,7 +38,7 @@ namespace Artasoft.ActionFramework.Domain
         {
             Id = id;
             ActionId = actionId;
-            Protected = protectedValue;
+            BuiltIn = builtInValue;
             Name = name;
             ChatOptionId = chatOptionId;
             ConversationProfileId = conversationProfileId;
@@ -55,7 +55,7 @@ namespace Artasoft.ActionFramework.Domain
         public static ActionSetup Create(
             string actionId,
             string name,
-            bool protectedValue = false,
+            bool builtInValue = false,
             string? chatOptionId = null,
             string? conversationProfileId = null,
             string? providerId = null,
@@ -69,7 +69,7 @@ namespace Artasoft.ActionFramework.Domain
             return new ActionSetup(
                 id: NanoId.NewNanoId(),
                 actionId: actionId,
-                protectedValue: protectedValue,
+                builtInValue: builtInValue,
                 name: name,
                 chatOptionId: chatOptionId,
                 conversationProfileId: conversationProfileId,
@@ -86,7 +86,7 @@ namespace Artasoft.ActionFramework.Domain
 
         public void UpdateBase(
             string name,
-            bool? protectedValue = null,
+            bool? builtInValue = null,
             string? chatOptionId = null,
             string? conversationProfileId = null,
             string? providerId = null,
@@ -97,9 +97,9 @@ namespace Artasoft.ActionFramework.Domain
             string? layouts = null)
         {
             Name = name;
-            if (protectedValue.HasValue)
+            if (builtInValue.HasValue)
             {
-                Protected = protectedValue.Value;
+                BuiltIn = builtInValue.Value;
             }
             ChatOptionId = chatOptionId;
             ConversationProfileId = conversationProfileId;
