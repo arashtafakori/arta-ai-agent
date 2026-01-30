@@ -5,8 +5,6 @@ using System.Threading.Tasks;
 using Application.Actions;
 using Domain;
 using Artasoft.Utils.Application;
-using Artasoft.ActionFramework.Application;
-using Artasoft.ActionFramework.Domain;
 
 namespace Application.Actions
 {
@@ -20,6 +18,8 @@ namespace Application.Actions
         private readonly ICurrentUserService _currentUser;
         private readonly IEnumerable<IAction> _actions;
         private readonly ActionRunner _actionRunner;
+        private readonly IChronicleClient _chronicleClient;
+        private readonly Microsoft.Extensions.Localization.IStringLocalizer<SharedResources> _localizer;
 
         public ActionService(
             IActionRepository actionRepository,
@@ -29,7 +29,9 @@ namespace Application.Actions
             IActionActivityReportRepository reportRepository,
             ICurrentUserService currentUser,
             IEnumerable<IAction> actions,
-            ActionRunner actionRunner)
+            ActionRunner actionRunner,
+            IChronicleClient chronicleClient,
+            Microsoft.Extensions.Localization.IStringLocalizer<SharedResources> localizer)
         {
             _actionRepository = actionRepository;
             _setupRepository = setupRepository;
@@ -39,14 +41,16 @@ namespace Application.Actions
             _currentUser = currentUser;
             _actions = actions;
             _actionRunner = actionRunner;
+            _chronicleClient = chronicleClient;
+            _localizer = localizer;
         }
 
-        public async Task<IEnumerable<Artasoft.ActionFramework.Domain.Action>> ListActionsAsync()
+        public async Task<IEnumerable<Domain.Action>> ListActionsAsync()
         {
             return await _actionRepository.GetAllAsync();
         }
 
-        public async Task<Artasoft.ActionFramework.Domain.Action> CreateActionAsync(string name, string? description)
+        public async Task<Domain.Action> CreateActionAsync(string name, string? description)
         {
             var existing = await _actionRepository.GetAllAsync();
             if (existing.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)))
@@ -54,7 +58,7 @@ namespace Application.Actions
                 throw new ApplicationValidationException("Action name must be unique");
             }
 
-            var action = Artasoft.ActionFramework.Domain.Action.Create(name, description);
+            var action = Domain.Action.Create(name, description);
             await _actionRepository.AddAsync(action);
 
             var defaultSetup = ActionSetup.Create(
@@ -63,6 +67,14 @@ namespace Application.Actions
                 builtInValue: true
             );
             await _setupRepository.AddAsync(defaultSetup);
+
+            var actionJson = SerializeActionSnapshot(action);
+            var actionEnhanced = AddAction(actionJson, _localizer["ActionCreated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, actionEnhanced);
+
+            var setupJson = SerializeSetupSnapshot(defaultSetup);
+            var setupEnhanced = AddAction(setupJson, _localizer["ActionSetupCreated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, defaultSetup.Id, setupEnhanced);
 
             return action;
         }
@@ -80,6 +92,10 @@ namespace Application.Actions
 
             action.UpdateBase(name, description);
             await _actionRepository.UpdateAsync(action);
+
+            var json = SerializeActionSnapshot(action);
+            var enhanced = AddAction(json, _localizer["ActionUpdated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, enhanced);
         }
 
         public async Task DeleteActionAsync(string actionId)
@@ -104,9 +120,16 @@ namespace Application.Actions
             foreach (var setup in setups)
             {
                 await _setupRepository.DeleteAsync(setup.Id);
+                var setupJson = SerializeSetupSnapshot(setup, deleted: true);
+                var setupEnhanced = AddAction(setupJson, _localizer["ActionSetupDeleted"]);
+                _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, setupEnhanced);
             }
 
             await _actionRepository.DeleteAsync(actionId);
+
+            var json = SerializeActionSnapshot(action, deleted: true);
+            var enhanced = AddAction(json, _localizer["ActionDeleted"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, enhanced);
         }
 
         public async Task<IEnumerable<ActionSetup>> ListSetupsAsync(string actionId)
@@ -123,6 +146,11 @@ namespace Application.Actions
             }
 
             await _setupRepository.AddAsync(setup);
+
+            var json = SerializeSetupSnapshot(setup);
+            var enhanced = AddAction(json, _localizer["ActionSetupCreated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, enhanced);
+
             return setup;
         }
 
@@ -138,6 +166,11 @@ namespace Application.Actions
             }
 
             await _setupRepository.UpdateAsync(setup);
+
+            var json = SerializeSetupSnapshot(setup);
+            var enhanced = AddAction(json, _localizer["ActionSetupUpdated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, enhanced);
+
             return setup;
         }
 
@@ -166,6 +199,11 @@ namespace Application.Actions
                 layouts: setup.Layouts
             );
             await _setupRepository.AddAsync(copy);
+
+            var json = SerializeSetupSnapshot(copy);
+            var enhanced = AddAction(json, _localizer["ActionSetupDuplicated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, copy.Id, enhanced);
+
             return copy;
         }
 
@@ -178,6 +216,10 @@ namespace Application.Actions
                 throw new ApplicationValidationException("Cannot delete a builtIn setup");
             }
             await _setupRepository.DeleteAsync(setupId);
+
+            var json = SerializeSetupSnapshot(setup, deleted: true);
+            var enhanced = AddAction(json, _localizer["ActionSetupDeleted"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, enhanced);
         }
 
         public async Task<IEnumerable<ActionActivity>> ListActivitiesAsync(string actionId)
@@ -335,12 +377,66 @@ namespace Application.Actions
             await _activityRepository.DeleteAsync(activityId);
         }
 
-        private IAction? ResolveConcreteAction(Artasoft.ActionFramework.Domain.Action action)
+        private IAction? ResolveConcreteAction(Domain.Action action)
         {
             var byName = _actions.FirstOrDefault(a => string.Equals(a.ActionType, action.Name, StringComparison.OrdinalIgnoreCase));
             if (byName != null) return byName;
 
             return _actions.Count() == 1 ? _actions.First() : null;
+        }
+
+        private static string SerializeActionSnapshot(Domain.Action action, bool deleted = false)
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["id"] = action.Id,
+                ["name"] = action.Name,
+                ["description"] = action.Description
+            };
+            if (deleted)
+            {
+                payload["deleted"] = true;
+            }
+            return System.Text.Json.JsonSerializer.Serialize(payload);
+        }
+
+        private static string SerializeSetupSnapshot(ActionSetup setup, bool deleted = false)
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["id"] = setup.Id,
+                ["actionId"] = setup.ActionId,
+                ["name"] = setup.Name,
+                ["builtIn"] = setup.BuiltIn,
+                ["chatOptionId"] = setup.ChatOptionId,
+                ["conversationProfileId"] = setup.ConversationProfileId,
+                ["providerId"] = setup.ProviderId,
+                ["modelId"] = setup.ModelId,
+                ["chatOptionSetup"] = setup.ChatOptionSetup,
+                ["conversationProfileSetup"] = setup.ConversationProfileSetup,
+                ["steps"] = setup.Steps,
+                ["layouts"] = setup.Layouts
+            };
+            if (deleted)
+            {
+                payload["deleted"] = true;
+            }
+            return System.Text.Json.JsonSerializer.Serialize(payload);
+        }
+
+        private static string AddAction(string snapshotJson, string actionMessage)
+        {
+            try
+            {
+                var snapshot = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(snapshotJson);
+                if (snapshot != null)
+                {
+                    snapshot["action"] = actionMessage;
+                    return System.Text.Json.JsonSerializer.Serialize(snapshot);
+                }
+            }
+            catch { }
+            return snapshotJson;
         }
 
         private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ParseSetup(string? setupJson)

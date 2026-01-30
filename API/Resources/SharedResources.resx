@@ -129,4 +129,25 @@
   <data name="UnexpectedError" xml:space="preserve">
     <value>An unexpected error occurred.</value>
   </data>
+  <data name="ActionCreated" xml:space="preserve">
+    <value>Action created</value>
+  </data>
+  <data name="ActionUpdated" xml:space="preserve">
+    <value>Action updated</value>
+  </data>
+  <data name="ActionDeleted" xml:space="preserve">
+    <value>Action deleted</value>
+  </data>
+  <data name="ActionSetupCreated" xml:space="preserve">
+    <value>Action setup created</value>
+  </data>
+  <data name="ActionSetupUpdated" xml:space="preserve">
+    <value>Action setup updated</value>
+  </data>
+  <data name="ActionSetupDeleted" xml:space="preserve">
+    <value>Action setup deleted</value>
+  </data>
+  <data name="ActionSetupDuplicated" xml:space="preserve">
+    <value>Action setup duplicated</value>
+  </data>
 </root>

@@ -1,5 +1,5 @@
-using Artasoft.ActionFramework.Application;
-using Artasoft.ActionFramework.Domain;
+using Application.Actions;
+using Domain;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System;
@@ -91,7 +91,7 @@ namespace API.Seeders
                 
                 if (existing == null)
                 {
-                    var action = Artasoft.ActionFramework.Domain.Action.Create(
+                    var action = Domain.Action.Create(
                         item.Name,
                         item.Description
                     );

@@ -1,7 +1,7 @@
 using API;
 using API.Services;
 using Application;
-using Artasoft.ActionFramework.Application;
+using Application.Actions;
 using Infrastructure.InMemory;
 using Infrastructure.InMemory.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

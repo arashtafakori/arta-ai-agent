@@ -1,8 +1,8 @@
-using Artasoft.ActionFramework.Domain;
+using Domain;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Artasoft.ActionFramework.Application
+namespace Application.Actions
 {
     public interface IActionRepository
     {

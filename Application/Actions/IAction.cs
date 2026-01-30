@@ -1,8 +1,8 @@
+using Domain;
 using System.Threading;
 using System.Threading.Tasks;
-using Artasoft.ActionFramework.Domain;
 
-namespace Artasoft.ActionFramework.Application
+namespace Application.Actions
 {
     public interface IAction
     {

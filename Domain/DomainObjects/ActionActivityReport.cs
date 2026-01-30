@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Artasoft.ActionFramework.Domain
+namespace Domain
 {
     public class ActionActivityReport
     {

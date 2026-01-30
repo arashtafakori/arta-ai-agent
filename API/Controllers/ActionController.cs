@@ -1,5 +1,5 @@
 using Application.Actions;
-using Artasoft.ActionFramework.Domain;
+using Domain;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 
@@ -10,10 +10,12 @@ namespace API.Controllers
     public class ActionsController : ControllerBase
     {
         private readonly ActionService _actionService;
+        private readonly Application.IChronicleClient _chronicleClient;
 
-        public ActionsController(ActionService actionService)
+        public ActionsController(ActionService actionService, Application.IChronicleClient chronicleClient)
         {
             _actionService = actionService;
+            _chronicleClient = chronicleClient;
         }
 
         [HttpGet]
@@ -105,6 +107,48 @@ namespace API.Controllers
         public async Task<IActionResult> DeleteSetup(string actionId, string setupId)
         {
             await _actionService.DeleteSetupAsync(setupId);
+            return Ok();
+        }
+
+        [HttpGet("{actionId}/history")]
+        public async Task<IActionResult> GetActionHistory(string actionId)
+        {
+            var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.Action, actionId);
+            return Ok(history.OrderByDescending(h => h.CreatedAt));
+        }
+
+        [HttpDelete("{actionId}/history")]
+        public async Task<IActionResult> DeleteActionHistory(string actionId)
+        {
+            await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.Action, actionId);
+            return Ok();
+        }
+
+        [HttpDelete("{actionId}/history/{draftId}")]
+        public async Task<IActionResult> DeleteActionHistoryItem(string actionId, string draftId)
+        {
+            await _chronicleClient.DeleteDraftAsync(draftId);
+            return Ok();
+        }
+
+        [HttpGet("{actionId}/setups/{setupId}/history")]
+        public async Task<IActionResult> GetSetupHistory(string actionId, string setupId)
+        {
+            var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.ActionSetup, setupId);
+            return Ok(history.OrderByDescending(h => h.CreatedAt));
+        }
+
+        [HttpDelete("{actionId}/setups/{setupId}/history")]
+        public async Task<IActionResult> DeleteSetupHistory(string actionId, string setupId)
+        {
+            await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.ActionSetup, setupId);
+            return Ok();
+        }
+
+        [HttpDelete("{actionId}/setups/{setupId}/history/{draftId}")]
+        public async Task<IActionResult> DeleteSetupHistoryItem(string actionId, string setupId, string draftId)
+        {
+            await _chronicleClient.DeleteDraftAsync(draftId);
             return Ok();
         }
 

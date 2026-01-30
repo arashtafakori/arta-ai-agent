@@ -2,10 +2,10 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Artasoft.ActionFramework.Domain;
+using Domain;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Artasoft.ActionFramework.Application
+namespace Application.Actions
 {
     public abstract class BaseAction : IAction
     {
@@ -45,7 +45,7 @@ namespace Artasoft.ActionFramework.Application
         public virtual Task StopAsync(string activityId) => Task.CompletedTask;
         public virtual Task PauseAsync(string activityId) => Task.CompletedTask;
 
-        protected abstract Task ExecuteAsync(ActionActivity activity, Artasoft.ActionFramework.Domain.Action action, IServiceProvider serviceProvider, CancellationToken cancellationToken);
+        protected abstract Task ExecuteAsync(ActionActivity activity, Domain.Action action, IServiceProvider serviceProvider, CancellationToken cancellationToken);
 
         protected async Task LogAsync(IActionActivityLogRepository logRepo, string activityId, object logData)
         {

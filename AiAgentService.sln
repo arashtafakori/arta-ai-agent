@@ -17,8 +17,6 @@ Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-co
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure.MongoDB", "Infrastructure.MongoDB\Infrastructure.MongoDB.csproj", "{D373A27D-7021-976E-E484-382618D6BCDC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Artasoft.ActionFramework", "..\arta-dotnet-base\ActionFramework\Artasoft.ActionFramework.csproj", "{8D297E4E-C366-B3F5-ADE0-255964CEFE17}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Artasoft.Utils", "..\arta-dotnet-base\Utils\Artasoft.Utils.csproj", "{65B858B0-FA7C-8D60-ADB1-EB168B88825D}"
 EndProject
 Global
@@ -115,18 +113,6 @@ Global
 		{D373A27D-7021-976E-E484-382618D6BCDC}.Release|x64.Build.0 = Release|Any CPU
 		{D373A27D-7021-976E-E484-382618D6BCDC}.Release|x86.ActiveCfg = Release|Any CPU
 		{D373A27D-7021-976E-E484-382618D6BCDC}.Release|x86.Build.0 = Release|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Debug|x64.Build.0 = Debug|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Debug|x86.Build.0 = Debug|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Release|Any CPU.Build.0 = Release|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Release|x64.ActiveCfg = Release|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Release|x64.Build.0 = Release|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Release|x86.ActiveCfg = Release|Any CPU
-		{8D297E4E-C366-B3F5-ADE0-255964CEFE17}.Release|x86.Build.0 = Release|Any CPU
 		{65B858B0-FA7C-8D60-ADB1-EB168B88825D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{65B858B0-FA7C-8D60-ADB1-EB168B88825D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{65B858B0-FA7C-8D60-ADB1-EB168B88825D}.Debug|x64.ActiveCfg = Debug|Any CPU

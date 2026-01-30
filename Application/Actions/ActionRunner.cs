@@ -1,16 +1,16 @@
-using Artasoft.ActionFramework.Domain;
+using Domain;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Artasoft.ActionFramework.Application
+namespace Application.Actions
 {
     public class ActionRunner
     {
         private readonly ConcurrentDictionary<string, (CancellationTokenSource Cts, Task Task)> _runningActivities = new();
 
-        public void Run(ActionActivity activity, IAction action)
+        public void Run(Domain.ActionActivity activity, IAction action)
         {
             var cts = new CancellationTokenSource();
             var task = Task.Run(async () =>

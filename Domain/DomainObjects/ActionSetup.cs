@@ -1,7 +1,7 @@
 using System;
 using Artasoft.Utils.Domain;
 
-namespace Artasoft.ActionFramework.Domain
+namespace Domain
 {
     public class ActionSetup
     {
