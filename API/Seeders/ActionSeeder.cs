@@ -59,6 +59,7 @@ namespace API.Seeders
                                 Name = actionFile.Name,
                                 Description = actionFile.Description,
                                 Protected = actionFile.Protected,
+                                Setups = actionFile.Setups,
                                 Setup = actionFile.Setup
                             });
                         }
@@ -96,16 +97,63 @@ namespace API.Seeders
                     );
                     await actionRepository.AddAsync(action);
 
-                    var setup = ActionSetup.Create(
-                        actionId: action.Id,
-                        name: "Default",
-                        protectedValue: item.Protected ?? true,
-                        steps: item.Setup?.Steps != null ? JsonSerializer.Serialize(item.Setup.Steps) : null,
-                        layouts: item.Setup?.Layouts
-                    );
-                    await setupRepository.AddAsync(setup);
+                    var setupsToCreate = NormalizeSetups(item);
+                    foreach (var setupSeed in setupsToCreate)
+                    {
+                        var setup = ActionSetup.Create(
+                            actionId: action.Id,
+                            name: setupSeed.Name ?? "Default",
+                            protectedValue: setupSeed.Protected ?? item.Protected ?? true,
+                            steps: setupSeed.Steps != null ? JsonSerializer.Serialize(NormalizeSteps(setupSeed.Steps)) : null,
+                            layouts: setupSeed.Layouts
+                        );
+                        await setupRepository.AddAsync(setup);
+                    }
                 }
             }
+        }
+
+        private static List<ActionSetupSeed> NormalizeSetups(ActionSeedItem item)
+        {
+            if (item.Setups != null && item.Setups.Count > 0)
+            {
+                return item.Setups;
+            }
+
+            if (item.Setup != null)
+            {
+                return new List<ActionSetupSeed>
+                {
+                    new ActionSetupSeed
+                    {
+                        Name = "Default",
+                        Protected = item.Protected,
+                        Steps = item.Setup.Steps,
+                        Layouts = item.Setup.Layouts
+                    }
+                };
+            }
+
+            return new List<ActionSetupSeed>
+            {
+                new ActionSetupSeed
+                {
+                    Name = "Default",
+                    Protected = item.Protected
+                }
+            };
+        }
+
+        private static List<ActionStep> NormalizeSteps(List<ActionStep> steps)
+        {
+            foreach (var step in steps)
+            {
+                if (string.IsNullOrWhiteSpace(step.Id))
+                {
+                    step.Id = Artasoft.Utils.Domain.NanoId.NewNanoId();
+                }
+            }
+            return steps;
         }
 
         public class ActionSeedItem
@@ -113,18 +161,21 @@ namespace API.Seeders
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public bool? Protected { get; set; }
+            public List<ActionSetupSeed>? Setups { get; set; }
             public ActionSetupSeed? Setup { get; set; }
         }
 
         public class ActionSetupSeed
         {
+            public string? Name { get; set; }
+            public bool? Protected { get; set; }
             public List<ActionStep>? Steps { get; set; }
             public string? Layouts { get; set; }
         }
 
         public class ActionStep
         {
-            public string Id { get; set; } = default!;
+            public string? Id { get; set; }
             public string Type { get; set; } = "workflow";
             public string Name { get; set; } = default!;
             public string? Prompt { get; set; }
