@@ -63,6 +63,12 @@ namespace Domain
             public const int BaseUrlMaxLength = Length250;
             public const int DescriptionMaxLength = Length5000;
         }
+
+        public static class ApiEndpointEntity
+        {
+            public const int NameMaxLength = Length50;
+            public const int DescriptionMaxLength = Length5000;
+        }
     }
 }
 

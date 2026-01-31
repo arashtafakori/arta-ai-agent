@@ -64,6 +64,7 @@ if (repositoryType == "InMemory")
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new InMemoryActionActivityLogRepository());
     builder.Services.AddScoped<IActionActivityReportRepository>(sp => new InMemoryActionActivityReportRepository());
     builder.Services.AddScoped<IApiServiceRepository>(sp => new InMemoryApiServiceRepository());
+    builder.Services.AddScoped<IApiEndpointRepository>(sp => new InMemoryApiEndpointRepository());
 }
 else
 {
@@ -80,6 +81,7 @@ else
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityReportRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityReportRepository(mongoConn!));
     builder.Services.AddScoped<IApiServiceRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoApiServiceRepository(mongoConn!));
+    builder.Services.AddScoped<IApiEndpointRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoApiEndpointRepository(mongoConn!));
 }
 
 builder.Services.AddHttpContextAccessor();
@@ -95,6 +97,7 @@ builder.Services.AddScoped<Application.ChatSessionService>();
 builder.Services.AddScoped<Application.Chat.AiChatService>();
 builder.Services.AddScoped<Application.Actions.ActionService>();
 builder.Services.AddScoped<Application.Actions.ApiServiceService>();
+builder.Services.AddScoped<Application.Actions.ApiEndpointService>();
 builder.Services.AddSingleton<ActionRunner>();
 builder.Services.AddScoped<Application.ChatMessageLogs.ChatMessageLogService>();
 builder.Services.AddScoped<Application.AiProviders.Providers.GeminiAiProviderService>();

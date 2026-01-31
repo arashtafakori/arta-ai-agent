@@ -56,5 +56,14 @@ namespace Application.Actions
         Task UpdateAsync(ApiService service);
         Task DeleteAsync(string id);
     }
+
+    public interface IApiEndpointRepository
+    {
+        Task<ApiEndpoint?> GetByIdAsync(string id);
+        Task<IEnumerable<ApiEndpoint>> GetByApiServiceIdAsync(string apiServiceId);
+        Task AddAsync(ApiEndpoint endpoint);
+        Task UpdateAsync(ApiEndpoint endpoint);
+        Task DeleteAsync(string id);
+    }
 }
 

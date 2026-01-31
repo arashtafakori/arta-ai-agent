@@ -13,5 +13,6 @@ namespace Domain
         public const string ActionActivityLog = "ActionActivityLog";
         public const string ActionActivityReport = "ActionActivityReport";
         public const string ApiService = "ApiService";
+        public const string ApiEndpoint = "ApiEndpoint";
     }
 }
