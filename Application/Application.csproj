@@ -12,7 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="ActionFramework\" />
     <Folder Include="Resources\" />
     <Folder Include="Background\" />
   </ItemGroup>

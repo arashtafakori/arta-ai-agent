@@ -1,0 +1,219 @@
+{
+  "name": "Talkingo",
+  "baseUrl": "http://localhost:10200",
+  "description": "Arta Talkingo Service for managing languages, categories, content profiles, and participants.",
+  "api-endpoints": [
+    {
+      "name": "list-languages",
+      "description": "List all supported languages with ETag support.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/languages",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            },
+            {
+              "key": "If-None-Match",
+              "value": "{{etag}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "languages": "$.data",
+            "etag": "header.ETag"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "get-language-by-code",
+      "description": "Get language details by its ISO code.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/languages/code/{{code}}",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "language": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 5000 }
+      }
+    },
+    {
+      "name": "list-categories",
+      "description": "List categories for a content profile, optionally filtered by parent ID.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/categories",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "contentProfileId",
+              "value": "{{contentProfileId}}"
+            },
+            {
+              "key": "parentId",
+              "value": "{{parentId}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "categories": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "create-category",
+      "description": "Create a new category in a content profile.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/categories",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "contentProfileId": "{{contentProfileId}}",
+            "categoryLevelId": "{{categoryLevelId}}",
+            "parentCategoryId": "{{parentCategoryId}}",
+            "title": "{{title}}",
+            "description": "{{description}}",
+            "mediaReferences": "{{mediaReferences}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 201,
+          "ResponseMapping": {
+            "category": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-category-levels",
+      "description": "List category levels for a content profile.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/category-levels",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "contentProfileId",
+              "value": "{{contentProfileId}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "levels": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-participants",
+      "description": "List participants for a content profile.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/participants",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "contentProfileId",
+              "value": "{{contentProfileId}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "participants": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "get-constraints",
+      "description": "Get domain constraints for languages, categories, levels, and participants.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/constraints",
+          "Method": "GET",
+          "Headers": [],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "constraints": "$"
+          }
+        },
+        "Configuration": { "Timeout": 5000 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "name": "Identity",
+  "baseUrl": "http://localhost:10090",
+  "description": "Arta Identity Service for authentication and user management.",
+  "api-endpoints": [
+    {
+      "name": "login",
+      "description": "User login to obtain access and refresh tokens.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/auth/login",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "email": "{{email}}",
+            "password": "{{password}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "accessToken": "$.accessToken",
+            "refreshToken": "$.refreshToken",
+            "userEmail": "$.user.email"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "signup",
+      "description": "Register a new user.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/auth/signup",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "email": "{{email}}",
+            "password": "{{password}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "message": "$.message"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "refresh",
+      "description": "Refresh the access token using a refresh token.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/auth/refresh",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "refreshToken": "{{refreshToken}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "accessToken": "$.accessToken",
+            "refreshToken": "$.refreshToken"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "logout",
+      "description": "Logout and optionally revoke the refresh token.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/auth/logout",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "refreshToken": "{{refreshToken}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {}
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    }
+  ]
+}

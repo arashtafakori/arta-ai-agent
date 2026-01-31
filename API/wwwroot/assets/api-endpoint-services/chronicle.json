@@ -1,0 +1,209 @@
+{
+  "name": "Chronicle",
+  "baseUrl": "http://localhost:10010",
+  "description": "Arta Chronicle Service for versioning, drafting, and snapshotting entity data.",
+  "api-endpoints": [
+    {
+      "name": "create-draft",
+      "description": "Create a new draft for a specific entity in a domain.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chronicle/drafts",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            },
+            {
+              "key": "chronicle_profile",
+              "value": "{{profile}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "domainName": "{{domainName}}",
+            "entityId": "{{entityId}}",
+            "dataJson": "{{dataJson}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "draftId": "$.data.id",
+            "version": "$.data.version"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "publish",
+      "description": "Publish the latest draft as a new version.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chronicle/publish",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "domainName": "{{domainName}}",
+            "entityId": "{{entityId}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "version": "$.data.version"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "revert",
+      "description": "Revert an entity to a specific version.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chronicle/revert",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "domainName": "{{domainName}}",
+            "entityId": "{{entityId}}",
+            "version": "{{version}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "currentVersion": "$.data.version"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-drafts",
+      "description": "Get all drafts for a specific entity.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chronicle/drafts",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "domainName",
+              "value": "{{domainName}}"
+            },
+            {
+              "key": "entityId",
+              "value": "{{entityId}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "drafts": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-versions",
+      "description": "Get the version history for a specific entity.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chronicle/versions",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "domainName",
+              "value": "{{domainName}}"
+            },
+            {
+              "key": "entityId",
+              "value": "{{entityId}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "versions": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "delete-draft",
+      "description": "Delete a specific draft by its ID.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chronicle/drafts/{{draftId}}",
+          "Method": "DELETE",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "imageRemoved": "$.data.theImageNoLongerExists"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    }
+  ]
+}

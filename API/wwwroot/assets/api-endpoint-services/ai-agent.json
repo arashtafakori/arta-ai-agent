@@ -1,0 +1,201 @@
+{
+  "name": "Ai Agent",
+  "baseUrl": "http://localhost:10022",
+  "description": "Arta AI Agent Service for managing chat sessions, AI activities, and provider configurations.",
+  "api-endpoints": [
+    {
+      "name": "list-chat-sessions",
+      "description": "Get all chat sessions for the authenticated user.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chat-sessions",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "sessions": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "create-chat-session",
+      "description": "Create a new chat session.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chat-sessions",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "chatId": "{{chatId}}",
+            "title": "{{title}}",
+            "isTemporaryChat": "{{isTemporaryChat}}",
+            "isActionSession": "{{isActionSession}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 201,
+          "ResponseMapping": {
+            "sessionId": "$.data.id"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "add-chat-message",
+      "description": "Add a new message (User or AI) to an existing chat session.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/chat-sessions/{{sessionId}}/messages",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "sender": "{{sender}}",
+            "content": "{{content}}",
+            "isError": "{{isError}}",
+            "errorDetails": "{{errorDetails}}",
+            "logId": "{{logId}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "messageId": "$.data.id"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-actions",
+      "description": "List all available AI actions.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/Actions",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "actions": "$"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "run-action-activity",
+      "description": "Run a specific AI action activity.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/ActionActivities/{{activityId}}/run",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {}
+        },
+        "Configuration": { "Timeout": 60000 }
+      }
+    },
+    {
+      "name": "list-ai-providers",
+      "description": "Get configured AI providers.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/ai-providers",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "providers": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "get-provider-types",
+      "description": "Get supported AI provider types and their service details.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/ai-providers/provider-types",
+          "Method": "GET",
+          "Headers": [],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "types": "$"
+          }
+        },
+        "Configuration": { "Timeout": 5000 }
+      }
+    }
+  ]
+}

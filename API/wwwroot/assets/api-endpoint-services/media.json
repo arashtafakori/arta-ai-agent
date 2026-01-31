@@ -1,0 +1,293 @@
+{
+  "name": "Media",
+  "baseUrl": "http://localhost:10020",
+  "description": "Arta Media Service for managing media files, types, tags, and domain constraints.",
+  "api-endpoints": [
+    {
+      "name": "list-media",
+      "description": "List and filter media entities with ETag support.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            },
+            {
+              "key": "If-None-Match",
+              "value": "{{etag}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "title",
+              "value": "{{title}}"
+            },
+            {
+              "key": "tagIds",
+              "value": "{{tagIds}}"
+            },
+            {
+              "key": "bookmarked",
+              "value": "{{bookmarked}}"
+            },
+            {
+              "key": "included",
+              "value": "{{included}}"
+            },
+            {
+              "key": "mediaTypeId",
+              "value": "{{mediaTypeId}}"
+            },
+            {
+              "key": "profile",
+              "value": "{{profile}}"
+            },
+            {
+              "key": "includeDeleted",
+              "value": "{{includeDeleted}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "mediaList": "$.data",
+            "etag": "header.ETag"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "get-media-by-id",
+      "description": "Get a specific media entity by ID.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media/{{id}}",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [
+            {
+              "key": "includeDeleted",
+              "value": "{{includeDeleted}}"
+            }
+          ],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "media": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "upload-media",
+      "description": "Upload a new media file (multipart/form-data).",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media/upload",
+          "Method": "POST",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "file": "{{file}}",
+            "title": "{{title}}",
+            "bookmarked": "{{bookmarked}}",
+            "included": "{{included}}",
+            "profile": "{{profile}}",
+            "reference": "{{reference}}",
+            "tagIds": "{{tagIds}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 201,
+          "ResponseMapping": {
+            "media": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 60000 }
+      }
+    },
+    {
+      "name": "update-media",
+      "description": "Update media information (metadata).",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media",
+          "Method": "PUT",
+          "Headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {
+            "id": "{{id}}",
+            "title": "{{title}}",
+            "bookmarked": "{{bookmarked}}",
+            "included": "{{included}}",
+            "profile": "{{profile}}",
+            "reference": "{{reference}}",
+            "tagIds": "{{tagIds}}"
+          }
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "media": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "delete-media",
+      "description": "Delete a media entity.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media/{{id}}",
+          "Method": "DELETE",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {}
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-media-types",
+      "description": "List all available media types.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media-types",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "mediaTypes": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "list-media-tags",
+      "description": "List all available media tags.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media-tags",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "tags": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 10000 }
+      }
+    },
+    {
+      "name": "get-constraints",
+      "description": "Get domain constraints for media, types, and tags.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/constraints",
+          "Method": "GET",
+          "Headers": [],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "constraints": "$"
+          }
+        },
+        "Configuration": { "Timeout": 5000 }
+      }
+    },
+    {
+      "name": "get-best-url",
+      "description": "Get the best absolute URL for a media entity.",
+      "type": "REST",
+      "definition": {
+        "Request": {
+          "Path": "/api/v1/media/{{id}}/url",
+          "Method": "GET",
+          "Headers": [
+            {
+              "key": "Authorization",
+              "value": "Bearer {{accessToken}}"
+            }
+          ],
+          "QueryParams": [],
+          "Body": {}
+        },
+        "Response": {
+          "ExpectedStatusCode": 200,
+          "ResponseMapping": {
+            "url": "$.data"
+          }
+        },
+        "Configuration": { "Timeout": 5000 }
+      }
+    }
+  ]
+}
