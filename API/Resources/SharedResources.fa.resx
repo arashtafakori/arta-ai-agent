@@ -150,4 +150,13 @@
   <data name="ActionSetupDuplicated" xml:space="preserve">
     <value>تنظیمات اکشن کپی شد</value>
   </data>
+  <data name="ApiServiceCreated" xml:space="preserve">
+    <value>سرویس API ایجاد شد</value>
+  </data>
+  <data name="ApiServiceUpdated" xml:space="preserve">
+    <value>سرویس API بروزرسانی شد</value>
+  </data>
+  <data name="ApiServiceDeleted" xml:space="preserve">
+    <value>سرویس API حذف شد</value>
+  </data>
 </root>

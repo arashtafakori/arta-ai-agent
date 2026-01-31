@@ -56,6 +56,13 @@ namespace Domain
             // Content uses Length5000 from standard palette
             // ErrorDetails uses Length1000 from standard palette
         }
+
+        public static class ApiServiceEntity
+        {
+            public const int NameMaxLength = Length50;
+            public const int BaseUrlMaxLength = Length250;
+            public const int DescriptionMaxLength = Length5000;
+        }
     }
 }
 

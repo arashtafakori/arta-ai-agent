@@ -47,5 +47,14 @@ namespace Application.Actions
         Task UpdateAsync(ActionActivityReport report);
         Task DeleteByActivityIdAsync(string activityId);
     }
+
+    public interface IApiServiceRepository
+    {
+        Task<ApiService?> GetByIdAsync(string id);
+        Task<IEnumerable<ApiService>> GetByActionSetupIdAsync(string actionSetupId);
+        Task AddAsync(ApiService service);
+        Task UpdateAsync(ApiService service);
+        Task DeleteAsync(string id);
+    }
 }
 

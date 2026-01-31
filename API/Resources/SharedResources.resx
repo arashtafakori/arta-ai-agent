@@ -150,4 +150,13 @@
   <data name="ActionSetupDuplicated" xml:space="preserve">
     <value>Action setup duplicated</value>
   </data>
+  <data name="ApiServiceCreated" xml:space="preserve">
+    <value>Api service created</value>
+  </data>
+  <data name="ApiServiceUpdated" xml:space="preserve">
+    <value>Api service updated</value>
+  </data>
+  <data name="ApiServiceDeleted" xml:space="preserve">
+    <value>Api service deleted</value>
+  </data>
 </root>
