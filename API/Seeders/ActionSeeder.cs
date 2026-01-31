@@ -24,7 +24,7 @@ namespace API.Seeders
         public async Task SeedAsync(string profileName, List<ActionSeedItem>? items = null, CancellationToken stoppingToken = default)
         {
             using var scope = _services.CreateScope();
-            var repositoryType = Environment.GetEnvironmentVariable("REPOSITORY_TYPE") ?? "InMemory";
+            var repositoryType = Environment.GetEnvironmentVariable("REPOSITORY_TYPE");
             // Seed only when NOT using InMemory to avoid polluting transient in-memory DBs in tests
             if (string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase)) return;
 

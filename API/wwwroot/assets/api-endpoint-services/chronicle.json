@@ -22,21 +22,21 @@
             },
             {
               "key": "chronicle_profile",
-              "value": "{{profile}}"
+              "value": ""
             }
           ],
           "QueryParams": [],
           "Body": {
-            "domainName": "{{domainName}}",
-            "entityId": "{{entityId}}",
-            "dataJson": "{{dataJson}}"
+            "domainName": "",
+            "entityId": "",
+            "dataJson": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "draftId": "$.data.id",
-            "version": "$.data.version"
+            "draftId": "",
+            "version": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -62,14 +62,14 @@
           ],
           "QueryParams": [],
           "Body": {
-            "domainName": "{{domainName}}",
-            "entityId": "{{entityId}}"
+            "domainName": "",
+            "entityId": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "version": "$.data.version"
+            "version": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -95,15 +95,15 @@
           ],
           "QueryParams": [],
           "Body": {
-            "domainName": "{{domainName}}",
-            "entityId": "{{entityId}}",
-            "version": "{{version}}"
+            "domainName": "",
+            "entityId": "",
+            "version": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "currentVersion": "$.data.version"
+            "currentVersion": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -126,11 +126,11 @@
           "QueryParams": [
             {
               "key": "domainName",
-              "value": "{{domainName}}"
+              "value": ""
             },
             {
               "key": "entityId",
-              "value": "{{entityId}}"
+              "value": ""
             }
           ],
           "Body": {}
@@ -173,7 +173,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "versions": "$.data"
+            "versions": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -199,7 +199,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "imageRemoved": "$.data.theImageNoLongerExists"
+            "imageRemoved": ""
           }
         },
         "Configuration": { "Timeout": 10000 }

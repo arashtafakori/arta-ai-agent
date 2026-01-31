@@ -31,11 +31,13 @@ namespace API.Seeders
             var profileSeeder = scope.ServiceProvider.GetRequiredService<ConversationProfilesSeeder>();
             var chatSeeder = scope.ServiceProvider.GetRequiredService<ChatOptionsSeeder>();
             var actionSeeder = scope.ServiceProvider.GetRequiredService<ActionSeeder>();
+            var apiEndpointServicesSeeder = scope.ServiceProvider.GetRequiredService<ApiEndpointServicesSeeder>();
 
             await aiSeeder.SeedAsync(API.Clients.ProfileConstants.DefaultProfile, stoppingToken);
             await profileSeeder.SeedAsync(API.Clients.ProfileConstants.DefaultProfile, stoppingToken);
             await chatSeeder.SeedAsync(API.Clients.ProfileConstants.DefaultProfile, stoppingToken);
             await actionSeeder.SeedAsync(API.Clients.ProfileConstants.DefaultProfile, null, stoppingToken);
+            await apiEndpointServicesSeeder.SeedAsync(API.Clients.ProfileConstants.DefaultProfile, stoppingToken);
         }
     }
 }

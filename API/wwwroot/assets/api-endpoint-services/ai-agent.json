@@ -23,7 +23,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "sessions": "$.data"
+            "sessions": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -49,16 +49,16 @@
           ],
           "QueryParams": [],
           "Body": {
-            "chatId": "{{chatId}}",
-            "title": "{{title}}",
-            "isTemporaryChat": "{{isTemporaryChat}}",
-            "isActionSession": "{{isActionSession}}"
+            "chatId": "",
+            "title": "",
+            "isTemporaryChat": "",
+            "isActionSession": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 201,
           "ResponseMapping": {
-            "sessionId": "$.data.id"
+            "sessionId": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -84,11 +84,11 @@
           ],
           "QueryParams": [],
           "Body": {
-            "sender": "{{sender}}",
-            "content": "{{content}}",
-            "isError": "{{isError}}",
-            "errorDetails": "{{errorDetails}}",
-            "logId": "{{logId}}"
+            "sender": "",
+            "content": "",
+            "isError": "",
+            "errorDetails": "",
+            "logId": ""
           }
         },
         "Response": {
@@ -120,7 +120,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "actions": "$"
+            "actions": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -170,7 +170,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "providers": "$.data"
+            "providers": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -191,7 +191,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "types": "$"
+            "types": ""
           }
         },
         "Configuration": { "Timeout": 5000 }

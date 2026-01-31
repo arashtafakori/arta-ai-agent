@@ -18,7 +18,7 @@
             },
             {
               "key": "If-None-Match",
-              "value": "{{etag}}"
+              "value": ""
             }
           ],
           "QueryParams": [],
@@ -27,8 +27,8 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "languages": "$.data",
-            "etag": "header.ETag"
+            "languages": "",
+            "etag": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -54,7 +54,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "language": "$.data"
+            "language": ""
           }
         },
         "Configuration": { "Timeout": 5000 }
@@ -77,11 +77,11 @@
           "QueryParams": [
             {
               "key": "contentProfileId",
-              "value": "{{contentProfileId}}"
+              "value": ""
             },
             {
               "key": "parentId",
-              "value": "{{parentId}}"
+              "value": ""
             }
           ],
           "Body": {}
@@ -89,7 +89,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "categories": "$.data"
+            "categories": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -115,18 +115,18 @@
           ],
           "QueryParams": [],
           "Body": {
-            "contentProfileId": "{{contentProfileId}}",
-            "categoryLevelId": "{{categoryLevelId}}",
-            "parentCategoryId": "{{parentCategoryId}}",
-            "title": "{{title}}",
-            "description": "{{description}}",
-            "mediaReferences": "{{mediaReferences}}"
+            "contentProfileId": "",
+            "categoryLevelId": "",
+            "parentCategoryId": "",
+            "title": "",
+            "description": "",
+            "mediaReferences": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 201,
           "ResponseMapping": {
-            "category": "$.data"
+            "category": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -149,7 +149,7 @@
           "QueryParams": [
             {
               "key": "contentProfileId",
-              "value": "{{contentProfileId}}"
+              "value": ""
             }
           ],
           "Body": {}
@@ -157,7 +157,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "levels": "$.data"
+            "levels": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -180,7 +180,7 @@
           "QueryParams": [
             {
               "key": "contentProfileId",
-              "value": "{{contentProfileId}}"
+              "value": ""
             }
           ],
           "Body": {}
@@ -188,7 +188,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "participants": "$.data"
+            "participants": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -209,7 +209,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "constraints": "$"
+            "constraints": ""
           }
         },
         "Configuration": { "Timeout": 5000 }

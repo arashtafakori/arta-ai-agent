@@ -18,37 +18,37 @@
             },
             {
               "key": "If-None-Match",
-              "value": "{{etag}}"
+              "value": ""
             }
           ],
           "QueryParams": [
             {
               "key": "title",
-              "value": "{{title}}"
+              "value": ""
             },
             {
               "key": "tagIds",
-              "value": "{{tagIds}}"
+              "value": ""
             },
             {
               "key": "bookmarked",
-              "value": "{{bookmarked}}"
+              "value": ""
             },
             {
               "key": "included",
-              "value": "{{included}}"
+              "value": ""
             },
             {
               "key": "mediaTypeId",
-              "value": "{{mediaTypeId}}"
+              "value": ""
             },
             {
               "key": "profile",
-              "value": "{{profile}}"
+              "value": ""
             },
             {
               "key": "includeDeleted",
-              "value": "{{includeDeleted}}"
+              "value": ""
             }
           ],
           "Body": {}
@@ -56,8 +56,8 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "mediaList": "$.data",
-            "etag": "header.ETag"
+            "mediaList": "",
+            "etag": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -80,7 +80,7 @@
           "QueryParams": [
             {
               "key": "includeDeleted",
-              "value": "{{includeDeleted}}"
+              "value": ""
             }
           ],
           "Body": {}
@@ -88,7 +88,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "media": "$.data"
+            "media": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -110,19 +110,19 @@
           ],
           "QueryParams": [],
           "Body": {
-            "file": "{{file}}",
-            "title": "{{title}}",
-            "bookmarked": "{{bookmarked}}",
-            "included": "{{included}}",
-            "profile": "{{profile}}",
-            "reference": "{{reference}}",
-            "tagIds": "{{tagIds}}"
+            "file": "",
+            "title": "",
+            "bookmarked": "",
+            "included": "",
+            "profile": "",
+            "reference": "",
+            "tagIds": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 201,
           "ResponseMapping": {
-            "media": "$.data"
+            "media": ""
           }
         },
         "Configuration": { "Timeout": 60000 }
@@ -148,19 +148,19 @@
           ],
           "QueryParams": [],
           "Body": {
-            "id": "{{id}}",
-            "title": "{{title}}",
-            "bookmarked": "{{bookmarked}}",
-            "included": "{{included}}",
-            "profile": "{{profile}}",
-            "reference": "{{reference}}",
-            "tagIds": "{{tagIds}}"
+            "id": "",
+            "title": "",
+            "bookmarked": "",
+            "included": "",
+            "profile": "",
+            "reference": "",
+            "tagIds": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "media": "$.data"
+            "media": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -210,7 +210,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "mediaTypes": "$.data"
+            "mediaTypes": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -236,7 +236,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "tags": "$.data"
+            "tags": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -283,7 +283,7 @@
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "url": "$.data"
+            "url": ""
           }
         },
         "Configuration": { "Timeout": 5000 }

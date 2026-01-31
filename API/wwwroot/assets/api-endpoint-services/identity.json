@@ -19,16 +19,16 @@
           ],
           "QueryParams": [],
           "Body": {
-            "email": "{{email}}",
-            "password": "{{password}}"
+            "email": "",
+            "password": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "accessToken": "$.accessToken",
-            "refreshToken": "$.refreshToken",
-            "userEmail": "$.user.email"
+            "accessToken": "",
+            "refreshToken": "",
+            "userEmail": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -50,14 +50,14 @@
           ],
           "QueryParams": [],
           "Body": {
-            "email": "{{email}}",
-            "password": "{{password}}"
+            "email": "",
+            "password": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "message": "$.message"
+            "message": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -79,14 +79,14 @@
           ],
           "QueryParams": [],
           "Body": {
-            "refreshToken": "{{refreshToken}}"
+            "refreshToken": ""
           }
         },
         "Response": {
           "ExpectedStatusCode": 200,
           "ResponseMapping": {
-            "accessToken": "$.accessToken",
-            "refreshToken": "$.refreshToken"
+            "accessToken": "",
+            "refreshToken": ""
           }
         },
         "Configuration": { "Timeout": 10000 }
@@ -112,7 +112,7 @@
           ],
           "QueryParams": [],
           "Body": {
-            "refreshToken": "{{refreshToken}}"
+            "refreshToken": ""
           }
         },
         "Response": {
