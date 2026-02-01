@@ -176,7 +176,7 @@ namespace API.Seeders
         public class ActionStep
         {
             public string? Id { get; set; }
-            public string Type { get; set; } = "workflow";
+            public string Type { get; set; } = "flow";
             public string Name { get; set; } = default!;
             public string? Prompt { get; set; }
             public string? IfSucceeded { get; set; }
