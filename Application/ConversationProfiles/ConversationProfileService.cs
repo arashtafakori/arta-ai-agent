@@ -127,9 +127,9 @@ namespace Application
             {
                 nameToUpdate = nameNode?.ToString();
             }
-            else if (root["basic"] is JsonObject basic && basic.TryGetPropertyValue("name", out var basicNameNode))
+            else if (root["general"] is JsonObject general && general.TryGetPropertyValue("name", out var generalNameNode))
             {
-                nameToUpdate = basicNameNode?.ToString();
+                nameToUpdate = generalNameNode?.ToString();
             }
 
             // Extract enabled from JSON if present
@@ -140,11 +140,11 @@ namespace Application
             {
                 enabledToUpdate = root["enabled"]!.GetValue<bool>();
             }
-            else if (root["basic"] is JsonObject basic2 && basic2["enabled"] != null &&
-                     (basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
-                      basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
+            else if (root["general"] is JsonObject general2 && general2["enabled"] != null &&
+                     (general2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
+                      general2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
             {
-                enabledToUpdate = basic2["enabled"]!.GetValue<bool>();
+                enabledToUpdate = general2["enabled"]!.GetValue<bool>();
             }
 
             // Check name uniqueness if name is being updated
@@ -163,15 +163,15 @@ namespace Application
                 descriptionToUpdate = descriptionNode.GetValue<string>();
                 descriptionFound = true;
             }
-            else if (root["basic"] is JsonObject basic && 
-                     basic.TryGetPropertyValue("description", out var descriptionNodeBasic) && 
-                     descriptionNodeBasic != null && 
-                     descriptionNodeBasic.GetValueKind() == System.Text.Json.JsonValueKind.String)
+            else if (root["general"] is JsonObject general && 
+                     general.TryGetPropertyValue("description", out var descriptionNodeGeneral) && 
+                     descriptionNodeGeneral != null && 
+                     descriptionNodeGeneral.GetValueKind() == System.Text.Json.JsonValueKind.String)
             {
-                descriptionToUpdate = descriptionNodeBasic.GetValue<string>();
+                descriptionToUpdate = descriptionNodeGeneral.GetValue<string>();
                 descriptionFound = true;
-                // We should also remove it from basic so it doesn't stay there
-                basic.Remove("description");
+                // We should also remove it from general so it doesn't stay there
+                general.Remove("description");
             }
 
             // Remove id, userId, updatedAt, name, enabled, description from payload JSON if present
@@ -301,18 +301,18 @@ namespace Application
             // Validate structure loosely (must be object)
             JsonObject root = ParseToObject(jsonContent);
 
-            // Extract name and enabled from JSON (they can be at root level or in basic object for backward compatibility)
+            // Extract name and enabled from JSON (they can be at root level or in general object for backward compatibility)
             string? name = null;
             bool enabled;
             
-            // Try to get name from root first, then from basic object
+            // Try to get name from root first, then from general object
             if (root.TryGetPropertyValue("name", out var nameNode))
             {
                 name = nameNode?.ToString();
             }
-            else if (root["basic"] is JsonObject basic && basic.TryGetPropertyValue("name", out var basicNameNode))
+            else if (root["general"] is JsonObject general && general.TryGetPropertyValue("name", out var generalNameNode))
             {
-                name = basicNameNode?.ToString();
+                name = generalNameNode?.ToString();
             }
             
             if (name == null)
@@ -321,18 +321,18 @@ namespace Application
                 name = $"Profile {DateTime.UtcNow:yyyyMMdd-HHmmss}";
             }
             
-            // Try to get enabled from root first, then from basic object
+            // Try to get enabled from root first, then from general object
             if (root["enabled"] != null && 
                 (root["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
                  root["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
             {
                 enabled = root["enabled"]!.GetValue<bool>();
             }
-            else if (root["basic"] is JsonObject basic2 && basic2["enabled"] != null &&
-                     (basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
-                      basic2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
+            else if (root["general"] is JsonObject general2 && general2["enabled"] != null &&
+                     (general2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.True || 
+                      general2["enabled"]!.GetValueKind() == System.Text.Json.JsonValueKind.False))
             {
-                enabled = basic2["enabled"]!.GetValue<bool>();
+                enabled = general2["enabled"]!.GetValue<bool>();
             }
             else
             {
@@ -350,14 +350,14 @@ namespace Application
             {
                 description = descriptionNode.GetValue<string>();
             }
-            else if (root["basic"] is JsonObject basic && 
-                     basic.TryGetPropertyValue("description", out var descriptionNodeBasic) && 
-                     descriptionNodeBasic != null && 
-                     descriptionNodeBasic.GetValueKind() == System.Text.Json.JsonValueKind.String)
+            else if (root["general"] is JsonObject general && 
+                     general.TryGetPropertyValue("description", out var descriptionNodeGeneral) && 
+                     descriptionNodeGeneral != null && 
+                     descriptionNodeGeneral.GetValueKind() == System.Text.Json.JsonValueKind.String)
             {
-                description = descriptionNodeBasic.GetValue<string>();
-                // We should also remove it from basic so it doesn't stay there
-                basic.Remove("description");
+                description = descriptionNodeGeneral.GetValue<string>();
+                // We should also remove it from general so it doesn't stay there
+                general.Remove("description");
             }
 
             // Remove id, userId, updatedAt, name, enabled, description from payload JSON if present

@@ -8,7 +8,7 @@ namespace Domain
     /// </summary>
     public class ChatMessageLog
     {
-        // --- 1. Basic Identifiers ---
+        // --- 1. General Identifiers ---
         public string Id { get; set; } = default!;          // Unique ID for this log entry (NanoId)
         public string ChatSessionId { get; set; } = default!; // The session this log belongs to
         public string? MessageId { get; set; }               // The ID of the actual ChatMessage record shown to the user

@@ -16,7 +16,7 @@ namespace TestPreviewLogic
                 ""enabled"": true,
                 ""userId"": ""user-1"",
                 ""updatedAt"": ""2024-01-01T00:00:00Z"",
-                ""basic"": {
+                ""general"": {
                     ""name"": ""Test"",
                     ""age"": 30,
                     ""directness_options"": [""low"", ""medium"", ""high""],

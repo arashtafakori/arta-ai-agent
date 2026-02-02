@@ -55,14 +55,14 @@ namespace API.Controllers
 
     public class ChatOptionsDto
     {
-        public BasicOptions Basic { get; set; } = new();
+        public GeneralOptions General { get; set; } = new();
         public ContextManagementOptions ContextManagement { get; set; } = new();
         public SummaryManagementOptions SummaryManagement { get; set; } = new();
         public MemoryManagementOptions MemoryManagement { get; set; } = new();
         public PromptEnhancementOptions PromptEnhancement { get; set; } = new();
     }
 
-    public class BasicOptions
+    public class GeneralOptions
     {
         public int ContextMessageCount { get; set; } = 10;
         public bool IncludeSummary { get; set; }

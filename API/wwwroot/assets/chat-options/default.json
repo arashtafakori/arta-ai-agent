@@ -4,7 +4,7 @@
   "description": "",
   "builtIn": true,
 
-  "basic": {
+  "general": {
     "contextMessageCount": 10,
     "contextMessageCount_help": "The number of previous messages to include in the context.",
     "includeSummary": false,
@@ -15,7 +15,7 @@
     "maxResponseTokens": 1000,
     "maxResponseTokens_help": "The maximum number of tokens to generate in the response."
   },
-  "basic_help": "Basic configuration settings.",
+  "general_help": "General configuration settings.",
 
   "contextManagement": {
     "includeLatestMessages": true,

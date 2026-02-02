@@ -23,7 +23,7 @@ namespace Domain
 
         /// <summary>
         /// JSON payload that contains all nested configuration sections:
-        /// basic, identity, localization, communication, domainPreferences, outputFormatting,
+        /// general, identity, localization, communication, domainPreferences, outputFormatting,
         /// interactionStyle, constraints, summarization, memory, conversationDefaults.
         ///
         /// The JSON is expected to follow the schema enforced by the application layer.

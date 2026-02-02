@@ -61,9 +61,9 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         Assert.True(data.TryGetProperty("userId", out _));
         Assert.True(data.TryGetProperty("updatedAt", out _));
         
-        // Check that we have basic.name
-        Assert.True(data.TryGetProperty("basic", out var basic));
-        Assert.True(basic.TryGetProperty("name", out var name));
+        // Check that we have general.name
+        Assert.True(data.TryGetProperty("general", out var general));
+        Assert.True(general.TryGetProperty("name", out var name));
         // Should have a default name like "Profile yyyyMMdd-HHmmss"
         Assert.StartsWith("Profile ", name.GetString());
         
@@ -88,9 +88,9 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         Assert.True(gotData.TryGetProperty("userId", out _));
         Assert.True(gotData.TryGetProperty("updatedAt", out _));
         
-        // Check that we have basic.name
-        Assert.True(gotData.TryGetProperty("basic", out var gotBasic));
-        Assert.True(gotBasic.TryGetProperty("name", out var gotName));
+        // Check that we have general.name
+        Assert.True(gotData.TryGetProperty("general", out var gotGeneral));
+        Assert.True(gotGeneral.TryGetProperty("name", out var gotName));
         // Should have a default name like "Profile yyyyMMdd-HHmmss"
         Assert.StartsWith("Profile ", gotName.GetString());
     }
@@ -101,7 +101,7 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
         using var client = CreateClient();
 
         const string json = @"{
-  ""basic"": {
+  ""general"": {
     ""name"": ""Template profile"",
     ""enabled"": true
   },
@@ -129,12 +129,12 @@ public class ConversationProfilesApiTests : IClassFixture<RepositoryTypeFixture>
 
         Assert.True(created!.Success);
         
-        // Since the response merges metadata and payload, "basic" should be present
+        // Since the response merges metadata and payload, "general" should be present
         var data = created.Data!;
-        var basic = data.GetProperty("basic");
-        Assert.NotNull(basic);
+        var general = data.GetProperty("general");
+        Assert.NotNull(general);
         
-        var name = basic.GetProperty("name").GetString();
+        var name = general.GetProperty("name").GetString();
         Assert.Equal("Template profile", name);
     }
 
