@@ -183,7 +183,7 @@ namespace API.Seeders
             public string? IfFailed { get; set; }
             public int MaxAttempts { get; set; }
             public object? Configuration { get; set; }
-            public bool Starter { get; set; }
+            public bool MainStep { get; set; }
         }
     }
 }
