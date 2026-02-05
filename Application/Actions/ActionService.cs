@@ -189,13 +189,7 @@ namespace Application.Actions
                 actionId: setup.ActionId,
                 name: newName,
                 builtInValue: false,
-                chatOptionId: setup.ChatOptionId,
-                conversationProfileId: setup.ConversationProfileId,
-                providerId: setup.ProviderId,
-                modelId: setup.ModelId,
-                chatOptionSetup: setup.ChatOptionSetup,
-                conversationProfileSetup: setup.ConversationProfileSetup,
-                steps: setup.Steps,
+                objects: setup.Objects,
                 layouts: setup.Layouts
             );
             await _setupRepository.AddAsync(copy);
@@ -269,9 +263,10 @@ namespace Application.Actions
             if (activity.IsClosed) throw new ApplicationValidationException("Cannot run a closed activity");
 
             var setupRequirements = ParseSetup(activity.Setup);
-            if (string.IsNullOrEmpty(setupRequirements.ChatOptionId) ||
-                string.IsNullOrEmpty(setupRequirements.ProviderId) ||
-                string.IsNullOrEmpty(setupRequirements.ModelId))
+            if (setupRequirements.RequiresMml &&
+                (string.IsNullOrEmpty(setupRequirements.ChatOptionId) ||
+                 string.IsNullOrEmpty(setupRequirements.ProviderId) ||
+                 string.IsNullOrEmpty(setupRequirements.ModelId)))
             {
                 throw new ApplicationValidationException("Provider, Model, and Chat Option must be assigned before running the activity.");
             }
@@ -408,13 +403,7 @@ namespace Application.Actions
                 ["actionId"] = setup.ActionId,
                 ["name"] = setup.Name,
                 ["builtIn"] = setup.BuiltIn,
-                ["chatOptionId"] = setup.ChatOptionId,
-                ["conversationProfileId"] = setup.ConversationProfileId,
-                ["providerId"] = setup.ProviderId,
-                ["modelId"] = setup.ModelId,
-                ["chatOptionSetup"] = setup.ChatOptionSetup,
-                ["conversationProfileSetup"] = setup.ConversationProfileSetup,
-                ["steps"] = setup.Steps,
+                ["objects"] = setup.Objects,
                 ["layouts"] = setup.Layouts
             };
             if (deleted)
@@ -439,28 +428,175 @@ namespace Application.Actions
             return snapshotJson;
         }
 
-        private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ParseSetup(string? setupJson)
+        private static (bool RequiresMml, string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ParseSetup(string? setupJson)
         {
             if (string.IsNullOrWhiteSpace(setupJson))
             {
-                return (null, null, null, null);
+                return (false, null, null, null, null);
             }
 
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(setupJson);
                 var root = doc.RootElement;
-                return (
-                    root.TryGetProperty("ChatOptionId", out var chatOptionId) && chatOptionId.ValueKind == System.Text.Json.JsonValueKind.String ? chatOptionId.GetString() : null,
-                    root.TryGetProperty("ConversationProfileId", out var conversationProfileId) && conversationProfileId.ValueKind == System.Text.Json.JsonValueKind.String ? conversationProfileId.GetString() : null,
-                    root.TryGetProperty("ProviderId", out var providerId) && providerId.ValueKind == System.Text.Json.JsonValueKind.String ? providerId.GetString() : null,
-                    root.TryGetProperty("ModelId", out var modelId) && modelId.ValueKind == System.Text.Json.JsonValueKind.String ? modelId.GetString() : null
-                );
+                var extracted = ExtractLegacyFields(root);
+                if (HasAnyValue(extracted))
+                {
+                    return (true, extracted.ChatOptionId, extracted.ConversationProfileId, extracted.ProviderId, extracted.ModelId);
+                }
+
+                var mml = ExtractMmlFields(root);
+                return (mml.RequiresMml, mml.ChatOptionId, mml.ConversationProfileId, mml.ProviderId, mml.ModelId);
             }
             catch
             {
-                return (null, null, null, null);
+                return (false, null, null, null, null);
             }
+        }
+
+        private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractLegacyFields(System.Text.Json.JsonElement root)
+        {
+            return (
+                ReadString(root, "ChatOptionId"),
+                ReadString(root, "ConversationProfileId"),
+                ReadString(root, "ProviderId"),
+                ReadString(root, "ModelId")
+            );
+        }
+
+        private static (bool RequiresMml, string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractMmlFields(System.Text.Json.JsonElement root)
+        {
+            if (!TryGetProperty(root, "objects", out var objects) || objects.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                return (false, null, null, null, null);
+            }
+
+            bool requiresMml = false;
+            string? chatOptionId = null;
+            string? conversationProfileId = null;
+            string? providerId = null;
+            string? modelId = null;
+
+            foreach (var item in objects.EnumerateArray())
+            {
+                ExtractFromObject(item, ref requiresMml, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                if (requiresMml && HasAllRequired(chatOptionId, providerId, modelId))
+                {
+                    break;
+                }
+            }
+
+            return (requiresMml, chatOptionId, conversationProfileId, providerId, modelId);
+        }
+
+        private static void ExtractFromObject(
+            System.Text.Json.JsonElement element,
+            ref bool requiresMml,
+            ref string? chatOptionId,
+            ref string? conversationProfileId,
+            ref string? providerId,
+            ref string? modelId)
+        {
+            if (TryGetProperty(element, "properties", out var properties) && properties.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    var enabledValue = ReadBool(mml, "enabled");
+                    if (enabledValue == true)
+                    {
+                        requiresMml = true;
+                        if (TryGetProperty(mml, "configuration", out var configuration) &&
+                            configuration.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            if (TryGetProperty(configuration, "providerAndModel", out var providerAndModel) &&
+                                providerAndModel.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                providerId ??= ReadString(providerAndModel, "ProviderId", "providerId");
+                                modelId ??= ReadString(providerAndModel, "ModelId", "modelId");
+                            }
+                            if (TryGetProperty(configuration, "chatOption", out var chatOption) &&
+                                chatOption.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                chatOptionId ??= ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                            }
+                            if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                                conversationProfile.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                conversationProfileId ??= ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (TryGetProperty(element, "children", out var children) && children.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var child in children.EnumerateArray())
+                {
+                    ExtractFromObject(child, ref requiresMml, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                    if (requiresMml && HasAllRequired(chatOptionId, providerId, modelId))
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static bool HasAnyValue((string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) values)
+        {
+            return !string.IsNullOrEmpty(values.ChatOptionId) ||
+                !string.IsNullOrEmpty(values.ConversationProfileId) ||
+                !string.IsNullOrEmpty(values.ProviderId) ||
+                !string.IsNullOrEmpty(values.ModelId);
+        }
+
+        private static bool HasAllRequired(string? chatOptionId, string? providerId, string? modelId)
+        {
+            return !string.IsNullOrEmpty(chatOptionId) &&
+                !string.IsNullOrEmpty(providerId) &&
+                !string.IsNullOrEmpty(modelId);
+        }
+
+        private static bool TryGetProperty(System.Text.Json.JsonElement element, string name, out System.Text.Json.JsonElement value)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
+            value = default;
+            return false;
+        }
+
+        private static string? ReadString(System.Text.Json.JsonElement element, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (TryGetProperty(element, name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return value.GetString();
+                }
+            }
+            return null;
+        }
+
+        private static bool? ReadBool(System.Text.Json.JsonElement element, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (TryGetProperty(element, name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    return true;
+                }
+                if (TryGetProperty(element, name, out var falseValue) && falseValue.ValueKind == System.Text.Json.JsonValueKind.False)
+                {
+                    return false;
+                }
+            }
+            return null;
         }
     }
 }

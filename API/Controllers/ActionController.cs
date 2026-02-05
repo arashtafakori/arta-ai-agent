@@ -60,13 +60,7 @@ namespace API.Controllers
                 actionId: actionId,
                 name: request.Name,
                 builtInValue: request.BuiltIn,
-                chatOptionId: request.ChatOptionId,
-                conversationProfileId: request.ConversationProfileId,
-                providerId: request.ProviderId,
-                modelId: request.ModelId,
-                chatOptionSetup: request.ChatOptionSetup,
-                conversationProfileSetup: request.ConversationProfileSetup,
-                steps: request.Steps,
+                objects: request.Objects,
                 layouts: request.Layouts
             );
             var created = await _actionService.CreateSetupAsync(setup);
@@ -81,13 +75,7 @@ namespace API.Controllers
                 actionId: actionId,
                 builtInValue: request.BuiltIn,
                 name: request.Name,
-                chatOptionId: request.ChatOptionId,
-                conversationProfileId: request.ConversationProfileId,
-                providerId: request.ProviderId,
-                modelId: request.ModelId,
-                chatOptionSetup: request.ChatOptionSetup,
-                conversationProfileSetup: request.ConversationProfileSetup,
-                steps: request.Steps,
+                objects: request.Objects,
                 layouts: request.Layouts,
                 createdAt: request.CreatedAt ?? System.DateTime.UtcNow,
                 updatedAt: System.DateTime.UtcNow
@@ -192,13 +180,7 @@ namespace API.Controllers
     {
         public string Name { get; set; } = default!;
         public bool BuiltIn { get; set; }
-        public string? ChatOptionId { get; set; }
-        public string? ConversationProfileId { get; set; }
-        public string? ProviderId { get; set; }
-        public string? ModelId { get; set; }
-        public string? ChatOptionSetup { get; set; }
-        public string? ConversationProfileSetup { get; set; }
-        public string? Steps { get; set; }
+        public string? Objects { get; set; }
         public string? Layouts { get; set; }
         public System.DateTime? CreatedAt { get; set; }
     }

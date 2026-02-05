@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -100,12 +101,13 @@ namespace API.Seeders
                     var setupsToCreate = NormalizeSetups(item);
                     foreach (var setupSeed in setupsToCreate)
                     {
+                        var normalized = NormalizeSetupSeed(setupSeed);
                         var setup = ActionSetup.Create(
                             actionId: action.Id,
                             name: setupSeed.Name ?? "Default",
                             builtInValue: setupSeed.BuiltIn ?? item.BuiltIn ?? true,
-                            steps: setupSeed.Steps != null ? JsonSerializer.Serialize(NormalizeSteps(setupSeed.Steps)) : null,
-                            layouts: setupSeed.Layouts
+                            objects: normalized.ObjectsJson,
+                            layouts: normalized.LayoutsJson
                         );
                         await setupRepository.AddAsync(setup);
                     }
@@ -128,6 +130,7 @@ namespace API.Seeders
                     {
                         Name = "Default",
                         BuiltIn = item.BuiltIn,
+                        Objects = item.Setup.Objects,
                         Steps = item.Setup.Steps,
                         Layouts = item.Setup.Layouts
                     }
@@ -144,16 +147,291 @@ namespace API.Seeders
             };
         }
 
-        private static List<ActionStep> NormalizeSteps(List<ActionStep> steps)
+        private static (string? ObjectsJson, string? LayoutsJson) NormalizeSetupSeed(ActionSetupSeed setupSeed)
         {
-            foreach (var step in steps)
+            var normalization = NormalizeObjects(setupSeed);
+            var objectsJson = normalization.Objects.Count > 0
+                ? JsonSerializer.Serialize(normalization.Objects)
+                : null;
+
+            var layoutsJson = NormalizeLayouts(setupSeed.Layouts, normalization.IdMap, normalization.RootWorkflowId);
+            return (objectsJson, layoutsJson);
+        }
+
+        private static (List<ActionWorkflowObject> Objects, Dictionary<string, string> IdMap, string? RootWorkflowId)
+            NormalizeObjects(ActionSetupSeed setupSeed)
+        {
+            var objects = setupSeed.Objects;
+            if ((objects == null || objects.Count == 0) && setupSeed.Steps != null && setupSeed.Steps.Count > 0)
             {
-                if (string.IsNullOrWhiteSpace(step.Id))
+                objects = BuildObjectsFromSteps(setupSeed.Steps);
+            }
+
+            if (objects == null)
+            {
+                return (new List<ActionWorkflowObject>(), new Dictionary<string, string>(), null);
+            }
+
+            var root = EnsureRootWorkflow(objects);
+            var idMap = new Dictionary<string, string>();
+            var allObjects = FlattenObjects(objects).ToList();
+
+            foreach (var obj in allObjects)
+            {
+                var oldId = obj.Id;
+                var newId = Artasoft.Utils.Domain.NanoId.NewNanoId();
+                obj.Id = newId;
+                if (!string.IsNullOrWhiteSpace(oldId))
                 {
-                    step.Id = Artasoft.Utils.Domain.NanoId.NewNanoId();
+                    idMap[oldId] = newId;
                 }
             }
-            return steps;
+
+            foreach (var obj in allObjects)
+            {
+                obj.IfSucceeded = NormalizeStepReference(obj.IfSucceeded, idMap);
+                obj.IfFailed = NormalizeStepReference(obj.IfFailed, idMap);
+            }
+
+            return (objects, idMap, root?.Id);
+        }
+
+        private static ActionWorkflowObject? EnsureRootWorkflow(List<ActionWorkflowObject> objects)
+        {
+            var root = objects.FirstOrDefault(o => o.IsWorkflow && o.IsRoot);
+            if (root != null)
+            {
+                root.IsRoot = true;
+                return root;
+            }
+
+            root = new ActionWorkflowObject
+            {
+                Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                Type = "workflow",
+                IsRoot = true,
+                Name = "main",
+                MaxAttempts = 1,
+                Properties = new Dictionary<string, object?>(),
+                Children = new List<ActionWorkflowObject>()
+            };
+            objects.Insert(0, root);
+            return root;
+        }
+
+        private static IEnumerable<ActionWorkflowObject> FlattenObjects(IEnumerable<ActionWorkflowObject> objects)
+        {
+            foreach (var obj in objects)
+            {
+                yield return obj;
+                if (obj.Children != null)
+                {
+                    foreach (var child in FlattenObjects(obj.Children))
+                    {
+                        yield return child;
+                    }
+                }
+            }
+        }
+
+        private static List<ActionWorkflowObject> BuildObjectsFromSteps(List<ActionStep> steps)
+        {
+            var root = new ActionWorkflowObject
+            {
+                Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                Type = "workflow",
+                IsRoot = true,
+                Name = "main",
+                MaxAttempts = 1,
+                Properties = new Dictionary<string, object?>(),
+                Children = new List<ActionWorkflowObject>()
+            };
+
+            var start = new ActionWorkflowObject
+            {
+                Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                Type = "prerequisite_step",
+                Name = "Start"
+            };
+            var end = new ActionWorkflowObject
+            {
+                Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
+                Type = "prerequisite_step",
+                Name = "End successfully"
+            };
+
+            root.Children!.Add(start);
+            root.Children!.Add(end);
+
+            foreach (var step in steps)
+            {
+                var stepType = step.Type?.ToLowerInvariant() == "background" ? "background_step" : "flow_step";
+                root.Children.Add(new ActionWorkflowObject
+                {
+                    Id = string.IsNullOrWhiteSpace(step.Id) ? Artasoft.Utils.Domain.NanoId.NewNanoId() : step.Id,
+                    Type = stepType,
+                    Name = step.Name,
+                    Prompt = step.Prompt,
+                    IfSucceeded = step.IfSucceeded,
+                    IfFailed = step.IfFailed,
+                    MaxAttempts = step.MaxAttempts,
+                    Configuration = step.Configuration,
+                    MainStep = step.MainStep,
+                    Properties = new Dictionary<string, object?>()
+                });
+            }
+
+            var mainStep = root.Children.FirstOrDefault(c => c.Type == "flow_step" && c.MainStep == true);
+            if (mainStep != null)
+            {
+                start.IfSucceeded = $"Step: {{{mainStep.Id}}}";
+            }
+
+            return new List<ActionWorkflowObject> { root };
+        }
+
+        private static string? NormalizeStepReference(string? value, Dictionary<string, string> idMap)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            if (TryParseStepReference(value, out var stepId))
+            {
+                return idMap.TryGetValue(stepId, out var mapped) ? $"Step: {{{mapped}}}" : value;
+            }
+
+            if (idMap.TryGetValue(value, out var mappedValue))
+            {
+                return $"Step: {{{mappedValue}}}";
+            }
+
+            return value;
+        }
+
+        private static bool TryParseStepReference(string value, out string stepId)
+        {
+            stepId = string.Empty;
+            var trimmed = value.Trim();
+            if (!trimmed.StartsWith("Step:", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var start = trimmed.IndexOf('{');
+            var end = trimmed.IndexOf('}');
+            if (start < 0 || end <= start)
+            {
+                return false;
+            }
+
+            stepId = trimmed.Substring(start + 1, end - start - 1);
+            return !string.IsNullOrWhiteSpace(stepId);
+        }
+
+        private static string? NormalizeLayouts(JsonElement? layouts, Dictionary<string, string> idMap, string? rootWorkflowId)
+        {
+            if (layouts == null || layouts.Value.ValueKind == JsonValueKind.Undefined || layouts.Value.ValueKind == JsonValueKind.Null)
+            {
+                return null;
+            }
+
+            JsonNode? node;
+            try
+            {
+                node = JsonNode.Parse(layouts.Value.GetRawText());
+            }
+            catch
+            {
+                return null;
+            }
+
+            if (node is not JsonObject layoutRoot)
+            {
+                return null;
+            }
+
+            if (layoutRoot["responsivePositions"] is not JsonObject responsive)
+            {
+                return layoutRoot.ToJsonString();
+            }
+
+            foreach (var entry in responsive.ToList())
+            {
+                if (entry.Value is not JsonObject layoutObj)
+                {
+                    continue;
+                }
+
+                if (layoutObj["objects"] is JsonArray objectsArray)
+                {
+                    foreach (var objNode in objectsArray.OfType<JsonObject>())
+                    {
+                        UpdateLayoutObjectIds(objNode, idMap);
+                    }
+                    continue;
+                }
+
+                if (rootWorkflowId == null)
+                {
+                    continue;
+                }
+
+                var childrenArray = new JsonArray();
+                foreach (var posEntry in layoutObj.ToList())
+                {
+                    if (posEntry.Value is not JsonObject position) continue;
+                    var childId = posEntry.Key;
+                    if (idMap.TryGetValue(childId, out var mapped))
+                    {
+                        childId = mapped;
+                    }
+
+                    childrenArray.Add(new JsonObject
+                    {
+                        ["id"] = childId,
+                        ["position"] = position
+                    });
+                }
+
+                layoutObj.Clear();
+                layoutObj["objects"] = new JsonArray
+                {
+                    new JsonObject
+                    {
+                        ["id"] = rootWorkflowId,
+                        ["children"] = childrenArray
+                    }
+                };
+            }
+
+            return layoutRoot.ToJsonString();
+        }
+
+        private static void UpdateLayoutObjectIds(JsonObject objNode, Dictionary<string, string> idMap)
+        {
+            if (objNode["id"] is JsonValue idValue && idValue.TryGetValue(out string? id) && id != null)
+            {
+                if (idMap.TryGetValue(id, out var mapped))
+                {
+                    objNode["id"] = mapped;
+                }
+            }
+
+            if (objNode["children"] is JsonArray children)
+            {
+                foreach (var childNode in children.OfType<JsonObject>())
+                {
+                    if (childNode["id"] is JsonValue childIdValue && childIdValue.TryGetValue(out string? childId) && childId != null)
+                    {
+                        if (idMap.TryGetValue(childId, out var mappedChild))
+                        {
+                            childNode["id"] = mappedChild;
+                        }
+                    }
+                }
+            }
         }
 
         public class ActionSeedItem
@@ -169,8 +447,27 @@ namespace API.Seeders
         {
             public string? Name { get; set; }
             public bool? BuiltIn { get; set; }
+            public List<ActionWorkflowObject>? Objects { get; set; }
             public List<ActionStep>? Steps { get; set; }
-            public string? Layouts { get; set; }
+            public JsonElement? Layouts { get; set; }
+        }
+
+        public class ActionWorkflowObject
+        {
+            public string? Id { get; set; }
+            public string Type { get; set; } = "flow_step";
+            public bool IsRoot { get; set; }
+            public string Name { get; set; } = default!;
+            public string? Prompt { get; set; }
+            public string? IfSucceeded { get; set; }
+            public string? IfFailed { get; set; }
+            public int MaxAttempts { get; set; } = 1;
+            public object? Configuration { get; set; }
+            public bool? MainStep { get; set; }
+            public object? Properties { get; set; }
+            public List<ActionWorkflowObject>? Children { get; set; }
+
+            public bool IsWorkflow => string.Equals(Type, "workflow", StringComparison.OrdinalIgnoreCase);
         }
 
         public class ActionStep

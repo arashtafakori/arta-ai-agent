@@ -9,13 +9,7 @@ namespace Domain
         public string ActionId { get; }
         public bool BuiltIn { get; private set; }
         public string Name { get; private set; }
-        public string? ChatOptionId { get; private set; }
-        public string? ConversationProfileId { get; private set; }
-        public string? ProviderId { get; private set; }
-        public string? ModelId { get; private set; }
-        public string? ChatOptionSetup { get; private set; }
-        public string? ConversationProfileSetup { get; private set; }
-        public string? Steps { get; private set; } // JSON string
+        public string? Objects { get; private set; } // JSON string
         public string? Layouts { get; private set; } // JSON string
         public DateTime CreatedAt { get; }
         public DateTime UpdatedAt { get; private set; }
@@ -25,13 +19,7 @@ namespace Domain
             string actionId,
             bool builtInValue,
             string name,
-            string? chatOptionId,
-            string? conversationProfileId,
-            string? providerId,
-            string? modelId,
-            string? chatOptionSetup,
-            string? conversationProfileSetup,
-            string? steps,
+            string? objects,
             string? layouts,
             DateTime createdAt,
             DateTime updatedAt)
@@ -40,13 +28,7 @@ namespace Domain
             ActionId = actionId;
             BuiltIn = builtInValue;
             Name = name;
-            ChatOptionId = chatOptionId;
-            ConversationProfileId = conversationProfileId;
-            ProviderId = providerId;
-            ModelId = modelId;
-            ChatOptionSetup = chatOptionSetup;
-            ConversationProfileSetup = conversationProfileSetup;
-            Steps = steps;
+            Objects = objects;
             Layouts = layouts;
             CreatedAt = createdAt;
             UpdatedAt = updatedAt;
@@ -56,13 +38,7 @@ namespace Domain
             string actionId,
             string name,
             bool builtInValue = false,
-            string? chatOptionId = null,
-            string? conversationProfileId = null,
-            string? providerId = null,
-            string? modelId = null,
-            string? chatOptionSetup = null,
-            string? conversationProfileSetup = null,
-            string? steps = null,
+            string? objects = null,
             string? layouts = null)
         {
             var now = DateTime.UtcNow;
@@ -71,13 +47,7 @@ namespace Domain
                 actionId: actionId,
                 builtInValue: builtInValue,
                 name: name,
-                chatOptionId: chatOptionId,
-                conversationProfileId: conversationProfileId,
-                providerId: providerId,
-                modelId: modelId,
-                chatOptionSetup: chatOptionSetup,
-                conversationProfileSetup: conversationProfileSetup,
-                steps: steps,
+                objects: objects,
                 layouts: layouts,
                 createdAt: now,
                 updatedAt: now
@@ -87,13 +57,7 @@ namespace Domain
         public void UpdateBase(
             string name,
             bool? builtInValue = null,
-            string? chatOptionId = null,
-            string? conversationProfileId = null,
-            string? providerId = null,
-            string? modelId = null,
-            string? chatOptionSetup = null,
-            string? conversationProfileSetup = null,
-            string? steps = null,
+            string? objects = null,
             string? layouts = null)
         {
             Name = name;
@@ -101,13 +65,7 @@ namespace Domain
             {
                 BuiltIn = builtInValue.Value;
             }
-            ChatOptionId = chatOptionId;
-            ConversationProfileId = conversationProfileId;
-            ProviderId = providerId;
-            ModelId = modelId;
-            ChatOptionSetup = chatOptionSetup;
-            ConversationProfileSetup = conversationProfileSetup;
-            Steps = steps;
+            Objects = objects;
             Layouts = layouts;
             UpdatedAt = DateTime.UtcNow;
         }

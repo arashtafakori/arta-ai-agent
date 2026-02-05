@@ -125,17 +125,160 @@ namespace Infrastructure.MongoDB.Repositories
             {
                 using var doc = JsonDocument.Parse(setupJson);
                 var root = doc.RootElement;
-                return (
-                    root.TryGetProperty("ChatOptionId", out var chatOptionId) && chatOptionId.ValueKind == JsonValueKind.String ? chatOptionId.GetString() : null,
-                    root.TryGetProperty("ConversationProfileId", out var conversationProfileId) && conversationProfileId.ValueKind == JsonValueKind.String ? conversationProfileId.GetString() : null,
-                    root.TryGetProperty("ProviderId", out var providerId) && providerId.ValueKind == JsonValueKind.String ? providerId.GetString() : null,
-                    root.TryGetProperty("ModelId", out var modelId) && modelId.ValueKind == JsonValueKind.String ? modelId.GetString() : null
-                );
+                var legacy = ExtractLegacyFields(root);
+                if (HasAnyValue(legacy))
+                {
+                    return legacy;
+                }
+
+                var mml = ExtractMmlFields(root);
+                return (mml.ChatOptionId, mml.ConversationProfileId, mml.ProviderId, mml.ModelId);
             }
             catch
             {
                 return (null, null, null, null);
             }
+        }
+
+        private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractLegacyFields(JsonElement root)
+        {
+            return (
+                ReadString(root, "ChatOptionId"),
+                ReadString(root, "ConversationProfileId"),
+                ReadString(root, "ProviderId"),
+                ReadString(root, "ModelId")
+            );
+        }
+
+        private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractMmlFields(JsonElement root)
+        {
+            if (!TryGetProperty(root, "objects", out var objects) || objects.ValueKind != JsonValueKind.Array)
+            {
+                return (null, null, null, null);
+            }
+
+            string? chatOptionId = null;
+            string? conversationProfileId = null;
+            string? providerId = null;
+            string? modelId = null;
+
+            foreach (var item in objects.EnumerateArray())
+            {
+                ExtractFromObject(item, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                if (HasAllRequired(chatOptionId, providerId, modelId))
+                {
+                    break;
+                }
+            }
+
+            return (chatOptionId, conversationProfileId, providerId, modelId);
+        }
+
+        private static void ExtractFromObject(
+            JsonElement element,
+            ref string? chatOptionId,
+            ref string? conversationProfileId,
+            ref string? providerId,
+            ref string? modelId)
+        {
+            if (TryGetProperty(element, "properties", out var properties) && properties.ValueKind == JsonValueKind.Object)
+            {
+                if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == JsonValueKind.Object)
+                {
+                    var enabledValue = ReadBool(mml, "enabled");
+                    if (enabledValue == true)
+                    {
+                        if (TryGetProperty(mml, "configuration", out var configuration) && configuration.ValueKind == JsonValueKind.Object)
+                        {
+                            if (TryGetProperty(configuration, "providerAndModel", out var providerAndModel) &&
+                                providerAndModel.ValueKind == JsonValueKind.Object)
+                            {
+                                providerId ??= ReadString(providerAndModel, "ProviderId", "providerId");
+                                modelId ??= ReadString(providerAndModel, "ModelId", "modelId");
+                            }
+                            if (TryGetProperty(configuration, "chatOption", out var chatOption) &&
+                                chatOption.ValueKind == JsonValueKind.Object)
+                            {
+                                chatOptionId ??= ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                            }
+                            if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                                conversationProfile.ValueKind == JsonValueKind.Object)
+                            {
+                                conversationProfileId ??= ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (TryGetProperty(element, "children", out var children) && children.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var child in children.EnumerateArray())
+                {
+                    ExtractFromObject(child, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                    if (HasAllRequired(chatOptionId, providerId, modelId))
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static bool HasAnyValue((string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) values)
+        {
+            return !string.IsNullOrEmpty(values.ChatOptionId) ||
+                !string.IsNullOrEmpty(values.ConversationProfileId) ||
+                !string.IsNullOrEmpty(values.ProviderId) ||
+                !string.IsNullOrEmpty(values.ModelId);
+        }
+
+        private static bool HasAllRequired(string? chatOptionId, string? providerId, string? modelId)
+        {
+            return !string.IsNullOrEmpty(chatOptionId) &&
+                !string.IsNullOrEmpty(providerId) &&
+                !string.IsNullOrEmpty(modelId);
+        }
+
+        private static bool TryGetProperty(JsonElement element, string name, out JsonElement value)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
+            value = default;
+            return false;
+        }
+
+        private static string? ReadString(JsonElement element, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (TryGetProperty(element, name, out var value) && value.ValueKind == JsonValueKind.String)
+                {
+                    return value.GetString();
+                }
+            }
+            return null;
+        }
+
+        private static bool? ReadBool(JsonElement element, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (TryGetProperty(element, name, out var value) && value.ValueKind == JsonValueKind.True)
+                {
+                    return true;
+                }
+                if (TryGetProperty(element, name, out var falseValue) && falseValue.ValueKind == JsonValueKind.False)
+                {
+                    return false;
+                }
+            }
+            return null;
         }
     }
 }

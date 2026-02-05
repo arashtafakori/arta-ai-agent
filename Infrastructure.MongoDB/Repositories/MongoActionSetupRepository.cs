@@ -50,13 +50,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "actionId", setup.ActionId },
                 { "builtIn", setup.BuiltIn },
                 { "name", setup.Name },
-                { "chatOptionId", setup.ChatOptionId != null ? (BsonValue)setup.ChatOptionId : BsonNull.Value },
-                { "conversationProfileId", setup.ConversationProfileId != null ? (BsonValue)setup.ConversationProfileId : BsonNull.Value },
-                { "providerId", setup.ProviderId != null ? (BsonValue)setup.ProviderId : BsonNull.Value },
-                { "modelId", setup.ModelId != null ? (BsonValue)setup.ModelId : BsonNull.Value },
-                { "chatOptionSetup", setup.ChatOptionSetup != null ? (BsonValue)setup.ChatOptionSetup : BsonNull.Value },
-                { "conversationProfileSetup", setup.ConversationProfileSetup != null ? (BsonValue)setup.ConversationProfileSetup : BsonNull.Value },
-                { "steps", setup.Steps != null ? (BsonValue)setup.Steps : BsonNull.Value },
+                { "objects", setup.Objects != null ? (BsonValue)setup.Objects : BsonNull.Value },
                 { "layouts", setup.Layouts != null ? (BsonValue)setup.Layouts : BsonNull.Value },
                 { "createdAt", setup.CreatedAt },
                 { "updatedAt", setup.UpdatedAt }
@@ -70,13 +64,7 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("builtIn", setup.BuiltIn)
                 .Set("name", setup.Name)
-                .Set("chatOptionId", setup.ChatOptionId != null ? (BsonValue)setup.ChatOptionId : BsonNull.Value)
-                .Set("conversationProfileId", setup.ConversationProfileId != null ? (BsonValue)setup.ConversationProfileId : BsonNull.Value)
-                .Set("providerId", setup.ProviderId != null ? (BsonValue)setup.ProviderId : BsonNull.Value)
-                .Set("modelId", setup.ModelId != null ? (BsonValue)setup.ModelId : BsonNull.Value)
-                .Set("chatOptionSetup", setup.ChatOptionSetup != null ? (BsonValue)setup.ChatOptionSetup : BsonNull.Value)
-                .Set("conversationProfileSetup", setup.ConversationProfileSetup != null ? (BsonValue)setup.ConversationProfileSetup : BsonNull.Value)
-                .Set("steps", setup.Steps != null ? (BsonValue)setup.Steps : BsonNull.Value)
+                .Set("objects", setup.Objects != null ? (BsonValue)setup.Objects : BsonNull.Value)
                 .Set("layouts", setup.Layouts != null ? (BsonValue)setup.Layouts : BsonNull.Value)
                 .Set("updatedAt", setup.UpdatedAt);
             await _collection.UpdateOneAsync(filter, update);
@@ -95,13 +83,7 @@ namespace Infrastructure.MongoDB.Repositories
                 actionId: doc["actionId"].AsString,
                 builtInValue: doc.Contains("builtIn") && doc["builtIn"].IsBoolean ? doc["builtIn"].AsBoolean : false,
                 name: doc["name"].AsString,
-                chatOptionId: doc.Contains("chatOptionId") && !doc["chatOptionId"].IsBsonNull ? doc["chatOptionId"].AsString : null,
-                conversationProfileId: doc.Contains("conversationProfileId") && !doc["conversationProfileId"].IsBsonNull ? doc["conversationProfileId"].AsString : null,
-                providerId: doc.Contains("providerId") && !doc["providerId"].IsBsonNull ? doc["providerId"].AsString : null,
-                modelId: doc.Contains("modelId") && !doc["modelId"].IsBsonNull ? doc["modelId"].AsString : null,
-                chatOptionSetup: doc.Contains("chatOptionSetup") && !doc["chatOptionSetup"].IsBsonNull ? doc["chatOptionSetup"].AsString : null,
-                conversationProfileSetup: doc.Contains("conversationProfileSetup") && !doc["conversationProfileSetup"].IsBsonNull ? doc["conversationProfileSetup"].AsString : null,
-                steps: doc.Contains("steps") && !doc["steps"].IsBsonNull ? doc["steps"].AsString : null,
+                objects: doc.Contains("objects") && !doc["objects"].IsBsonNull ? doc["objects"].AsString : null,
                 layouts: doc.Contains("layouts") && !doc["layouts"].IsBsonNull ? doc["layouts"].AsString : null,
                 createdAt: doc.Contains("createdAt") ? doc["createdAt"].ToUniversalTime() : System.DateTime.UtcNow,
                 updatedAt: doc.Contains("updatedAt") ? doc["updatedAt"].ToUniversalTime() : System.DateTime.UtcNow
