@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -196,6 +197,7 @@ namespace API.Seeders
             foreach (var obj in allObjects)
             {
                 EnsureNodeProperties(obj);
+                obj.Prompt = null;
             }
 
             return (objects, idMap, root?.Id);
@@ -276,7 +278,6 @@ namespace API.Seeders
                     Id = string.IsNullOrWhiteSpace(step.Id) ? Artasoft.Utils.Domain.NanoId.NewNanoId() : step.Id,
                     Type = stepType,
                     Name = step.Name,
-                    Prompt = step.Prompt,
                     IfSucceeded = step.IfSucceeded,
                     IfFailed = step.IfFailed,
                     MaxAttempts = step.MaxAttempts,
@@ -564,6 +565,7 @@ namespace API.Seeders
             public bool IsRoot { get; set; }
             public string Name { get; set; } = default!;
             public string? Functionality { get; set; }
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
             public string? Prompt { get; set; }
             public string? IfSucceeded { get; set; }
             public string? IfFailed { get; set; }

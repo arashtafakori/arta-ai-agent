@@ -2,6 +2,9 @@ using Application.Actions;
 using Domain;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Linq;
 
 namespace API.Controllers
 {
@@ -56,7 +59,7 @@ namespace API.Controllers
         [HttpPost("{actionId}/setups")]
         public async Task<IActionResult> CreateSetup(string actionId, [FromBody] UpsertActionSetupRequest request)
         {
-            var objectsJson = request.Nodes ?? request.Objects;
+            var objectsJson = StripNodePrompts(request.Nodes ?? request.Objects);
             var setup = ActionSetup.Create(
                 actionId: actionId,
                 name: request.Name,
@@ -71,7 +74,7 @@ namespace API.Controllers
         [HttpPatch("{actionId}/setups/{setupId}")]
         public async Task<IActionResult> UpdateSetup(string actionId, string setupId, [FromBody] UpsertActionSetupRequest request)
         {
-            var objectsJson = request.Nodes ?? request.Objects;
+            var objectsJson = StripNodePrompts(request.Nodes ?? request.Objects);
             var setup = new ActionSetup(
                 id: setupId,
                 actionId: actionId,
@@ -157,6 +160,56 @@ namespace API.Controllers
                 request.TargetCycleCount, 
                 request.Setup);
             return Ok(activity);
+        }
+
+        private static string? StripNodePrompts(string? objectsJson)
+        {
+            if (string.IsNullOrWhiteSpace(objectsJson))
+            {
+                return objectsJson;
+            }
+
+            try
+            {
+                var node = JsonNode.Parse(objectsJson);
+                if (node == null)
+                {
+                    return objectsJson;
+                }
+                RemovePromptRecursive(node);
+                return node.ToJsonString();
+            }
+            catch (JsonException)
+            {
+                return objectsJson;
+            }
+        }
+
+        private static void RemovePromptRecursive(JsonNode node)
+        {
+            if (node is JsonObject obj)
+            {
+                var keysToRemove = obj
+                    .Select(kvp => kvp.Key)
+                    .Where(key => string.Equals(key, "prompt", System.StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                foreach (var key in keysToRemove)
+                {
+                    obj.Remove(key);
+                }
+
+                foreach (var child in obj.Select(kvp => kvp.Value).Where(v => v != null).ToList())
+                {
+                    RemovePromptRecursive(child!);
+                }
+            }
+            else if (node is JsonArray arr)
+            {
+                foreach (var child in arr.Where(v => v != null).ToList())
+                {
+                    RemovePromptRecursive(child!);
+                }
+            }
         }
     }
 
