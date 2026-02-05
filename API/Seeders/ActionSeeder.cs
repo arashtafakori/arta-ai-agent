@@ -208,7 +208,7 @@ namespace API.Seeders
             root = new ActionWorkflowObject
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
-                Type = "workflow",
+                Type = "workflow_node",
                 IsRoot = true,
                 Name = "main",
                 MaxAttempts = 1,
@@ -239,7 +239,7 @@ namespace API.Seeders
             var root = new ActionWorkflowObject
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
-                Type = "workflow",
+                Type = "workflow_node",
                 IsRoot = true,
                 Name = "main",
                 MaxAttempts = 1,
@@ -250,13 +250,13 @@ namespace API.Seeders
             var start = new ActionWorkflowObject
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
-                Type = "prerequisite_step",
+                Type = "prerequisite_flow_node",
                 Name = "Start"
             };
             var end = new ActionWorkflowObject
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
-                Type = "prerequisite_step",
+                Type = "prerequisite_flow_node",
                 Name = "End successfully"
             };
 
@@ -265,7 +265,7 @@ namespace API.Seeders
 
             foreach (var step in steps)
             {
-                var stepType = step.Type?.ToLowerInvariant() == "background" ? "background_step" : "flow_step";
+                var stepType = step.Type?.ToLowerInvariant() == "background" ? "background_service_node" : "step_node";
                 root.Children.Add(new ActionWorkflowObject
                 {
                     Id = string.IsNullOrWhiteSpace(step.Id) ? Artasoft.Utils.Domain.NanoId.NewNanoId() : step.Id,
@@ -281,7 +281,7 @@ namespace API.Seeders
                 });
             }
 
-            var mainStep = root.Children.FirstOrDefault(c => c.Type == "flow_step" && c.MainStep == true);
+            var mainStep = root.Children.FirstOrDefault(c => c.Type == "step_node" && c.MainStep == true);
             if (mainStep != null)
             {
                 start.IfSucceeded = $"Step: {{{mainStep.Id}}}";
@@ -455,7 +455,7 @@ namespace API.Seeders
         public class ActionWorkflowObject
         {
             public string? Id { get; set; }
-            public string Type { get; set; } = "flow_step";
+            public string Type { get; set; } = "step_node";
             public bool IsRoot { get; set; }
             public string Name { get; set; } = default!;
             public string? Prompt { get; set; }
@@ -467,7 +467,7 @@ namespace API.Seeders
             public object? Properties { get; set; }
             public List<ActionWorkflowObject>? Children { get; set; }
 
-            public bool IsWorkflow => string.Equals(Type, "workflow", StringComparison.OrdinalIgnoreCase);
+            public bool IsWorkflow => string.Equals(Type, "workflow_node", StringComparison.OrdinalIgnoreCase);
         }
 
         public class ActionStep
