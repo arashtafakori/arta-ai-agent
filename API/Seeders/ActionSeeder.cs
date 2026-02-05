@@ -161,7 +161,7 @@ namespace API.Seeders
         private static (List<ActionWorkflowObject> Objects, Dictionary<string, string> IdMap, string? RootWorkflowId)
             NormalizeObjects(ActionSetupSeed setupSeed)
         {
-            var objects = setupSeed.Objects;
+            var objects = setupSeed.Nodes ?? setupSeed.Objects;
             if ((objects == null || objects.Count == 0) && setupSeed.Steps != null && setupSeed.Steps.Count > 0)
             {
                 objects = BuildObjectsFromSteps(setupSeed.Steps);
@@ -193,6 +193,11 @@ namespace API.Seeders
                 obj.IfFailed = NormalizeStepReference(obj.IfFailed, idMap);
             }
 
+            foreach (var obj in allObjects)
+            {
+                EnsureNodeProperties(obj);
+            }
+
             return (objects, idMap, root?.Id);
         }
 
@@ -213,7 +218,7 @@ namespace API.Seeders
                 Name = "main",
                 MaxAttempts = 1,
                 Properties = new Dictionary<string, object?>(),
-                Children = new List<ActionWorkflowObject>()
+                Nodes = new List<ActionWorkflowObject>()
             };
             objects.Insert(0, root);
             return root;
@@ -224,9 +229,9 @@ namespace API.Seeders
             foreach (var obj in objects)
             {
                 yield return obj;
-                if (obj.Children != null)
+                if (obj.Nodes != null)
                 {
-                    foreach (var child in FlattenObjects(obj.Children))
+                    foreach (var child in FlattenObjects(obj.Nodes))
                     {
                         yield return child;
                     }
@@ -244,7 +249,7 @@ namespace API.Seeders
                 Name = "main",
                 MaxAttempts = 1,
                 Properties = new Dictionary<string, object?>(),
-                Children = new List<ActionWorkflowObject>()
+                Nodes = new List<ActionWorkflowObject>()
             };
 
             var start = new ActionWorkflowObject
@@ -260,13 +265,13 @@ namespace API.Seeders
                 Name = "End successfully"
             };
 
-            root.Children!.Add(start);
-            root.Children!.Add(end);
+            root.Nodes!.Add(start);
+            root.Nodes!.Add(end);
 
             foreach (var step in steps)
             {
                 var stepType = step.Type?.ToLowerInvariant() == "background" ? "background_service_node" : "step_node";
-                root.Children.Add(new ActionWorkflowObject
+                root.Nodes.Add(new ActionWorkflowObject
                 {
                     Id = string.IsNullOrWhiteSpace(step.Id) ? Artasoft.Utils.Domain.NanoId.NewNanoId() : step.Id,
                     Type = stepType,
@@ -281,7 +286,7 @@ namespace API.Seeders
                 });
             }
 
-            var mainStep = root.Children.FirstOrDefault(c => c.Type == "step_node" && c.MainStep == true);
+            var mainStep = root.Nodes.FirstOrDefault(c => c.Type == "step_node" && c.MainStep == true);
             if (mainStep != null)
             {
                 start.IfSucceeded = $"Step: {{{mainStep.Id}}}";
@@ -434,6 +439,105 @@ namespace API.Seeders
             }
         }
 
+        private static void EnsureNodeProperties(ActionWorkflowObject obj)
+        {
+            if (!(string.Equals(obj.Type, "step_node", StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(obj.Type, "background_service_node", StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
+            var functionality = obj.Functionality?.Trim().ToLowerInvariant();
+            if (functionality != "ai_agent" && functionality != "api_request")
+            {
+                return;
+            }
+
+            var properties = NormalizeProperties(obj.Properties);
+            if (functionality == "ai_agent")
+            {
+                var aiAgent = EnsureMap(properties, "aiAgent");
+                aiAgent.TryAdd("prompt", "");
+                var configuration = EnsureMap(aiAgent, "configuration");
+                var providerAndModel = EnsureMap(configuration, "providerAndModel");
+                providerAndModel.TryAdd("ProviderId", "");
+                providerAndModel.TryAdd("ModelId", "");
+                var chatOption = EnsureMap(configuration, "chatOption");
+                chatOption.TryAdd("chatOptionId", "");
+                chatOption.TryAdd("chatOptionSetup", "");
+                var conversationProfile = EnsureMap(configuration, "conversationProfile");
+                conversationProfile.TryAdd("conversationProfileId", "");
+                conversationProfile.TryAdd("conversationProfileSetup", "");
+            }
+            else if (functionality == "api_request")
+            {
+                if (!properties.ContainsKey("apiRequest"))
+                {
+                    properties["apiRequest"] = new Dictionary<string, object?>();
+                }
+            }
+
+            obj.Properties = properties;
+        }
+
+        private static Dictionary<string, object?> NormalizeProperties(object? properties)
+        {
+            if (properties is Dictionary<string, object?> typed)
+            {
+                return new Dictionary<string, object?>(typed);
+            }
+
+            if (properties is JsonElement element && element.ValueKind == JsonValueKind.Object)
+            {
+                try
+                {
+                    return JsonSerializer.Deserialize<Dictionary<string, object?>>(element.GetRawText()) ??
+                           new Dictionary<string, object?>();
+                }
+                catch
+                {
+                    return new Dictionary<string, object?>();
+                }
+            }
+
+            if (properties is JsonObject jsonObject)
+            {
+                return JsonSerializer.Deserialize<Dictionary<string, object?>>(jsonObject.ToJsonString()) ??
+                       new Dictionary<string, object?>();
+            }
+
+            return new Dictionary<string, object?>();
+        }
+
+        private static Dictionary<string, object?> EnsureMap(Dictionary<string, object?> parent, string key)
+        {
+            if (parent.TryGetValue(key, out var existing))
+            {
+                if (existing is Dictionary<string, object?> dict)
+                {
+                    return dict;
+                }
+                if (existing is JsonElement element && element.ValueKind == JsonValueKind.Object)
+                {
+                    var parsed = JsonSerializer.Deserialize<Dictionary<string, object?>>(element.GetRawText()) ??
+                                 new Dictionary<string, object?>();
+                    parent[key] = parsed;
+                    return parsed;
+                }
+                if (existing is JsonObject jsonObject)
+                {
+                    var parsed = JsonSerializer.Deserialize<Dictionary<string, object?>>(jsonObject.ToJsonString()) ??
+                                 new Dictionary<string, object?>();
+                    parent[key] = parsed;
+                    return parsed;
+                }
+            }
+
+            var created = new Dictionary<string, object?>();
+            parent[key] = created;
+            return created;
+        }
+
         public class ActionSeedItem
         {
             public string Name { get; set; } = default!;
@@ -447,6 +551,7 @@ namespace API.Seeders
         {
             public string? Name { get; set; }
             public bool? BuiltIn { get; set; }
+            public List<ActionWorkflowObject>? Nodes { get; set; }
             public List<ActionWorkflowObject>? Objects { get; set; }
             public List<ActionStep>? Steps { get; set; }
             public JsonElement? Layouts { get; set; }
@@ -458,6 +563,7 @@ namespace API.Seeders
             public string Type { get; set; } = "step_node";
             public bool IsRoot { get; set; }
             public string Name { get; set; } = default!;
+            public string? Functionality { get; set; }
             public string? Prompt { get; set; }
             public string? IfSucceeded { get; set; }
             public string? IfFailed { get; set; }
@@ -465,7 +571,7 @@ namespace API.Seeders
             public object? Configuration { get; set; }
             public bool? MainStep { get; set; }
             public object? Properties { get; set; }
-            public List<ActionWorkflowObject>? Children { get; set; }
+            public List<ActionWorkflowObject>? Nodes { get; set; }
 
             public bool IsWorkflow => string.Equals(Type, "workflow_node", StringComparison.OrdinalIgnoreCase);
         }

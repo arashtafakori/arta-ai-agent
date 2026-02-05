@@ -71,12 +71,15 @@ namespace Infrastructure.InMemory
                     return value.GetString();
                 }
 
-                if (!TryGetProperty(doc.RootElement, "objects", out var objects) || objects.ValueKind != JsonValueKind.Array)
+                if (!TryGetProperty(doc.RootElement, "nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array)
                 {
-                    return null;
+                    if (!TryGetProperty(doc.RootElement, "objects", out nodes) || nodes.ValueKind != JsonValueKind.Array)
+                    {
+                        return null;
+                    }
                 }
 
-                foreach (var item in objects.EnumerateArray())
+                foreach (var item in nodes.EnumerateArray())
                 {
                     var extracted = ExtractFromObject(item, fieldName);
                     if (!string.IsNullOrEmpty(extracted)) return extracted;
@@ -93,7 +96,32 @@ namespace Infrastructure.InMemory
         {
             if (TryGetProperty(element, "properties", out var properties) && properties.ValueKind == JsonValueKind.Object)
             {
-                if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == JsonValueKind.Object)
+                var functionality = ReadString(element, "functionality", "Functionality")?.Trim();
+                if (string.Equals(functionality, "ai_agent", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    if (TryGetProperty(properties, "aiAgent", out var aiAgent) &&
+                        aiAgent.ValueKind == JsonValueKind.Object &&
+                        TryGetProperty(aiAgent, "configuration", out var configuration) &&
+                        configuration.ValueKind == JsonValueKind.Object)
+                    {
+                        if (string.Equals(fieldName, "ChatOptionId", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (TryGetProperty(configuration, "chatOption", out var chatOption) && chatOption.ValueKind == JsonValueKind.Object)
+                            {
+                                return ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                            }
+                        }
+                        if (string.Equals(fieldName, "ConversationProfileId", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                                conversationProfile.ValueKind == JsonValueKind.Object)
+                            {
+                                return ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                            }
+                        }
+                    }
+                }
+                else if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == JsonValueKind.Object)
                 {
                     var enabledValue = ReadBool(mml, "enabled");
                     if (enabledValue == true &&
@@ -119,7 +147,15 @@ namespace Infrastructure.InMemory
                 }
             }
 
-            if (TryGetProperty(element, "children", out var children) && children.ValueKind == JsonValueKind.Array)
+            if (TryGetProperty(element, "nodes", out var nodes) && nodes.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var child in nodes.EnumerateArray())
+                {
+                    var extracted = ExtractFromObject(child, fieldName);
+                    if (!string.IsNullOrEmpty(extracted)) return extracted;
+                }
+            }
+            else if (TryGetProperty(element, "children", out var children) && children.ValueKind == JsonValueKind.Array)
             {
                 foreach (var child in children.EnumerateArray())
                 {

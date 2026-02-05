@@ -466,9 +466,12 @@ namespace Application.Actions
 
         private static (bool RequiresMml, string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractMmlFields(System.Text.Json.JsonElement root)
         {
-            if (!TryGetProperty(root, "objects", out var objects) || objects.ValueKind != System.Text.Json.JsonValueKind.Array)
+            if (!TryGetProperty(root, "nodes", out var nodes) || nodes.ValueKind != System.Text.Json.JsonValueKind.Array)
             {
-                return (false, null, null, null, null);
+                if (!TryGetProperty(root, "objects", out nodes) || nodes.ValueKind != System.Text.Json.JsonValueKind.Array)
+                {
+                    return (false, null, null, null, null);
+                }
             }
 
             bool requiresMml = false;
@@ -477,7 +480,7 @@ namespace Application.Actions
             string? providerId = null;
             string? modelId = null;
 
-            foreach (var item in objects.EnumerateArray())
+            foreach (var item in nodes.EnumerateArray())
             {
                 ExtractFromObject(item, ref requiresMml, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
                 if (requiresMml && HasAllRequired(chatOptionId, providerId, modelId))
@@ -499,7 +502,35 @@ namespace Application.Actions
         {
             if (TryGetProperty(element, "properties", out var properties) && properties.ValueKind == System.Text.Json.JsonValueKind.Object)
             {
-                if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == System.Text.Json.JsonValueKind.Object)
+                var functionality = ReadString(element, "functionality", "Functionality")?.Trim();
+                if (string.Equals(functionality, "ai_agent", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (TryGetProperty(properties, "aiAgent", out var aiAgent) && aiAgent.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    {
+                        requiresMml = true;
+                        if (TryGetProperty(aiAgent, "configuration", out var configuration) &&
+                            configuration.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            if (TryGetProperty(configuration, "providerAndModel", out var providerAndModel) &&
+                                providerAndModel.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                providerId ??= ReadString(providerAndModel, "ProviderId", "providerId");
+                                modelId ??= ReadString(providerAndModel, "ModelId", "modelId");
+                            }
+                            if (TryGetProperty(configuration, "chatOption", out var chatOption) &&
+                                chatOption.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                chatOptionId ??= ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                            }
+                            if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                                conversationProfile.ValueKind == System.Text.Json.JsonValueKind.Object)
+                            {
+                                conversationProfileId ??= ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                            }
+                        }
+                    }
+                }
+                else if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == System.Text.Json.JsonValueKind.Object)
                 {
                     var enabledValue = ReadBool(mml, "enabled");
                     if (enabledValue == true)
@@ -529,7 +560,18 @@ namespace Application.Actions
                 }
             }
 
-            if (TryGetProperty(element, "children", out var children) && children.ValueKind == System.Text.Json.JsonValueKind.Array)
+            if (TryGetProperty(element, "nodes", out var nodes) && nodes.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var child in nodes.EnumerateArray())
+                {
+                    ExtractFromObject(child, ref requiresMml, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                    if (requiresMml && HasAllRequired(chatOptionId, providerId, modelId))
+                    {
+                        break;
+                    }
+                }
+            }
+            else if (TryGetProperty(element, "children", out var children) && children.ValueKind == System.Text.Json.JsonValueKind.Array)
             {
                 foreach (var child in children.EnumerateArray())
                 {

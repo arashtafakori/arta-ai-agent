@@ -240,17 +240,169 @@ namespace Application.Chat
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(setupJson);
                 var root = doc.RootElement;
-                return (
+                var legacy = (
                     root.TryGetProperty("ChatOptionId", out var chatOptionId) && chatOptionId.ValueKind == System.Text.Json.JsonValueKind.String ? chatOptionId.GetString() : null,
                     root.TryGetProperty("ConversationProfileId", out var conversationProfileId) && conversationProfileId.ValueKind == System.Text.Json.JsonValueKind.String ? conversationProfileId.GetString() : null,
                     root.TryGetProperty("ProviderId", out var providerId) && providerId.ValueKind == System.Text.Json.JsonValueKind.String ? providerId.GetString() : null,
                     root.TryGetProperty("ModelId", out var modelId) && modelId.ValueKind == System.Text.Json.JsonValueKind.String ? modelId.GetString() : null
                 );
+                if (legacy.Item1 != null || legacy.Item2 != null || legacy.Item3 != null || legacy.Item4 != null)
+                {
+                    return legacy;
+                }
+
+                if (!TryGetProperty(root, "nodes", out var nodes) || nodes.ValueKind != System.Text.Json.JsonValueKind.Array)
+                {
+                    if (!TryGetProperty(root, "objects", out nodes) || nodes.ValueKind != System.Text.Json.JsonValueKind.Array)
+                    {
+                        return (null, null, null, null);
+                    }
+                }
+
+                string? chatOption = null;
+                string? conversationProfile = null;
+                string? provider = null;
+                string? model = null;
+
+                foreach (var item in nodes.EnumerateArray())
+                {
+                    ExtractFromObject(item, ref chatOption, ref conversationProfile, ref provider, ref model);
+                    if (!string.IsNullOrEmpty(chatOption) && !string.IsNullOrEmpty(provider) && !string.IsNullOrEmpty(model))
+                    {
+                        break;
+                    }
+                }
+
+                return (chatOption, conversationProfile, provider, model);
             }
             catch
             {
                 return (null, null, null, null);
             }
+        }
+
+        private static void ExtractFromObject(
+            System.Text.Json.JsonElement element,
+            ref string? chatOptionId,
+            ref string? conversationProfileId,
+            ref string? providerId,
+            ref string? modelId)
+        {
+            if (TryGetProperty(element, "properties", out var properties) && properties.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                var functionality = ReadString(element, "functionality", "Functionality")?.Trim();
+                if (string.Equals(functionality, "ai_agent", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (TryGetProperty(properties, "aiAgent", out var aiAgent) &&
+                        aiAgent.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                        TryGetProperty(aiAgent, "configuration", out var configuration) &&
+                        configuration.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    {
+                        if (TryGetProperty(configuration, "providerAndModel", out var providerAndModel) &&
+                            providerAndModel.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            providerId ??= ReadString(providerAndModel, "ProviderId", "providerId");
+                            modelId ??= ReadString(providerAndModel, "ModelId", "modelId");
+                        }
+                        if (TryGetProperty(configuration, "chatOption", out var chatOption) &&
+                            chatOption.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            chatOptionId ??= ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                        }
+                        if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                            conversationProfile.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            conversationProfileId ??= ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                        }
+                    }
+                }
+                else if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    var enabledValue = ReadBool(mml, "enabled");
+                    if (enabledValue == true &&
+                        TryGetProperty(mml, "configuration", out var configuration) &&
+                        configuration.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    {
+                        if (TryGetProperty(configuration, "providerAndModel", out var providerAndModel) &&
+                            providerAndModel.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            providerId ??= ReadString(providerAndModel, "ProviderId", "providerId");
+                            modelId ??= ReadString(providerAndModel, "ModelId", "modelId");
+                        }
+                        if (TryGetProperty(configuration, "chatOption", out var chatOption) &&
+                            chatOption.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            chatOptionId ??= ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                        }
+                        if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                            conversationProfile.ValueKind == System.Text.Json.JsonValueKind.Object)
+                        {
+                            conversationProfileId ??= ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                        }
+                    }
+                }
+            }
+
+            if (TryGetProperty(element, "nodes", out var nodes) && nodes.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var child in nodes.EnumerateArray())
+                {
+                    ExtractFromObject(child, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                    if (!string.IsNullOrEmpty(chatOptionId) && !string.IsNullOrEmpty(providerId) && !string.IsNullOrEmpty(modelId))
+                    {
+                        break;
+                    }
+                }
+            }
+            else if (TryGetProperty(element, "children", out var children) && children.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var child in children.EnumerateArray())
+                {
+                    ExtractFromObject(child, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                    if (!string.IsNullOrEmpty(chatOptionId) && !string.IsNullOrEmpty(providerId) && !string.IsNullOrEmpty(modelId))
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static bool TryGetProperty(System.Text.Json.JsonElement element, string propertyName, out System.Text.Json.JsonElement value)
+        {
+            if (element.ValueKind == System.Text.Json.JsonValueKind.Object && element.TryGetProperty(propertyName, out value))
+            {
+                return true;
+            }
+            value = default;
+            return false;
+        }
+
+        private static string? ReadString(System.Text.Json.JsonElement element, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (element.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return value.GetString();
+                }
+            }
+            return null;
+        }
+
+        private static bool? ReadBool(System.Text.Json.JsonElement element, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                if (element.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    return true;
+                }
+                if (element.TryGetProperty(name, out value) && value.ValueKind == System.Text.Json.JsonValueKind.False)
+                {
+                    return false;
+                }
+            }
+            return null;
         }
 
         public async Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null)

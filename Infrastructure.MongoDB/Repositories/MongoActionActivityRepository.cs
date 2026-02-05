@@ -152,9 +152,12 @@ namespace Infrastructure.MongoDB.Repositories
 
         private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ExtractMmlFields(JsonElement root)
         {
-            if (!TryGetProperty(root, "objects", out var objects) || objects.ValueKind != JsonValueKind.Array)
+            if (!TryGetProperty(root, "nodes", out var nodes) || nodes.ValueKind != JsonValueKind.Array)
             {
-                return (null, null, null, null);
+                if (!TryGetProperty(root, "objects", out nodes) || nodes.ValueKind != JsonValueKind.Array)
+                {
+                    return (null, null, null, null);
+                }
             }
 
             string? chatOptionId = null;
@@ -162,7 +165,7 @@ namespace Infrastructure.MongoDB.Repositories
             string? providerId = null;
             string? modelId = null;
 
-            foreach (var item in objects.EnumerateArray())
+            foreach (var item in nodes.EnumerateArray())
             {
                 ExtractFromObject(item, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
                 if (HasAllRequired(chatOptionId, providerId, modelId))
@@ -183,7 +186,33 @@ namespace Infrastructure.MongoDB.Repositories
         {
             if (TryGetProperty(element, "properties", out var properties) && properties.ValueKind == JsonValueKind.Object)
             {
-                if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == JsonValueKind.Object)
+                var functionality = ReadString(element, "functionality", "Functionality")?.Trim();
+                if (string.Equals(functionality, "ai_agent", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (TryGetProperty(properties, "aiAgent", out var aiAgent) && aiAgent.ValueKind == JsonValueKind.Object)
+                    {
+                        if (TryGetProperty(aiAgent, "configuration", out var configuration) && configuration.ValueKind == JsonValueKind.Object)
+                        {
+                            if (TryGetProperty(configuration, "providerAndModel", out var providerAndModel) &&
+                                providerAndModel.ValueKind == JsonValueKind.Object)
+                            {
+                                providerId ??= ReadString(providerAndModel, "ProviderId", "providerId");
+                                modelId ??= ReadString(providerAndModel, "ModelId", "modelId");
+                            }
+                            if (TryGetProperty(configuration, "chatOption", out var chatOption) &&
+                                chatOption.ValueKind == JsonValueKind.Object)
+                            {
+                                chatOptionId ??= ReadString(chatOption, "chatOptionId", "ChatOptionId");
+                            }
+                            if (TryGetProperty(configuration, "conversationProfile", out var conversationProfile) &&
+                                conversationProfile.ValueKind == JsonValueKind.Object)
+                            {
+                                conversationProfileId ??= ReadString(conversationProfile, "conversationProfileId", "ConversationProfileId");
+                            }
+                        }
+                    }
+                }
+                else if (TryGetProperty(properties, "mml", out var mml) && mml.ValueKind == JsonValueKind.Object)
                 {
                     var enabledValue = ReadBool(mml, "enabled");
                     if (enabledValue == true)
@@ -211,7 +240,18 @@ namespace Infrastructure.MongoDB.Repositories
                 }
             }
 
-            if (TryGetProperty(element, "children", out var children) && children.ValueKind == JsonValueKind.Array)
+            if (TryGetProperty(element, "nodes", out var nodes) && nodes.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var child in nodes.EnumerateArray())
+                {
+                    ExtractFromObject(child, ref chatOptionId, ref conversationProfileId, ref providerId, ref modelId);
+                    if (HasAllRequired(chatOptionId, providerId, modelId))
+                    {
+                        break;
+                    }
+                }
+            }
+            else if (TryGetProperty(element, "children", out var children) && children.ValueKind == JsonValueKind.Array)
             {
                 foreach (var child in children.EnumerateArray())
                 {

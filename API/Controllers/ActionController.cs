@@ -56,11 +56,12 @@ namespace API.Controllers
         [HttpPost("{actionId}/setups")]
         public async Task<IActionResult> CreateSetup(string actionId, [FromBody] UpsertActionSetupRequest request)
         {
+            var objectsJson = request.Nodes ?? request.Objects;
             var setup = ActionSetup.Create(
                 actionId: actionId,
                 name: request.Name,
                 builtInValue: request.BuiltIn,
-                objects: request.Objects,
+                objects: objectsJson,
                 layouts: request.Layouts
             );
             var created = await _actionService.CreateSetupAsync(setup);
@@ -70,12 +71,13 @@ namespace API.Controllers
         [HttpPatch("{actionId}/setups/{setupId}")]
         public async Task<IActionResult> UpdateSetup(string actionId, string setupId, [FromBody] UpsertActionSetupRequest request)
         {
+            var objectsJson = request.Nodes ?? request.Objects;
             var setup = new ActionSetup(
                 id: setupId,
                 actionId: actionId,
                 builtInValue: request.BuiltIn,
                 name: request.Name,
-                objects: request.Objects,
+                objects: objectsJson,
                 layouts: request.Layouts,
                 createdAt: request.CreatedAt ?? System.DateTime.UtcNow,
                 updatedAt: System.DateTime.UtcNow
@@ -180,6 +182,7 @@ namespace API.Controllers
     {
         public string Name { get; set; } = default!;
         public bool BuiltIn { get; set; }
+        public string? Nodes { get; set; }
         public string? Objects { get; set; }
         public string? Layouts { get; set; }
         public System.DateTime? CreatedAt { get; set; }
