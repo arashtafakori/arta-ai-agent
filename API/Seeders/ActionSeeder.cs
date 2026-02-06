@@ -217,7 +217,7 @@ namespace API.Seeders
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 Type = "workflow_node",
                 IsRoot = true,
-                Name = "main",
+                Name = "Main",
                 MaxAttempts = 1,
                 Properties = new Dictionary<string, object?>(),
                 Nodes = new List<ActionWorkflowObject>()
@@ -248,7 +248,7 @@ namespace API.Seeders
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 Type = "workflow_node",
                 IsRoot = true,
-                Name = "main",
+                Name = "Main",
                 MaxAttempts = 1,
                 Properties = new Dictionary<string, object?>(),
                 Nodes = new List<ActionWorkflowObject>()
