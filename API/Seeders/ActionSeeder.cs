@@ -257,13 +257,13 @@ namespace API.Seeders
             var start = new ActionWorkflowObject
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
-                Type = "prerequisite_flow_node",
+                Type = "prerequisite_node",
                 Name = "Start"
             };
             var end = new ActionWorkflowObject
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
-                Type = "prerequisite_flow_node",
+                Type = "prerequisite_node",
                 Name = "End successfully"
             };
 
