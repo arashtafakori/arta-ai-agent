@@ -1,0 +1,153 @@
+{
+  "name": "Sample",
+  "description": "",
+  "builtIn": false,
+  "setups": [
+    {
+      "name": "Default",
+      "builtIn": false,
+      "nodes": [
+        {
+          "id": "a1",
+          "type": "workflow_node",
+          "isRoot": true,
+          "name": "Main",
+          "maxAttempts": 1,
+          "properties": {},
+          "nodes": [
+            {
+              "id": "a2",
+              "type": "prerequisite_node",
+              "name": "Start"
+            },
+            {
+              "id": "a3",
+              "type": "prerequisite_node",
+              "name": "End successfully"
+            },
+            {
+              "id": "a4",
+              "type": "background_service_node",
+              "functionality": "api_request",
+              "name": "Check the user",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {}
+            },
+            {
+              "id": "a5",
+              "type": "step_node",
+              "functionality": "ai_agent",
+              "name": "Prepare participants",
+              "ifSucceeded": "Step: {a6}",
+              "ifFailed": "Exit with failure",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {}
+            },
+            {
+              "id": "a6",
+              "type": "step_node",
+              "functionality": "ai_agent",
+              "name": "Generate content",
+              "ifSucceeded": "Step: {a7}",
+              "ifFailed": "Exit with failure",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {}
+            },
+            {
+              "id": "a7",
+              "type": "step_node",
+              "functionality": "ai_agent",
+              "name": "Produce audio for the content",
+              "ifSucceeded": "Step: {a8}",
+              "ifFailed": "Re-start the workflow",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {}
+            },
+            {
+              "id": "a8",
+              "type": "step_node",
+              "functionality": "ai_agent",
+              "name": "Extract words",
+              "ifSucceeded": "Step: {a9}",
+              "ifFailed": "Exit with failure",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {}
+            },
+            {
+              "id": "a9",
+              "type": "step_node",
+              "functionality": "ai_agent",
+              "name": "Produce audio for the words",
+              "ifSucceeded": "End successfully",
+              "ifFailed": "Step: {a7}",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {}
+            },
+            {
+              "id": "a10",
+              "type": "workflow_node",
+              "isRoot": false,
+              "name": "Check the video content",
+              "ifSucceeded": "End successfully",
+              "ifFailed": "Step: {7}",
+              "mainStep": false,
+              "maxAttempts": 3,
+              "properties": {},
+              "nodes": [
+                {
+                  "id": "a11",
+                  "type": "prerequisite_node",
+                  "name": "Start"
+                },
+                {
+                  "id": "a12",
+                  "type": "prerequisite_node",
+                  "name": "End successfully"
+                },
+                {
+                  "id": "a13",
+                  "type": "step_node",
+                  "functionality": "ai_agent",
+                  "name": "Produce images",
+                  "ifSucceeded": "End successfully",
+                  "ifFailed": "Step: {a14}",
+                  "mainStep": false,
+                  "maxAttempts": 3,
+                  "properties": {}
+                },
+                {
+                  "id": "a14",
+                  "type": "step_node",
+                  "name": "Analayse images",
+                  "functionality": "api_request",
+                  "ifSucceeded": "End successfully",
+                  "ifFailed": "Exit with failure",
+                  "mainStep": false,
+                  "maxAttempts": 3,
+                  "properties": {}
+                },
+                {
+                  "id": "a14",
+                  "type": "step_node",
+                  "name": "Analayse images",
+                  "functionality": "ai_agent",
+                  "ifSucceeded": "End successfully",
+                  "ifFailed": "Exit with failure",
+                  "mainStep": false,
+                  "maxAttempts": 3,
+                  "properties": {}
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -58,7 +58,7 @@ namespace Application.Actions
                 throw new ApplicationValidationException("Action category name must be unique");
             }
 
-            var actionCategory = Domain.ActionCategory.Create(name, description);
+            var actionCategory = Domain.ActionCategory.Create(name, description, builtIn: false);
             await _actionCategoryRepository.AddAsync(actionCategory);
 
             var defaultSetup = ActionSetup.Create(
@@ -386,7 +386,8 @@ namespace Application.Actions
             {
                 ["id"] = actionCategory.Id,
                 ["name"] = actionCategory.Name,
-                ["description"] = actionCategory.Description
+                ["description"] = actionCategory.Description,
+                ["builtIn"] = actionCategory.BuiltIn
             };
             if (deleted)
             {

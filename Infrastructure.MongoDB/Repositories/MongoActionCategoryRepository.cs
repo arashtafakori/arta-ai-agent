@@ -46,6 +46,7 @@ namespace Infrastructure.MongoDB.Repositories
                 { "_id", actionCategory.Id },
                 { "name", actionCategory.Name },
                 { "description", actionCategory.Description != null ? (BsonValue)actionCategory.Description : BsonNull.Value },
+                { "builtIn", actionCategory.BuiltIn },
                 { "createdAt", actionCategory.CreatedAt },
                 { "updatedAt", actionCategory.UpdatedAt }
             };
@@ -58,6 +59,7 @@ namespace Infrastructure.MongoDB.Repositories
             var update = Builders<BsonDocument>.Update
                 .Set("name", actionCategory.Name)
                 .Set("description", actionCategory.Description != null ? (BsonValue)actionCategory.Description : BsonNull.Value)
+                .Set("builtIn", actionCategory.BuiltIn)
                 .Set("updatedAt", actionCategory.UpdatedAt);
             await _collection.UpdateOneAsync(filter, update);
         }
@@ -74,6 +76,7 @@ namespace Infrastructure.MongoDB.Repositories
                 id: doc["_id"].AsString,
                 name: doc["name"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
+                builtIn: doc.Contains("builtIn") && doc["builtIn"].IsBoolean ? doc["builtIn"].AsBoolean : false,
                 createdAt: doc.Contains("createdAt") ? doc["createdAt"].ToUniversalTime() : DateTime.UtcNow,
                 updatedAt: doc.Contains("updatedAt") ? doc["updatedAt"].ToUniversalTime() : DateTime.UtcNow
             );

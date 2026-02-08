@@ -45,11 +45,20 @@ namespace API.Seeders
 
                 var assetsDir = Path.Combine(webRoot, "assets");
                 var actionCategoriesDir = Path.Combine(assetsDir, "action_categories");
+                var actionsDir = Path.Combine(assetsDir, "actions");
 
-                if (Directory.Exists(actionCategoriesDir))
+                if (Directory.Exists(actionCategoriesDir) || Directory.Exists(actionsDir))
                 {
-                    var jsonFiles = Directory.GetFiles(actionCategoriesDir, "*.json");
-                    foreach (var jsonFile in jsonFiles)
+                    var jsonFiles = new List<string>();
+                    if (Directory.Exists(actionCategoriesDir))
+                    {
+                        jsonFiles.AddRange(Directory.GetFiles(actionCategoriesDir, "*.json"));
+                    }
+                    if (Directory.Exists(actionsDir))
+                    {
+                        jsonFiles.AddRange(Directory.GetFiles(actionsDir, "*.json"));
+                    }
+                    foreach (var jsonFile in jsonFiles.Distinct(StringComparer.OrdinalIgnoreCase))
                     {
                         var json = await File.ReadAllTextAsync(jsonFile, stoppingToken);
                         var actionCategoryFile = JsonSerializer.Deserialize<ActionCategorySeedItem>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -100,7 +109,8 @@ namespace API.Seeders
                 {
                     var actionCategory = Domain.ActionCategory.Create(
                         item.Name,
-                        item.Description
+                        item.Description,
+                        builtIn: item.BuiltIn ?? false
                     );
                     await actionCategoryRepository.AddAsync(actionCategory);
 
