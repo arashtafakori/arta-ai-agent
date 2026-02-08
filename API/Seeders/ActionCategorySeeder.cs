@@ -133,7 +133,7 @@ namespace API.Seeders
 
         private static List<ActionSetupSeed> NormalizeSetups(ActionCategorySeedItem item)
         {
-            if (item.Setups != null && item.Setups.Count > 0)
+            if (item.Setups != null)
             {
                 return item.Setups;
             }
