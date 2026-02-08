@@ -14,28 +14,28 @@ using System.Threading.Tasks;
 
 namespace API.Seeders
 {
-    public class ActionSeeder
+    public class ActionCategorySeeder
     {
         private readonly IServiceProvider _services;
 
-        public ActionSeeder(IServiceProvider services)
+        public ActionCategorySeeder(IServiceProvider services)
         {
             _services = services;
         }
 
-        public async Task SeedAsync(string profileName, List<ActionSeedItem>? items = null, CancellationToken stoppingToken = default)
+        public async Task SeedAsync(string profileName, List<ActionCategorySeedItem>? items = null, CancellationToken stoppingToken = default)
         {
             using var scope = _services.CreateScope();
             var repositoryType = Environment.GetEnvironmentVariable("REPOSITORY_TYPE");
             // Seed only when NOT using InMemory to avoid polluting transient in-memory DBs in tests
             if (string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase)) return;
 
-            var actionRepository = scope.ServiceProvider.GetRequiredService<IActionRepository>();
+            var actionCategoryRepository = scope.ServiceProvider.GetRequiredService<IActionCategoryRepository>();
             var setupRepository = scope.ServiceProvider.GetRequiredService<IActionSetupRepository>();
             
             if (items == null)
             {
-                items = new List<ActionSeedItem>();
+                items = new List<ActionCategorySeedItem>();
                 var environment = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
                 var webRoot = environment.WebRootPath;
                 if (string.IsNullOrWhiteSpace(webRoot))
@@ -44,37 +44,42 @@ namespace API.Seeders
                 }
 
                 var assetsDir = Path.Combine(webRoot, "assets");
-                var actionsDir = Path.Combine(assetsDir, "actions");
+                var actionCategoriesDir = Path.Combine(assetsDir, "action_categories");
 
-                if (Directory.Exists(actionsDir))
+                if (Directory.Exists(actionCategoriesDir))
                 {
-                    var jsonFiles = Directory.GetFiles(actionsDir, "*.json");
+                    var jsonFiles = Directory.GetFiles(actionCategoriesDir, "*.json");
                     foreach (var jsonFile in jsonFiles)
                     {
                         var json = await File.ReadAllTextAsync(jsonFile, stoppingToken);
-                        var actionFile = JsonSerializer.Deserialize<ActionSeedItem>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        var actionCategoryFile = JsonSerializer.Deserialize<ActionCategorySeedItem>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                         
-                        if (actionFile != null)
+                        if (actionCategoryFile != null)
                         {
-                            items.Add(new ActionSeedItem
+                            items.Add(new ActionCategorySeedItem
                             {
-                                Name = actionFile.Name,
-                                Description = actionFile.Description,
-                                BuiltIn = actionFile.BuiltIn,
-                                Setups = actionFile.Setups,
-                                Setup = actionFile.Setup
+                                Name = actionCategoryFile.Name,
+                                Description = actionCategoryFile.Description,
+                                BuiltIn = actionCategoryFile.BuiltIn,
+                                Setups = actionCategoryFile.Setups,
+                                Setup = actionCategoryFile.Setup
                             });
                         }
                     }
                 }
                 else
                 {
-                    // Fallback to actions.json if the directory doesn't exist
-                    var jsonPath = Path.Combine(assetsDir, "actions.json");
+                    // Fallback to action_categories.json if the directory doesn't exist
+                    var jsonPath = Path.Combine(assetsDir, "action_categories.json");
+                    if (!File.Exists(jsonPath))
+                    {
+                        // Try legacy actions.json
+                        jsonPath = Path.Combine(assetsDir, "actions.json");
+                    }
                     if (File.Exists(jsonPath))
                     {
                         var json = await File.ReadAllTextAsync(jsonPath, stoppingToken);
-                        items = JsonSerializer.Deserialize<List<ActionSeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                        items = JsonSerializer.Deserialize<List<ActionCategorySeedItem>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                     }
                 }
             }
@@ -84,27 +89,27 @@ namespace API.Seeders
                 return;
             }
 
-            var existingActions = await actionRepository.GetAllAsync();
+            var existingActionCategories = await actionCategoryRepository.GetAllAsync();
             
             foreach (var item in items)
             {
-                var existing = existingActions.FirstOrDefault(a => 
+                var existing = existingActionCategories.FirstOrDefault(a => 
                     string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
                 
                 if (existing == null)
                 {
-                    var action = Domain.Action.Create(
+                    var actionCategory = Domain.ActionCategory.Create(
                         item.Name,
                         item.Description
                     );
-                    await actionRepository.AddAsync(action);
+                    await actionCategoryRepository.AddAsync(actionCategory);
 
                     var setupsToCreate = NormalizeSetups(item);
                     foreach (var setupSeed in setupsToCreate)
                     {
                         var normalized = NormalizeSetupSeed(setupSeed);
                         var setup = ActionSetup.Create(
-                            actionId: action.Id,
+                            actionCategoryId: actionCategory.Id,
                             name: setupSeed.Name ?? "Default",
                             builtInValue: setupSeed.BuiltIn ?? item.BuiltIn ?? true,
                             objects: normalized.ObjectsJson,
@@ -116,7 +121,7 @@ namespace API.Seeders
             }
         }
 
-        private static List<ActionSetupSeed> NormalizeSetups(ActionSeedItem item)
+        private static List<ActionSetupSeed> NormalizeSetups(ActionCategorySeedItem item)
         {
             if (item.Setups != null && item.Setups.Count > 0)
             {
@@ -539,7 +544,7 @@ namespace API.Seeders
             return created;
         }
 
-        public class ActionSeedItem
+        public class ActionCategorySeedItem
         {
             public string Name { get; set; } = default!;
             public string? Description { get; set; }

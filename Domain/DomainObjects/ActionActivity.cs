@@ -6,7 +6,7 @@ namespace Domain
     public class ActionActivity
     {
         public string Id { get; }
-        public string ActionId { get; }
+        public string ActionCategoryId { get; }
         public int TargetCycleCount { get; private set; }
         public bool IsClosed { get; private set; }
         public string? Setup { get; private set; } // JSON string
@@ -17,7 +17,7 @@ namespace Domain
 
         public ActionActivity(
             string id,
-            string actionId,
+            string actionCategoryId,
             int targetCycleCount,
             bool isClosed,
             string? setup,
@@ -27,7 +27,7 @@ namespace Domain
             DateTime updatedAt)
         {
             Id = id;
-            ActionId = actionId;
+            ActionCategoryId = actionCategoryId;
             TargetCycleCount = targetCycleCount;
             IsClosed = isClosed;
             Setup = setup;
@@ -38,14 +38,14 @@ namespace Domain
         }
 
         public static ActionActivity Create(
-            string actionId,
+            string actionCategoryId,
             int targetCycleCount = 0,
             string? setup = null,
             string? cachedPreferences = null)
         {
             return new ActionActivity(
                 id: NanoId.NewNanoId(),
-                actionId: actionId,
+                actionCategoryId: actionCategoryId,
                 targetCycleCount: targetCycleCount,
                 isClosed: false,
                 setup: setup,

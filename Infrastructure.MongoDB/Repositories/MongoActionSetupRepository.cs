@@ -20,10 +20,10 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
-            var indexKeysActionId = Builders<BsonDocument>.IndexKeys.Ascending("actionId");
-            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionId));
+            var indexKeysActionCategoryId = Builders<BsonDocument>.IndexKeys.Ascending("actionCategoryId");
+            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionCategoryId));
 
-            var uniqueKeys = Builders<BsonDocument>.IndexKeys.Ascending("actionId").Ascending("name");
+            var uniqueKeys = Builders<BsonDocument>.IndexKeys.Ascending("actionCategoryId").Ascending("name");
             var uniqueOptions = new CreateIndexOptions { Unique = true };
             _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(uniqueKeys, uniqueOptions));
         }
@@ -35,9 +35,9 @@ namespace Infrastructure.MongoDB.Repositories
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public async Task<IEnumerable<ActionSetup>> GetByActionIdAsync(string actionId)
+        public async Task<IEnumerable<ActionSetup>> GetByActionCategoryIdAsync(string actionCategoryId)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("actionId", actionId);
+            var filter = Builders<BsonDocument>.Filter.Eq("actionCategoryId", actionCategoryId);
             var docs = await _collection.Find(filter).ToListAsync();
             return docs.Select(MapToDomain);
         }
@@ -47,7 +47,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", setup.Id },
-                { "actionId", setup.ActionId },
+                { "actionCategoryId", setup.ActionCategoryId },
                 { "builtIn", setup.BuiltIn },
                 { "name", setup.Name },
                 { "objects", setup.Objects != null ? (BsonValue)setup.Objects : BsonNull.Value },
@@ -80,7 +80,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             return new ActionSetup(
                 id: doc["_id"].AsString,
-                actionId: doc["actionId"].AsString,
+                actionCategoryId: doc["actionCategoryId"].AsString,
                 builtInValue: doc.Contains("builtIn") && doc["builtIn"].IsBoolean ? doc["builtIn"].AsBoolean : false,
                 name: doc["name"].AsString,
                 objects: doc.Contains("objects") && !doc["objects"].IsBsonNull ? doc["objects"].AsString : null,

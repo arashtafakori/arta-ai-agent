@@ -55,7 +55,7 @@ namespace Infrastructure.MongoDB.Repositories
             return new BsonDocument
             {
                 { "_id", report.Id },
-                { "actionId", report.ActionId },
+                { "actionCategoryId", report.ActionCategoryId },
                 { "actionActivityId", report.ActionActivityId },
                 { "summary", new BsonDocument
                     {
@@ -80,7 +80,7 @@ namespace Infrastructure.MongoDB.Repositories
             return new ActionActivityReport
             {
                 Id = doc["_id"].AsString,
-                ActionId = doc["actionId"].AsString,
+                ActionCategoryId = doc.Contains("actionCategoryId") ? doc["actionCategoryId"].AsString : doc["actionId"].AsString,
                 ActionActivityId = doc["actionActivityId"].AsString,
                 Summary = new ActionReportSummary
                 {

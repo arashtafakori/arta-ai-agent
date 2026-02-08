@@ -53,22 +53,22 @@ namespace API.Seeders
                 return;
             }
 
-            var actionRepository = scope.ServiceProvider.GetRequiredService<IActionRepository>();
+            var actionCategoryRepository = scope.ServiceProvider.GetRequiredService<IActionCategoryRepository>();
             var setupRepository = scope.ServiceProvider.GetRequiredService<IActionSetupRepository>();
             var apiServiceRepository = scope.ServiceProvider.GetRequiredService<IApiServiceRepository>();
             var apiEndpointRepository = scope.ServiceProvider.GetRequiredService<IApiEndpointRepository>();
 
-            var actions = (await actionRepository.GetAllAsync()).ToList();
-            if (actions.Count == 0)
+            var actionCategories = (await actionCategoryRepository.GetAllAsync()).ToList();
+            if (actionCategories.Count == 0)
             {
                 return;
             }
 
             var setups = new List<ActionSetup>();
-            foreach (var action in actions)
+            foreach (var actionCategory in actionCategories)
             {
-                var actionSetups = await setupRepository.GetByActionIdAsync(action.Id);
-                setups.AddRange(actionSetups);
+                var actionCategorySetups = await setupRepository.GetByActionCategoryIdAsync(actionCategory.Id);
+                setups.AddRange(actionCategorySetups);
             }
 
             var builtInSetups = setups.Where(s => s.BuiltIn).ToList();

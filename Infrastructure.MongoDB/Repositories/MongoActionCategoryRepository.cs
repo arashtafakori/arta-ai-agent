@@ -9,13 +9,13 @@ using System.Threading.Tasks;
 
 namespace Infrastructure.MongoDB.Repositories
 {
-    public class MongoActionRepository : MongoRepositoryBase, IActionRepository
+    public class MongoActionCategoryRepository : MongoRepositoryBase, IActionCategoryRepository
     {
         private readonly IMongoCollection<BsonDocument> _collection;
 
-        public MongoActionRepository(string connectionString) : base(connectionString)
+        public MongoActionCategoryRepository(string connectionString) : base(connectionString)
         {
-            _collection = _database.GetCollection<BsonDocument>("actions");
+            _collection = _database.GetCollection<BsonDocument>("action_categories");
             EnsureIndexes();
         }
 
@@ -26,39 +26,39 @@ namespace Infrastructure.MongoDB.Repositories
             _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(uniqueKeys, uniqueOptions));
         }
 
-        public async Task<Domain.Action?> GetByIdAsync(string id)
+        public async Task<Domain.ActionCategory?> GetByIdAsync(string id)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
             var doc = await _collection.Find(filter).FirstOrDefaultAsync();
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public async Task<IEnumerable<Domain.Action>> GetAllAsync()
+        public async Task<IEnumerable<Domain.ActionCategory>> GetAllAsync()
         {
             var docs = await _collection.Find(new BsonDocument()).ToListAsync();
             return docs.Select(MapToDomain);
         }
 
-        public async Task AddAsync(Domain.Action action)
+        public async Task AddAsync(Domain.ActionCategory actionCategory)
         {
             var doc = new BsonDocument
             {
-                { "_id", action.Id },
-                { "name", action.Name },
-                { "description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value },
-                { "createdAt", action.CreatedAt },
-                { "updatedAt", action.UpdatedAt }
+                { "_id", actionCategory.Id },
+                { "name", actionCategory.Name },
+                { "description", actionCategory.Description != null ? (BsonValue)actionCategory.Description : BsonNull.Value },
+                { "createdAt", actionCategory.CreatedAt },
+                { "updatedAt", actionCategory.UpdatedAt }
             };
             await _collection.InsertOneAsync(doc);
         }
 
-        public async Task UpdateAsync(Domain.Action action)
+        public async Task UpdateAsync(Domain.ActionCategory actionCategory)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", action.Id);
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", actionCategory.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("name", action.Name)
-                .Set("description", action.Description != null ? (BsonValue)action.Description : BsonNull.Value)
-                .Set("updatedAt", action.UpdatedAt);
+                .Set("name", actionCategory.Name)
+                .Set("description", actionCategory.Description != null ? (BsonValue)actionCategory.Description : BsonNull.Value)
+                .Set("updatedAt", actionCategory.UpdatedAt);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -68,9 +68,9 @@ namespace Infrastructure.MongoDB.Repositories
             await _collection.DeleteOneAsync(filter);
         }
 
-        private static Domain.Action MapToDomain(BsonDocument doc)
+        private static Domain.ActionCategory MapToDomain(BsonDocument doc)
         {
-            return new Domain.Action(
+            return new Domain.ActionCategory(
                 id: doc["_id"].AsString,
                 name: doc["name"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,

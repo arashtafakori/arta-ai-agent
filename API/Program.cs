@@ -58,7 +58,7 @@ if (repositoryType == "InMemory")
     builder.Services.AddScoped<IChatMessageRepository>(sp => new InMemoryChatMessageRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<Application.Chat.IChatRepository>(sp => new InMemoryChatRepository());
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new InMemoryChatMessageLogRepository("InMemoryDb", sp.GetRequiredService<ICurrentUserService>()));
-    builder.Services.AddScoped<IActionRepository>(sp => new InMemoryActionRepository());
+    builder.Services.AddScoped<IActionCategoryRepository>(sp => new InMemoryActionCategoryRepository());
     builder.Services.AddScoped<IActionSetupRepository>(sp => new InMemoryActionSetupRepository());
     builder.Services.AddScoped<IActionActivityRepository>(sp => new InMemoryActionActivityRepository());
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new InMemoryActionActivityLogRepository());
@@ -75,7 +75,7 @@ else
     builder.Services.AddScoped<IChatMessageRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
     builder.Services.AddScoped<Application.Chat.IChatRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatRepository(mongoConn!));
     builder.Services.AddScoped<Application.ChatMessageLogs.IChatMessageLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoChatMessageLogRepository(mongoConn!, sp.GetRequiredService<ICurrentUserService>()));
-    builder.Services.AddScoped<IActionRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionRepository(mongoConn!));
+    builder.Services.AddScoped<IActionCategoryRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionCategoryRepository(mongoConn!));
     builder.Services.AddScoped<IActionSetupRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionSetupRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityRepository(mongoConn!));
     builder.Services.AddScoped<IActionActivityLogRepository>(sp => new Infrastructure.MongoDB.Repositories.MongoActionActivityLogRepository(mongoConn!));
@@ -95,7 +95,7 @@ builder.Services.AddScoped<Application.ChatOptionService>();
 builder.Services.AddScoped<Application.Chat.ChatService>();
 builder.Services.AddScoped<Application.ChatSessionService>();
 builder.Services.AddScoped<Application.Chat.AiChatService>();
-builder.Services.AddScoped<Application.Actions.ActionService>();
+builder.Services.AddScoped<Application.Actions.ActionCategoryService>();
 builder.Services.AddScoped<Application.Actions.ApiServiceService>();
 builder.Services.AddScoped<Application.Actions.ApiEndpointService>();
 builder.Services.AddSingleton<ActionRunner>();
@@ -112,7 +112,7 @@ builder.Services.AddScoped<Application.AiProviders.Providers.GoogleCloudTextToSp
 builder.Services.AddScoped<API.Seeders.AiProviderSeeder>();
 builder.Services.AddScoped<API.Seeders.ConversationProfilesSeeder>();
 builder.Services.AddScoped<API.Seeders.ChatOptionsSeeder>();
-builder.Services.AddScoped<API.Seeders.ActionSeeder>();
+builder.Services.AddScoped<API.Seeders.ActionCategorySeeder>();
 builder.Services.AddScoped<API.Seeders.ApiEndpointServicesSeeder>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";

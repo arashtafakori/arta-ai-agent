@@ -7,7 +7,7 @@ namespace Domain
         public const string ChatOption = "ChatOption";
         public const string ChatSession = "ChatSession";
         public const string ChatMessage = "ChatMessage";
-        public const string Action = "Action";
+        public const string ActionCategory = "ActionCategory";
         public const string ActionSetup = "ActionSetup";
         public const string ActionActivity = "ActionActivity";
         public const string ActionActivityLog = "ActionActivityLog";

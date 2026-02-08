@@ -4,19 +4,19 @@ using System.Threading.Tasks;
 
 namespace Application.Actions
 {
-    public interface IActionRepository
+    public interface IActionCategoryRepository
     {
-        Task<Domain.Action?> GetByIdAsync(string id);
-        Task<IEnumerable<Domain.Action>> GetAllAsync();
-        Task AddAsync(Domain.Action action);
-        Task UpdateAsync(Domain.Action action);
+        Task<Domain.ActionCategory?> GetByIdAsync(string id);
+        Task<IEnumerable<Domain.ActionCategory>> GetAllAsync();
+        Task AddAsync(Domain.ActionCategory actionCategory);
+        Task UpdateAsync(Domain.ActionCategory actionCategory);
         Task DeleteAsync(string id);
     }
 
     public interface IActionSetupRepository
     {
         Task<ActionSetup?> GetByIdAsync(string id);
-        Task<IEnumerable<ActionSetup>> GetByActionIdAsync(string actionId);
+        Task<IEnumerable<ActionSetup>> GetByActionCategoryIdAsync(string actionCategoryId);
         Task AddAsync(ActionSetup setup);
         Task UpdateAsync(ActionSetup setup);
         Task DeleteAsync(string id);
@@ -25,7 +25,7 @@ namespace Application.Actions
     public interface IActionActivityRepository
     {
         Task<ActionActivity?> GetByIdAsync(string id);
-        Task<IEnumerable<ActionActivity>> GetByActionIdAsync(string actionId);
+        Task<IEnumerable<ActionActivity>> GetByActionCategoryIdAsync(string actionCategoryId);
         Task<IEnumerable<ActionActivity>> GetByChatOptionIdAsync(string chatOptionId);
         Task<IEnumerable<ActionActivity>> GetByConversationProfileIdAsync(string conversationProfileId);
         Task AddAsync(ActionActivity activity);

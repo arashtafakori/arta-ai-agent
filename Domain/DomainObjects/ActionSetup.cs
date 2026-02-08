@@ -6,7 +6,7 @@ namespace Domain
     public class ActionSetup
     {
         public string Id { get; }
-        public string ActionId { get; }
+        public string ActionCategoryId { get; }
         public bool BuiltIn { get; private set; }
         public string Name { get; private set; }
         public string? Objects { get; private set; } // JSON string
@@ -16,7 +16,7 @@ namespace Domain
 
         public ActionSetup(
             string id,
-            string actionId,
+            string actionCategoryId,
             bool builtInValue,
             string name,
             string? objects,
@@ -25,7 +25,7 @@ namespace Domain
             DateTime updatedAt)
         {
             Id = id;
-            ActionId = actionId;
+            ActionCategoryId = actionCategoryId;
             BuiltIn = builtInValue;
             Name = name;
             Objects = objects;
@@ -35,7 +35,7 @@ namespace Domain
         }
 
         public static ActionSetup Create(
-            string actionId,
+            string actionCategoryId,
             string name,
             bool builtInValue = false,
             string? objects = null,
@@ -44,7 +44,7 @@ namespace Domain
             var now = DateTime.UtcNow;
             return new ActionSetup(
                 id: NanoId.NewNanoId(),
-                actionId: actionId,
+                actionCategoryId: actionCategoryId,
                 builtInValue: builtInValue,
                 name: name,
                 objects: objects,

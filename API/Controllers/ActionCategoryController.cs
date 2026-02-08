@@ -10,74 +10,74 @@ namespace API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class ActionsController : ControllerBase
+    public class ActionCategoriesController : ControllerBase
     {
-        private readonly ActionService _actionService;
+        private readonly ActionCategoryService _actionCategoryService;
         private readonly Application.IChronicleClient _chronicleClient;
 
-        public ActionsController(ActionService actionService, Application.IChronicleClient chronicleClient)
+        public ActionCategoriesController(ActionCategoryService actionCategoryService, Application.IChronicleClient chronicleClient)
         {
-            _actionService = actionService;
+            _actionCategoryService = actionCategoryService;
             _chronicleClient = chronicleClient;
         }
 
         [HttpGet]
         public async Task<IActionResult> List()
         {
-            var actions = await _actionService.ListActionsAsync();
-            return Ok(actions);
+            var actionCategories = await _actionCategoryService.ListActionCategoriesAsync();
+            return Ok(actionCategories);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateActionRequest request)
+        public async Task<IActionResult> Create([FromBody] CreateActionCategoryRequest request)
         {
-            var action = await _actionService.CreateActionAsync(request.Name, request.Description);
-            return Ok(action);
+            var actionCategory = await _actionCategoryService.CreateActionCategoryAsync(request.Name, request.Description);
+            return Ok(actionCategory);
         }
 
-        [HttpPatch("{actionId}")]
-        public async Task<IActionResult> Update(string actionId, [FromBody] UpdateActionRequest request)
+        [HttpPatch("{actionCategoryId}")]
+        public async Task<IActionResult> Update(string actionCategoryId, [FromBody] UpdateActionCategoryRequest request)
         {
-            await _actionService.UpdateActionAsync(actionId, request.Name, request.Description);
+            await _actionCategoryService.UpdateActionCategoryAsync(actionCategoryId, request.Name, request.Description);
             return Ok();
         }
 
-        [HttpDelete("{actionId}")]
-        public async Task<IActionResult> Delete(string actionId)
+        [HttpDelete("{actionCategoryId}")]
+        public async Task<IActionResult> Delete(string actionCategoryId)
         {
-            await _actionService.DeleteActionAsync(actionId);
+            await _actionCategoryService.DeleteActionCategoryAsync(actionCategoryId);
             return Ok();
         }
 
-        [HttpGet("{actionId}/setups")]
-        public async Task<IActionResult> ListSetups(string actionId)
+        [HttpGet("{actionCategoryId}/setups")]
+        public async Task<IActionResult> ListSetups(string actionCategoryId)
         {
-            var setups = await _actionService.ListSetupsAsync(actionId);
+            var setups = await _actionCategoryService.ListSetupsAsync(actionCategoryId);
             return Ok(setups);
         }
 
-        [HttpPost("{actionId}/setups")]
-        public async Task<IActionResult> CreateSetup(string actionId, [FromBody] UpsertActionSetupRequest request)
+        [HttpPost("{actionCategoryId}/setups")]
+        public async Task<IActionResult> CreateSetup(string actionCategoryId, [FromBody] UpsertActionSetupRequest request)
         {
             var objectsJson = StripNodePrompts(request.Nodes ?? request.Objects);
             var setup = ActionSetup.Create(
-                actionId: actionId,
+                actionCategoryId: actionCategoryId,
                 name: request.Name,
                 builtInValue: request.BuiltIn,
                 objects: objectsJson,
                 layouts: request.Layouts
             );
-            var created = await _actionService.CreateSetupAsync(setup);
+            var created = await _actionCategoryService.CreateSetupAsync(setup);
             return Ok(created);
         }
 
-        [HttpPatch("{actionId}/setups/{setupId}")]
-        public async Task<IActionResult> UpdateSetup(string actionId, string setupId, [FromBody] UpsertActionSetupRequest request)
+        [HttpPatch("{actionCategoryId}/setups/{setupId}")]
+        public async Task<IActionResult> UpdateSetup(string actionCategoryId, string setupId, [FromBody] UpsertActionSetupRequest request)
         {
             var objectsJson = StripNodePrompts(request.Nodes ?? request.Objects);
             var setup = new ActionSetup(
                 id: setupId,
-                actionId: actionId,
+                actionCategoryId: actionCategoryId,
                 builtInValue: request.BuiltIn,
                 name: request.Name,
                 objects: objectsJson,
@@ -85,78 +85,78 @@ namespace API.Controllers
                 createdAt: request.CreatedAt ?? System.DateTime.UtcNow,
                 updatedAt: System.DateTime.UtcNow
             );
-            var updated = await _actionService.UpdateSetupAsync(setup);
+            var updated = await _actionCategoryService.UpdateSetupAsync(setup);
             return Ok(updated);
         }
 
-        [HttpPost("{actionId}/setups/{setupId}/duplicate")]
-        public async Task<IActionResult> DuplicateSetup(string actionId, string setupId, [FromBody] DuplicateSetupRequest request)
+        [HttpPost("{actionCategoryId}/setups/{setupId}/duplicate")]
+        public async Task<IActionResult> DuplicateSetup(string actionCategoryId, string setupId, [FromBody] DuplicateSetupRequest request)
         {
-            var duplicated = await _actionService.DuplicateSetupAsync(setupId, request.Name);
+            var duplicated = await _actionCategoryService.DuplicateSetupAsync(setupId, request.Name);
             return Ok(duplicated);
         }
 
-        [HttpDelete("{actionId}/setups/{setupId}")]
-        public async Task<IActionResult> DeleteSetup(string actionId, string setupId)
+        [HttpDelete("{actionCategoryId}/setups/{setupId}")]
+        public async Task<IActionResult> DeleteSetup(string actionCategoryId, string setupId)
         {
-            await _actionService.DeleteSetupAsync(setupId);
+            await _actionCategoryService.DeleteSetupAsync(setupId);
             return Ok();
         }
 
-        [HttpGet("{actionId}/history")]
-        public async Task<IActionResult> GetActionHistory(string actionId)
+        [HttpGet("{actionCategoryId}/history")]
+        public async Task<IActionResult> GetActionCategoryHistory(string actionCategoryId)
         {
-            var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.Action, actionId);
+            var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.ActionCategory, actionCategoryId);
             return Ok(history.OrderByDescending(h => h.CreatedAt));
         }
 
-        [HttpDelete("{actionId}/history")]
-        public async Task<IActionResult> DeleteActionHistory(string actionId)
+        [HttpDelete("{actionCategoryId}/history")]
+        public async Task<IActionResult> DeleteActionCategoryHistory(string actionCategoryId)
         {
-            await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.Action, actionId);
+            await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.ActionCategory, actionCategoryId);
             return Ok();
         }
 
-        [HttpDelete("{actionId}/history/{draftId}")]
-        public async Task<IActionResult> DeleteActionHistoryItem(string actionId, string draftId)
+        [HttpDelete("{actionCategoryId}/history/{draftId}")]
+        public async Task<IActionResult> DeleteActionCategoryHistoryItem(string actionCategoryId, string draftId)
         {
             await _chronicleClient.DeleteDraftAsync(draftId);
             return Ok();
         }
 
-        [HttpGet("{actionId}/setups/{setupId}/history")]
-        public async Task<IActionResult> GetSetupHistory(string actionId, string setupId)
+        [HttpGet("{actionCategoryId}/setups/{setupId}/history")]
+        public async Task<IActionResult> GetSetupHistory(string actionCategoryId, string setupId)
         {
             var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.ActionSetup, setupId);
             return Ok(history.OrderByDescending(h => h.CreatedAt));
         }
 
-        [HttpDelete("{actionId}/setups/{setupId}/history")]
-        public async Task<IActionResult> DeleteSetupHistory(string actionId, string setupId)
+        [HttpDelete("{actionCategoryId}/setups/{setupId}/history")]
+        public async Task<IActionResult> DeleteSetupHistory(string actionCategoryId, string setupId)
         {
             await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.ActionSetup, setupId);
             return Ok();
         }
 
-        [HttpDelete("{actionId}/setups/{setupId}/history/{draftId}")]
-        public async Task<IActionResult> DeleteSetupHistoryItem(string actionId, string setupId, string draftId)
+        [HttpDelete("{actionCategoryId}/setups/{setupId}/history/{draftId}")]
+        public async Task<IActionResult> DeleteSetupHistoryItem(string actionCategoryId, string setupId, string draftId)
         {
             await _chronicleClient.DeleteDraftAsync(draftId);
             return Ok();
         }
 
-        [HttpGet("{actionId}/activities")]
-        public async Task<IActionResult> ListActivities(string actionId)
+        [HttpGet("{actionCategoryId}/activities")]
+        public async Task<IActionResult> ListActivities(string actionCategoryId)
         {
-            var activities = await _actionService.ListActivitiesAsync(actionId);
+            var activities = await _actionCategoryService.ListActivitiesAsync(actionCategoryId);
             return Ok(activities);
         }
 
-        [HttpPost("{actionId}/activities")]
-        public async Task<IActionResult> CreateActivity(string actionId, [FromBody] CreateActivityRequest request)
+        [HttpPost("{actionCategoryId}/activities")]
+        public async Task<IActionResult> CreateActivity(string actionCategoryId, [FromBody] CreateActivityRequest request)
         {
-            var activity = await _actionService.CreateActivityAsync(
-                actionId, 
+            var activity = await _actionCategoryService.CreateActivityAsync(
+                actionCategoryId, 
                 request.TargetCycleCount, 
                 request.Setup);
             return Ok(activity);
@@ -213,13 +213,13 @@ namespace API.Controllers
         }
     }
 
-    public class CreateActionRequest
+    public class CreateActionCategoryRequest
     {
         public string Name { get; set; } = default!;
         public string? Description { get; set; }
     }
 
-    public class UpdateActionRequest
+    public class UpdateActionCategoryRequest
     {
         public string Name { get; set; } = default!;
         public string? Description { get; set; }
@@ -250,17 +250,17 @@ namespace API.Controllers
     [Route("api/[controller]")]
     public class ActionActivitiesController : ControllerBase
     {
-        private readonly ActionService _actionService;
+        private readonly ActionCategoryService _actionCategoryService;
 
-        public ActionActivitiesController(ActionService actionService)
+        public ActionActivitiesController(ActionCategoryService actionCategoryService)
         {
-            _actionService = actionService;
+            _actionCategoryService = actionCategoryService;
         }
 
         [HttpPatch("{id}/setup")]
         public async Task<IActionResult> UpdateSetup(string id, [FromBody] UpdateSetupRequest request)
         {
-            await _actionService.UpdateActivitySetupAsync(
+            await _actionCategoryService.UpdateActivitySetupAsync(
                 id,
                 request.Setup,
                 request.CachedPreferences);
@@ -270,49 +270,49 @@ namespace API.Controllers
         [HttpPost("{id}/run")]
         public async Task<IActionResult> Run(string id)
         {
-            await _actionService.RunActivityAsync(id);
+            await _actionCategoryService.RunActivityAsync(id);
             return Ok();
         }
 
         [HttpGet("{id}/logs")]
         public async Task<IActionResult> ListLogs(string id)
         {
-            var logs = await _actionService.ListLogsAsync(id);
+            var logs = await _actionCategoryService.ListLogsAsync(id);
             return Ok(logs);
         }
 
         [HttpGet("{id}/report")]
         public async Task<IActionResult> GetReport(string id)
         {
-            var report = await _actionService.GetReportAsync(id);
+            var report = await _actionCategoryService.GetReportAsync(id);
             return Ok(report);
         }
 
         [HttpPost("{id}/stop")]
         public async Task<IActionResult> Stop(string id)
         {
-            await _actionService.StopActivityAsync(id);
+            await _actionCategoryService.StopActivityAsync(id);
             return Ok();
         }
 
         [HttpPost("{id}/pause")]
         public async Task<IActionResult> Pause(string id)
         {
-            await _actionService.PauseActivityAsync(id);
+            await _actionCategoryService.PauseActivityAsync(id);
             return Ok();
         }
 
         [HttpPost("{id}/resume")]
         public async Task<IActionResult> Resume(string id)
         {
-            await _actionService.ResumeActivityAsync(id);
+            await _actionCategoryService.ResumeActivityAsync(id);
             return Ok();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(string id)
         {
-            await _actionService.DeleteActivityAsync(id);
+            await _actionCategoryService.DeleteActivityAsync(id);
             return Ok();
         }
     }

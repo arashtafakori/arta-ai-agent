@@ -3,7 +3,7 @@ using Artasoft.Utils.Domain;
 
 namespace Domain
 {
-    public class Action
+    public class ActionCategory
     {
         public string Id { get; }
         public string Name { get; private set; }
@@ -11,7 +11,7 @@ namespace Domain
         public DateTime CreatedAt { get; }
         public DateTime UpdatedAt { get; private set; }
 
-        public Action(
+        public ActionCategory(
             string id,
             string name,
             string? description,
@@ -25,10 +25,10 @@ namespace Domain
             UpdatedAt = updatedAt;
         }
 
-        public static Action Create(string name, string? description)
+        public static ActionCategory Create(string name, string? description)
         {
             var now = DateTime.UtcNow;
-            return new Action(
+            return new ActionCategory(
                 id: NanoId.NewNanoId(),
                 name: name,
                 description: description,

@@ -21,16 +21,16 @@ namespace Application.Actions
         {
             using (var scope = _serviceProvider.CreateScope())
             {
-                var actionRepo = scope.ServiceProvider.GetRequiredService<IActionRepository>();
+                var actionCategoryRepo = scope.ServiceProvider.GetRequiredService<IActionCategoryRepository>();
                 var activityRepo = scope.ServiceProvider.GetRequiredService<IActionActivityRepository>();
                 var logRepo = scope.ServiceProvider.GetRequiredService<IActionActivityLogRepository>();
 
-                var action = await actionRepo.GetByIdAsync(activity.ActionId);
-                if (action == null) return;
+                var actionCategory = await actionCategoryRepo.GetByIdAsync(activity.ActionCategoryId);
+                if (actionCategory == null) return;
 
                 try
                 {
-                    await ExecuteAsync(activity, action, scope.ServiceProvider, cancellationToken);
+                    await ExecuteAsync(activity, actionCategory, scope.ServiceProvider, cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -45,7 +45,7 @@ namespace Application.Actions
         public virtual Task StopAsync(string activityId) => Task.CompletedTask;
         public virtual Task PauseAsync(string activityId) => Task.CompletedTask;
 
-        protected abstract Task ExecuteAsync(ActionActivity activity, Domain.Action action, IServiceProvider serviceProvider, CancellationToken cancellationToken);
+        protected abstract Task ExecuteAsync(ActionActivity activity, Domain.ActionCategory actionCategory, IServiceProvider serviceProvider, CancellationToken cancellationToken);
 
         protected async Task LogAsync(IActionActivityLogRepository logRepo, string activityId, object logData)
         {

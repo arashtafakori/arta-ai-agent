@@ -15,9 +15,9 @@ namespace Infrastructure.InMemory.Repositories
             return Task.FromResult(_setups.FirstOrDefault(s => s.Id == id));
         }
 
-        public Task<IEnumerable<ActionSetup>> GetByActionIdAsync(string actionId)
+        public Task<IEnumerable<ActionSetup>> GetByActionCategoryIdAsync(string actionCategoryId)
         {
-            return Task.FromResult(_setups.Where(s => s.ActionId == actionId).AsEnumerable());
+            return Task.FromResult(_setups.Where(s => s.ActionCategoryId == actionCategoryId).AsEnumerable());
         }
 
         public Task AddAsync(ActionSetup setup)

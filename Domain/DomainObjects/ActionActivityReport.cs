@@ -5,7 +5,7 @@ namespace Domain
     public class ActionActivityReport
     {
         public string Id { get; set; } = default!;
-        public string ActionId { get; set; } = default!;
+        public string ActionCategoryId { get; set; } = default!;
         public string ActionActivityId { get; set; } = default!;
         public ActionReportSummary Summary { get; set; } = default!;
         public List<CycleReportItem> Cycles { get; set; } = new();

@@ -12,20 +12,20 @@ namespace API.Controllers
         private readonly AiProviderSeeder _aiSeeder;
         private readonly ConversationProfilesSeeder _profileSeeder;
         private readonly ChatOptionsSeeder _chatSeeder;
-        private readonly ActionSeeder _actionSeeder;
+        private readonly ActionCategorySeeder _actionCategorySeeder;
         private readonly ICurrentUserService _currentUserService;
 
         public SeedingController(
             AiProviderSeeder aiSeeder, 
             ConversationProfilesSeeder profileSeeder, 
             ChatOptionsSeeder chatSeeder,
-            ActionSeeder actionSeeder,
+            ActionCategorySeeder actionCategorySeeder,
             ICurrentUserService currentUserService)
         {
             _aiSeeder = aiSeeder;
             _profileSeeder = profileSeeder;
             _chatSeeder = chatSeeder;
-            _actionSeeder = actionSeeder;
+            _actionCategorySeeder = actionCategorySeeder;
             _currentUserService = currentUserService;
         }
 
@@ -41,13 +41,13 @@ namespace API.Controllers
             await _aiSeeder.SeedAsync(profileName);
             await _profileSeeder.SeedAsync(profileName);
             await _chatSeeder.SeedAsync(profileName);
-            await _actionSeeder.SeedAsync(profileName);
+            await _actionCategorySeeder.SeedAsync(profileName);
 
             return Ok(new { Message = $"Seeding completed for profile: {profileName}" });
         }
 
-        [HttpPost("seed-actions")]
-        public async Task<IActionResult> SeedActions([FromBody] List<ActionSeeder.ActionSeedItem> items)
+        [HttpPost("seed-action-categories")]
+        public async Task<IActionResult> SeedActionCategories([FromBody] List<ActionCategorySeeder.ActionCategorySeedItem> items)
         {
             var profileName = _currentUserService.Profile;
             if (string.IsNullOrWhiteSpace(profileName))
@@ -55,9 +55,9 @@ namespace API.Controllers
                 return BadRequest("ai_agent_profile header is required.");
             }
 
-            await _actionSeeder.SeedAsync(profileName, items);
+            await _actionCategorySeeder.SeedAsync(profileName, items);
 
-            return Ok(new { Message = $"Action seeding completed for profile: {profileName}" });
+            return Ok(new { Message = $"Action category seeding completed for profile: {profileName}" });
         }
     }
 }

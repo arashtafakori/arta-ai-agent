@@ -21,8 +21,8 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
-            var indexKeysActionId = Builders<BsonDocument>.IndexKeys.Ascending("actionId");
-            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionId));
+            var indexKeysActionCategoryId = Builders<BsonDocument>.IndexKeys.Ascending("actionCategoryId");
+            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionCategoryId));
         }
 
         public async Task<ActionActivity?> GetByIdAsync(string id)
@@ -32,9 +32,9 @@ namespace Infrastructure.MongoDB.Repositories
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public async Task<IEnumerable<ActionActivity>> GetByActionIdAsync(string actionId)
+        public async Task<IEnumerable<ActionActivity>> GetByActionCategoryIdAsync(string actionCategoryId)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("actionId", actionId);
+            var filter = Builders<BsonDocument>.Filter.Eq("actionCategoryId", actionCategoryId);
             var docs = await _collection.Find(filter).ToListAsync();
             return docs.Select(MapToDomain);
         }
@@ -59,7 +59,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", activity.Id },
-                { "actionId", activity.ActionId },
+                { "actionCategoryId", activity.ActionCategoryId },
                 { "setup", activity.Setup != null ? (BsonValue)activity.Setup : BsonNull.Value },
                 { "chatOptionId", extracted.ChatOptionId != null ? (BsonValue)extracted.ChatOptionId : BsonNull.Value },
                 { "conversationProfileId", extracted.ConversationProfileId != null ? (BsonValue)extracted.ConversationProfileId : BsonNull.Value },
@@ -103,7 +103,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             return new ActionActivity(
                 id: doc["_id"].AsString,
-                actionId: doc["actionId"].AsString,
+                actionCategoryId: doc["actionCategoryId"].AsString,
                 targetCycleCount: doc.Contains("targetCycleCount") ? doc["targetCycleCount"].AsInt32 : 0,
                 isClosed: doc.Contains("isClosed") ? doc["isClosed"].AsBoolean : false,
                 setup: doc.Contains("setup") && !doc["setup"].IsBsonNull ? doc["setup"].AsString : null,

@@ -16,9 +16,9 @@ namespace Infrastructure.InMemory
             return Task.FromResult(_activities.FirstOrDefault(a => a.Id == id));
         }
 
-        public Task<IEnumerable<ActionActivity>> GetByActionIdAsync(string actionId)
+        public Task<IEnumerable<ActionActivity>> GetByActionCategoryIdAsync(string actionCategoryId)
         {
-            return Task.FromResult(_activities.Where(a => a.ActionId == actionId).AsEnumerable());
+            return Task.FromResult(_activities.Where(a => a.ActionCategoryId == actionCategoryId).AsEnumerable());
         }
 
         public Task<IEnumerable<ActionActivity>> GetByChatOptionIdAsync(string chatOptionId)
