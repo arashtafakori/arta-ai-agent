@@ -49,34 +49,34 @@ namespace API.Controllers
             return Ok();
         }
 
-        [HttpGet("{actionCategoryId}/setups")]
-        public async Task<IActionResult> ListSetups(string actionCategoryId)
+        [HttpGet("{actionCategoryId}/actions")]
+        public async Task<IActionResult> ListActions(string actionCategoryId)
         {
-            var setups = await _actionCategoryService.ListSetupsAsync(actionCategoryId);
-            return Ok(setups);
+            var actions = await _actionCategoryService.ListActionsAsync(actionCategoryId);
+            return Ok(actions);
         }
 
-        [HttpPost("{actionCategoryId}/setups")]
-        public async Task<IActionResult> CreateSetup(string actionCategoryId, [FromBody] UpsertActionSetupRequest request)
+        [HttpPost("{actionCategoryId}/actions")]
+        public async Task<IActionResult> CreateAction(string actionCategoryId, [FromBody] UpsertActionRequest request)
         {
             var objectsJson = StripNodePrompts(request.Nodes ?? request.Objects);
-            var setup = ActionSetup.Create(
+            var action = Domain.Action.Create(
                 actionCategoryId: actionCategoryId,
                 name: request.Name,
                 builtInValue: request.BuiltIn,
                 objects: objectsJson,
                 layouts: request.Layouts
             );
-            var created = await _actionCategoryService.CreateSetupAsync(setup);
+            var created = await _actionCategoryService.CreateActionAsync(action);
             return Ok(created);
         }
 
-        [HttpPatch("{actionCategoryId}/setups/{setupId}")]
-        public async Task<IActionResult> UpdateSetup(string actionCategoryId, string setupId, [FromBody] UpsertActionSetupRequest request)
+        [HttpPatch("{actionCategoryId}/actions/{actionId}")]
+        public async Task<IActionResult> UpdateAction(string actionCategoryId, string actionId, [FromBody] UpsertActionRequest request)
         {
             var objectsJson = StripNodePrompts(request.Nodes ?? request.Objects);
-            var setup = new ActionSetup(
-                id: setupId,
+            var action = new Domain.Action(
+                id: actionId,
                 actionCategoryId: actionCategoryId,
                 builtInValue: request.BuiltIn,
                 name: request.Name,
@@ -85,21 +85,21 @@ namespace API.Controllers
                 createdAt: request.CreatedAt ?? System.DateTime.UtcNow,
                 updatedAt: System.DateTime.UtcNow
             );
-            var updated = await _actionCategoryService.UpdateSetupAsync(setup);
+            var updated = await _actionCategoryService.UpdateActionAsync(action);
             return Ok(updated);
         }
 
-        [HttpPost("{actionCategoryId}/setups/{setupId}/duplicate")]
-        public async Task<IActionResult> DuplicateSetup(string actionCategoryId, string setupId, [FromBody] DuplicateSetupRequest request)
+        [HttpPost("{actionCategoryId}/actions/{actionId}/duplicate")]
+        public async Task<IActionResult> DuplicateAction(string actionCategoryId, string actionId, [FromBody] DuplicateActionRequest request)
         {
-            var duplicated = await _actionCategoryService.DuplicateSetupAsync(setupId, request.Name);
+            var duplicated = await _actionCategoryService.DuplicateActionAsync(actionId, request.Name);
             return Ok(duplicated);
         }
 
-        [HttpDelete("{actionCategoryId}/setups/{setupId}")]
-        public async Task<IActionResult> DeleteSetup(string actionCategoryId, string setupId)
+        [HttpDelete("{actionCategoryId}/actions/{actionId}")]
+        public async Task<IActionResult> DeleteAction(string actionCategoryId, string actionId)
         {
-            await _actionCategoryService.DeleteSetupAsync(setupId);
+            await _actionCategoryService.DeleteActionAsync(actionId);
             return Ok();
         }
 
@@ -124,22 +124,22 @@ namespace API.Controllers
             return Ok();
         }
 
-        [HttpGet("{actionCategoryId}/setups/{setupId}/history")]
-        public async Task<IActionResult> GetSetupHistory(string actionCategoryId, string setupId)
+        [HttpGet("{actionCategoryId}/actions/{actionId}/history")]
+        public async Task<IActionResult> GetActionHistory(string actionCategoryId, string actionId)
         {
-            var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.ActionSetup, setupId);
+            var history = await _chronicleClient.ListDraftsAsync(Domain.DomainObjectsNames.Action, actionId);
             return Ok(history.OrderByDescending(h => h.CreatedAt));
         }
 
-        [HttpDelete("{actionCategoryId}/setups/{setupId}/history")]
-        public async Task<IActionResult> DeleteSetupHistory(string actionCategoryId, string setupId)
+        [HttpDelete("{actionCategoryId}/actions/{actionId}/history")]
+        public async Task<IActionResult> DeleteActionHistory(string actionCategoryId, string actionId)
         {
-            await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.ActionSetup, setupId);
+            await _chronicleClient.DeleteDraftsAsync(Domain.DomainObjectsNames.Action, actionId);
             return Ok();
         }
 
-        [HttpDelete("{actionCategoryId}/setups/{setupId}/history/{draftId}")]
-        public async Task<IActionResult> DeleteSetupHistoryItem(string actionCategoryId, string setupId, string draftId)
+        [HttpDelete("{actionCategoryId}/actions/{actionId}/history/{draftId}")]
+        public async Task<IActionResult> DeleteActionHistoryItem(string actionCategoryId, string actionId, string draftId)
         {
             await _chronicleClient.DeleteDraftAsync(draftId);
             return Ok();
@@ -231,7 +231,7 @@ namespace API.Controllers
         public string? Setup { get; set; }
     }
 
-    public class UpsertActionSetupRequest
+    public class UpsertActionRequest
     {
         public string Name { get; set; } = default!;
         public bool BuiltIn { get; set; }
@@ -241,7 +241,7 @@ namespace API.Controllers
         public System.DateTime? CreatedAt { get; set; }
     }
 
-    public class DuplicateSetupRequest
+    public class DuplicateActionRequest
     {
         public string Name { get; set; } = default!;
     }

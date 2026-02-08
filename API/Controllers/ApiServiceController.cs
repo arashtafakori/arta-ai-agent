@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers
 {
     [ApiController]
-    [Route("api/action-setups/{actionSetupId}/api-services")]
+    [Route("api/actions/{actionId}/api-services")]
     public class ApiServicesController : ControllerBase
     {
         private readonly ApiServiceService _apiServiceService;
@@ -21,35 +21,35 @@ namespace API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> List(string actionSetupId)
+        public async Task<IActionResult> List(string actionId)
         {
-            var services = await _apiServiceService.ListByActionSetupIdAsync(actionSetupId);
+            var services = await _apiServiceService.ListByActionIdAsync(actionId);
             return Ok(services);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(string actionSetupId, [FromBody] UpsertApiServiceRequest request)
+        public async Task<IActionResult> Create(string actionId, [FromBody] UpsertApiServiceRequest request)
         {
-            var service = await _apiServiceService.CreateAsync(actionSetupId, request.Name, request.Description, request.BaseUrl);
+            var service = await _apiServiceService.CreateAsync(actionId, request.Name, request.Description, request.BaseUrl);
             return Ok(service);
         }
 
         [HttpPatch("{id}")]
-        public async Task<IActionResult> Update(string actionSetupId, string id, [FromBody] UpsertApiServiceRequest request)
+        public async Task<IActionResult> Update(string actionId, string id, [FromBody] UpsertApiServiceRequest request)
         {
             await _apiServiceService.UpdateAsync(id, request.Name, request.Description, request.BaseUrl);
             return Ok();
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(string actionSetupId, string id)
+        public async Task<IActionResult> Delete(string actionId, string id)
         {
             await _apiServiceService.DeleteAsync(id);
             return Ok();
         }
 
         [HttpGet("{id}/history")]
-        public async Task<IActionResult> GetHistory(string actionSetupId, string id)
+        public async Task<IActionResult> GetHistory(string actionId, string id)
         {
             var history = await _chronicleClient.ListDraftsAsync(DomainObjectsNames.ApiService, id);
             return Ok(history.OrderByDescending(h => h.CreatedAt));

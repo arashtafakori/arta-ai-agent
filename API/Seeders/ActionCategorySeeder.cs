@@ -1,5 +1,6 @@
 using Application.Actions;
 using Domain;
+using ActionEntity = Domain.Action;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System;
@@ -31,7 +32,7 @@ namespace API.Seeders
             if (string.Equals(repositoryType, "InMemory", StringComparison.OrdinalIgnoreCase)) return;
 
             var actionCategoryRepository = scope.ServiceProvider.GetRequiredService<IActionCategoryRepository>();
-            var setupRepository = scope.ServiceProvider.GetRequiredService<IActionSetupRepository>();
+            var actionRepository = scope.ServiceProvider.GetRequiredService<IActionRepository>();
             
             if (items == null)
             {
@@ -118,20 +119,20 @@ namespace API.Seeders
                     foreach (var setupSeed in setupsToCreate)
                     {
                         var normalized = NormalizeSetupSeed(setupSeed);
-                        var setup = ActionSetup.Create(
+                        var action = ActionEntity.Create(
                             actionCategoryId: actionCategory.Id,
                             name: setupSeed.Name ?? "Default",
                             builtInValue: setupSeed.BuiltIn ?? item.BuiltIn ?? true,
                             objects: normalized.ObjectsJson,
                             layouts: normalized.LayoutsJson
                         );
-                        await setupRepository.AddAsync(setup);
+                        await actionRepository.AddAsync(action);
                     }
                 }
             }
         }
 
-        private static List<ActionSetupSeed> NormalizeSetups(ActionCategorySeedItem item)
+        private static List<ActionSeed> NormalizeSetups(ActionCategorySeedItem item)
         {
             if (item.Setups != null)
             {
@@ -140,9 +141,9 @@ namespace API.Seeders
 
             if (item.Setup != null)
             {
-                return new List<ActionSetupSeed>
+                return new List<ActionSeed>
                 {
-                    new ActionSetupSeed
+                    new ActionSeed
                     {
                         Name = "Default",
                         BuiltIn = item.BuiltIn,
@@ -153,9 +154,9 @@ namespace API.Seeders
                 };
             }
 
-            return new List<ActionSetupSeed>
+            return new List<ActionSeed>
             {
-                new ActionSetupSeed
+                new ActionSeed
                 {
                     Name = "Default",
                     BuiltIn = item.BuiltIn
@@ -163,7 +164,7 @@ namespace API.Seeders
             };
         }
 
-        private static (string? ObjectsJson, string? LayoutsJson) NormalizeSetupSeed(ActionSetupSeed setupSeed)
+        private static (string? ObjectsJson, string? LayoutsJson) NormalizeSetupSeed(ActionSeed setupSeed)
         {
             var normalization = NormalizeObjects(setupSeed);
             var objectsJson = normalization.Objects.Count > 0
@@ -175,7 +176,7 @@ namespace API.Seeders
         }
 
         private static (List<ActionWorkflowObject> Objects, Dictionary<string, string> IdMap, string? RootWorkflowId)
-            NormalizeObjects(ActionSetupSeed setupSeed)
+            NormalizeObjects(ActionSeed setupSeed)
         {
             var objects = setupSeed.Nodes ?? setupSeed.Objects;
             if ((objects == null || objects.Count == 0) && setupSeed.Steps != null && setupSeed.Steps.Count > 0)
@@ -559,11 +560,11 @@ namespace API.Seeders
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public bool? BuiltIn { get; set; }
-            public List<ActionSetupSeed>? Setups { get; set; }
-            public ActionSetupSeed? Setup { get; set; }
+            public List<ActionSeed>? Setups { get; set; }
+            public ActionSeed? Setup { get; set; }
         }
 
-        public class ActionSetupSeed
+        public class ActionSeed
         {
             public string? Name { get; set; }
             public bool? BuiltIn { get; set; }

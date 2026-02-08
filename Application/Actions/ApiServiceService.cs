@@ -23,24 +23,24 @@ namespace Application.Actions
             _localizer = localizer;
         }
 
-        public async Task<IEnumerable<ApiService>> ListByActionSetupIdAsync(string actionSetupId)
+        public async Task<IEnumerable<ApiService>> ListByActionIdAsync(string actionId)
         {
-            return await _apiServiceRepository.GetByActionSetupIdAsync(actionSetupId);
+            return await _apiServiceRepository.GetByActionIdAsync(actionId);
         }
 
-        public async Task<ApiService> CreateAsync(string actionSetupId, string name, string? description, string baseUrl)
+        public async Task<ApiService> CreateAsync(string actionId, string name, string? description, string baseUrl)
         {
-            var existing = await _apiServiceRepository.GetByActionSetupIdAsync(actionSetupId);
+            var existing = await _apiServiceRepository.GetByActionIdAsync(actionId);
             if (existing.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Api service name must be unique per action setup");
+                throw new ApplicationValidationException("Api service name must be unique per action");
             }
             if (existing.Any(s => string.Equals(s.BaseUrl, baseUrl, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Api service base URL must be unique per action setup");
+                throw new ApplicationValidationException("Api service base URL must be unique per action");
             }
 
-            var service = ApiService.Create(actionSetupId, name, description, baseUrl);
+            var service = ApiService.Create(actionId, name, description, baseUrl);
             await _apiServiceRepository.AddAsync(service);
 
             var json = SerializeSnapshot(service);
@@ -55,14 +55,14 @@ namespace Application.Actions
             var service = await _apiServiceRepository.GetByIdAsync(id);
             if (service == null) throw new EntityNotFoundApplicationException("Api service not found");
 
-            var existing = await _apiServiceRepository.GetByActionSetupIdAsync(service.ActionSetupId);
+            var existing = await _apiServiceRepository.GetByActionIdAsync(service.ActionId);
             if (existing.Any(s => s.Id != id && string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Api service name must be unique per action setup");
+                throw new ApplicationValidationException("Api service name must be unique per action");
             }
             if (existing.Any(s => s.Id != id && string.Equals(s.BaseUrl, baseUrl, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Api service base URL must be unique per action setup");
+                throw new ApplicationValidationException("Api service base URL must be unique per action");
             }
 
             service.Update(name, description, baseUrl);
@@ -90,7 +90,7 @@ namespace Application.Actions
             var payload = new Dictionary<string, object?>
             {
                 ["id"] = service.Id,
-                ["actionSetupId"] = service.ActionSetupId,
+                ["actionId"] = service.ActionId,
                 ["name"] = service.Name,
                 ["description"] = service.Description,
                 ["baseUrl"] = service.BaseUrl,

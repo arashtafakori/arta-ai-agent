@@ -1,5 +1,6 @@
 using Application.Actions;
 using Domain;
+using ActionEntity = Domain.Action;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -54,7 +55,7 @@ namespace API.Seeders
             }
 
             var actionCategoryRepository = scope.ServiceProvider.GetRequiredService<IActionCategoryRepository>();
-            var setupRepository = scope.ServiceProvider.GetRequiredService<IActionSetupRepository>();
+            var actionRepository = scope.ServiceProvider.GetRequiredService<IActionRepository>();
             var apiServiceRepository = scope.ServiceProvider.GetRequiredService<IApiServiceRepository>();
             var apiEndpointRepository = scope.ServiceProvider.GetRequiredService<IApiEndpointRepository>();
 
@@ -64,26 +65,26 @@ namespace API.Seeders
                 return;
             }
 
-            var setups = new List<ActionSetup>();
+            var actions = new List<ActionEntity>();
             foreach (var actionCategory in actionCategories)
             {
-                var actionCategorySetups = await setupRepository.GetByActionCategoryIdAsync(actionCategory.Id);
-                setups.AddRange(actionCategorySetups);
+                var actionCategoryActions = await actionRepository.GetByActionCategoryIdAsync(actionCategory.Id);
+                actions.AddRange(actionCategoryActions);
             }
 
-            var builtInSetups = setups.Where(s => s.BuiltIn).ToList();
-            if (builtInSetups.Count == 0)
+            var builtInActions = actions.Where(s => s.BuiltIn).ToList();
+            if (builtInActions.Count == 0)
             {
                 return;
             }
 
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
-            foreach (var setup in builtInSetups)
+            foreach (var action in builtInActions)
             {
                 if (stoppingToken.IsCancellationRequested) break;
 
-                var existingServices = (await apiServiceRepository.GetByActionSetupIdAsync(setup.Id)).ToList();
+                var existingServices = (await apiServiceRepository.GetByActionIdAsync(action.Id)).ToList();
 
                 foreach (var file in files)
                 {
@@ -112,7 +113,7 @@ namespace API.Seeders
 
                     if (service == null)
                     {
-                        service = ApiService.Create(setup.Id, seed.Name, seed.Description, seed.BaseUrl);
+                        service = ApiService.Create(action.Id, seed.Name, seed.Description, seed.BaseUrl);
                         await apiServiceRepository.AddAsync(service);
                         existingServices.Add(service);
                     }

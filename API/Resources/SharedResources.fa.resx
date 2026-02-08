@@ -138,17 +138,8 @@
   <data name="ActionDeleted" xml:space="preserve">
     <value>اکشن حذف شد</value>
   </data>
-  <data name="ActionSetupCreated" xml:space="preserve">
-    <value>تنظیمات اکشن ایجاد شد</value>
-  </data>
-  <data name="ActionSetupUpdated" xml:space="preserve">
-    <value>تنظیمات اکشن بروزرسانی شد</value>
-  </data>
-  <data name="ActionSetupDeleted" xml:space="preserve">
-    <value>تنظیمات اکشن حذف شد</value>
-  </data>
-  <data name="ActionSetupDuplicated" xml:space="preserve">
-    <value>تنظیمات اکشن کپی شد</value>
+  <data name="ActionDuplicated" xml:space="preserve">
+    <value>اکشن کپی شد</value>
   </data>
   <data name="ApiServiceCreated" xml:space="preserve">
     <value>سرویس API ایجاد شد</value>

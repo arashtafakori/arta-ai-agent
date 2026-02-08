@@ -15,9 +15,9 @@ namespace Infrastructure.InMemory.Repositories
             return Task.FromResult(_services.FirstOrDefault(s => s.Id == id));
         }
 
-        public Task<IEnumerable<ApiService>> GetByActionSetupIdAsync(string actionSetupId)
+        public Task<IEnumerable<ApiService>> GetByActionIdAsync(string actionId)
         {
-            return Task.FromResult(_services.Where(s => s.ActionSetupId == actionSetupId));
+            return Task.FromResult(_services.Where(s => s.ActionId == actionId));
         }
 
         public Task AddAsync(ApiService service)

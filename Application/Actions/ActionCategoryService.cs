@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Application.Actions;
 using Domain;
+using ActionEntity = Domain.Action;
 using Artasoft.Utils.Application;
 
 namespace Application.Actions
@@ -11,7 +12,7 @@ namespace Application.Actions
     public class ActionCategoryService
     {
         private readonly IActionCategoryRepository _actionCategoryRepository;
-        private readonly IActionSetupRepository _setupRepository;
+        private readonly IActionRepository _actionRepository;
         private readonly IActionActivityRepository _activityRepository;
         private readonly IActionActivityLogRepository _logRepository;
         private readonly IActionActivityReportRepository _reportRepository;
@@ -23,7 +24,7 @@ namespace Application.Actions
 
         public ActionCategoryService(
             IActionCategoryRepository actionCategoryRepository,
-            IActionSetupRepository setupRepository,
+            IActionRepository actionRepository,
             IActionActivityRepository activityRepository,
             IActionActivityLogRepository logRepository,
             IActionActivityReportRepository reportRepository,
@@ -34,7 +35,7 @@ namespace Application.Actions
             Microsoft.Extensions.Localization.IStringLocalizer<SharedResources> localizer)
         {
             _actionCategoryRepository = actionCategoryRepository;
-            _setupRepository = setupRepository;
+            _actionRepository = actionRepository;
             _activityRepository = activityRepository;
             _logRepository = logRepository;
             _reportRepository = reportRepository;
@@ -61,20 +62,20 @@ namespace Application.Actions
             var actionCategory = Domain.ActionCategory.Create(name, description, builtIn: false);
             await _actionCategoryRepository.AddAsync(actionCategory);
 
-            var defaultSetup = ActionSetup.Create(
+            var defaultAction = ActionEntity.Create(
                 actionCategoryId: actionCategory.Id,
                 name: "Default",
                 builtInValue: true
             );
-            await _setupRepository.AddAsync(defaultSetup);
+            await _actionRepository.AddAsync(defaultAction);
 
             var actionCategoryJson = SerializeActionCategorySnapshot(actionCategory);
             var actionCategoryEnhanced = AddAction(actionCategoryJson, _localizer["ActionCategoryCreated"]);
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionCategory, actionCategory.Id, actionCategoryEnhanced);
 
-            var setupJson = SerializeSetupSnapshot(defaultSetup);
-            var setupEnhanced = AddAction(setupJson, _localizer["ActionSetupCreated"]);
-            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, defaultSetup.Id, setupEnhanced);
+            var actionJson = SerializeActionSnapshot(defaultAction);
+            var actionEnhanced = AddAction(actionJson, _localizer["ActionCreated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, defaultAction.Id, actionEnhanced);
 
             return actionCategory;
         }
@@ -116,13 +117,13 @@ namespace Application.Actions
                 await _activityRepository.DeleteAsync(activity.Id);
             }
 
-            var setups = await _setupRepository.GetByActionCategoryIdAsync(actionCategoryId);
-            foreach (var setup in setups)
+            var actions = await _actionRepository.GetByActionCategoryIdAsync(actionCategoryId);
+            foreach (var action in actions)
             {
-                await _setupRepository.DeleteAsync(setup.Id);
-                var setupJson = SerializeSetupSnapshot(setup, deleted: true);
-                var setupEnhanced = AddAction(setupJson, _localizer["ActionSetupDeleted"]);
-                _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, setupEnhanced);
+                await _actionRepository.DeleteAsync(action.Id);
+                var actionJson = SerializeActionSnapshot(action, deleted: true);
+                var actionEnhanced = AddAction(actionJson, _localizer["ActionDeleted"]);
+                _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, actionEnhanced);
             }
 
             await _actionCategoryRepository.DeleteAsync(actionCategoryId);
@@ -132,88 +133,88 @@ namespace Application.Actions
             _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionCategory, actionCategory.Id, enhanced);
         }
 
-        public async Task<IEnumerable<ActionSetup>> ListSetupsAsync(string actionCategoryId)
+        public async Task<IEnumerable<ActionEntity>> ListActionsAsync(string actionCategoryId)
         {
-            return await _setupRepository.GetByActionCategoryIdAsync(actionCategoryId);
+            return await _actionRepository.GetByActionCategoryIdAsync(actionCategoryId);
         }
 
-        public async Task<ActionSetup> CreateSetupAsync(ActionSetup setup)
+        public async Task<ActionEntity> CreateActionAsync(ActionEntity action)
         {
-            var existing = await _setupRepository.GetByActionCategoryIdAsync(setup.ActionCategoryId);
-            if (existing.Any(s => string.Equals(s.Name, setup.Name, StringComparison.OrdinalIgnoreCase)))
+            var existing = await _actionRepository.GetByActionCategoryIdAsync(action.ActionCategoryId);
+            if (existing.Any(s => string.Equals(s.Name, action.Name, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Setup name must be unique per action category");
+                throw new ApplicationValidationException("Action name must be unique per action category");
             }
 
-            await _setupRepository.AddAsync(setup);
+            await _actionRepository.AddAsync(action);
 
-            var json = SerializeSetupSnapshot(setup);
-            var enhanced = AddAction(json, _localizer["ActionSetupCreated"]);
-            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, enhanced);
+            var json = SerializeActionSnapshot(action);
+            var enhanced = AddAction(json, _localizer["ActionCreated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, enhanced);
 
-            return setup;
+            return action;
         }
 
-        public async Task<ActionSetup> UpdateSetupAsync(ActionSetup setup)
+        public async Task<ActionEntity> UpdateActionAsync(ActionEntity action)
         {
-            var current = await _setupRepository.GetByIdAsync(setup.Id);
-            if (current == null) throw new EntityNotFoundApplicationException("Action setup not found");
+            var current = await _actionRepository.GetByIdAsync(action.Id);
+            if (current == null) throw new EntityNotFoundApplicationException("Action not found");
 
-            var existing = await _setupRepository.GetByActionCategoryIdAsync(setup.ActionCategoryId);
-            if (existing.Any(s => s.Id != setup.Id && string.Equals(s.Name, setup.Name, StringComparison.OrdinalIgnoreCase)))
+            var existing = await _actionRepository.GetByActionCategoryIdAsync(action.ActionCategoryId);
+            if (existing.Any(s => s.Id != action.Id && string.Equals(s.Name, action.Name, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Setup name must be unique per action category");
+                throw new ApplicationValidationException("Action name must be unique per action category");
             }
 
-            await _setupRepository.UpdateAsync(setup);
+            await _actionRepository.UpdateAsync(action);
 
-            var json = SerializeSetupSnapshot(setup);
-            var enhanced = AddAction(json, _localizer["ActionSetupUpdated"]);
-            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, enhanced);
+            var json = SerializeActionSnapshot(action);
+            var enhanced = AddAction(json, _localizer["ActionUpdated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, enhanced);
 
-            return setup;
+            return action;
         }
 
-        public async Task<ActionSetup> DuplicateSetupAsync(string setupId, string newName)
+        public async Task<ActionEntity> DuplicateActionAsync(string actionId, string newName)
         {
-            var setup = await _setupRepository.GetByIdAsync(setupId);
-            if (setup == null) throw new EntityNotFoundApplicationException("Action setup not found");
+            var action = await _actionRepository.GetByIdAsync(actionId);
+            if (action == null) throw new EntityNotFoundApplicationException("Action not found");
 
-            var existing = await _setupRepository.GetByActionCategoryIdAsync(setup.ActionCategoryId);
+            var existing = await _actionRepository.GetByActionCategoryIdAsync(action.ActionCategoryId);
             if (existing.Any(s => string.Equals(s.Name, newName, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ApplicationValidationException("Setup name must be unique per action category");
+                throw new ApplicationValidationException("Action name must be unique per action category");
             }
 
-            var copy = ActionSetup.Create(
-                actionCategoryId: setup.ActionCategoryId,
+            var copy = ActionEntity.Create(
+                actionCategoryId: action.ActionCategoryId,
                 name: newName,
                 builtInValue: false,
-                objects: setup.Objects,
-                layouts: setup.Layouts
+                objects: action.Objects,
+                layouts: action.Layouts
             );
-            await _setupRepository.AddAsync(copy);
+            await _actionRepository.AddAsync(copy);
 
-            var json = SerializeSetupSnapshot(copy);
-            var enhanced = AddAction(json, _localizer["ActionSetupDuplicated"]);
-            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, copy.Id, enhanced);
+            var json = SerializeActionSnapshot(copy);
+            var enhanced = AddAction(json, _localizer["ActionDuplicated"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, copy.Id, enhanced);
 
             return copy;
         }
 
-        public async Task DeleteSetupAsync(string setupId)
+        public async Task DeleteActionAsync(string actionId)
         {
-            var setup = await _setupRepository.GetByIdAsync(setupId);
-            if (setup == null) return;
-            if (setup.BuiltIn)
+            var action = await _actionRepository.GetByIdAsync(actionId);
+            if (action == null) return;
+            if (action.BuiltIn)
             {
-                throw new ApplicationValidationException("Cannot delete a builtIn setup");
+                throw new ApplicationValidationException("Cannot delete a builtIn action");
             }
-            await _setupRepository.DeleteAsync(setupId);
+            await _actionRepository.DeleteAsync(actionId);
 
-            var json = SerializeSetupSnapshot(setup, deleted: true);
-            var enhanced = AddAction(json, _localizer["ActionSetupDeleted"]);
-            _ = _chronicleClient.DraftAsync(DomainObjectsNames.ActionSetup, setup.Id, enhanced);
+            var json = SerializeActionSnapshot(action, deleted: true);
+            var enhanced = AddAction(json, _localizer["ActionDeleted"]);
+            _ = _chronicleClient.DraftAsync(DomainObjectsNames.Action, action.Id, enhanced);
         }
 
         public async Task<IEnumerable<ActionActivity>> ListActivitiesAsync(string actionCategoryId)
@@ -396,16 +397,16 @@ namespace Application.Actions
             return System.Text.Json.JsonSerializer.Serialize(payload);
         }
 
-        private static string SerializeSetupSnapshot(ActionSetup setup, bool deleted = false)
+        private static string SerializeActionSnapshot(ActionEntity action, bool deleted = false)
         {
             var payload = new Dictionary<string, object?>
             {
-                ["id"] = setup.Id,
-                ["actionCategoryId"] = setup.ActionCategoryId,
-                ["name"] = setup.Name,
-                ["builtIn"] = setup.BuiltIn,
-                ["objects"] = setup.Objects,
-                ["layouts"] = setup.Layouts
+                ["id"] = action.Id,
+                ["actionCategoryId"] = action.ActionCategoryId,
+                ["name"] = action.Name,
+                ["builtIn"] = action.BuiltIn,
+                ["objects"] = action.Objects,
+                ["layouts"] = action.Layouts
             };
             if (deleted)
             {

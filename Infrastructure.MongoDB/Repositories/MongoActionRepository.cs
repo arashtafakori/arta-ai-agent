@@ -8,13 +8,13 @@ using System.Threading.Tasks;
 
 namespace Infrastructure.MongoDB.Repositories
 {
-    public class MongoActionSetupRepository : MongoRepositoryBase, IActionSetupRepository
+    public class MongoActionRepository : MongoRepositoryBase, IActionRepository
     {
         private readonly IMongoCollection<BsonDocument> _collection;
 
-        public MongoActionSetupRepository(string connectionString) : base(connectionString)
+        public MongoActionRepository(string connectionString) : base(connectionString)
         {
-            _collection = _database.GetCollection<BsonDocument>("action_setups");
+            _collection = _database.GetCollection<BsonDocument>("actions");
             EnsureIndexes();
         }
 
@@ -28,45 +28,45 @@ namespace Infrastructure.MongoDB.Repositories
             _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(uniqueKeys, uniqueOptions));
         }
 
-        public async Task<ActionSetup?> GetByIdAsync(string id)
+        public async Task<Domain.Action?> GetByIdAsync(string id)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
             var doc = await _collection.Find(filter).FirstOrDefaultAsync();
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public async Task<IEnumerable<ActionSetup>> GetByActionCategoryIdAsync(string actionCategoryId)
+        public async Task<IEnumerable<Domain.Action>> GetByActionCategoryIdAsync(string actionCategoryId)
         {
             var filter = Builders<BsonDocument>.Filter.Eq("actionCategoryId", actionCategoryId);
             var docs = await _collection.Find(filter).ToListAsync();
             return docs.Select(MapToDomain);
         }
 
-        public async Task AddAsync(ActionSetup setup)
+        public async Task AddAsync(Domain.Action action)
         {
             var doc = new BsonDocument
             {
-                { "_id", setup.Id },
-                { "actionCategoryId", setup.ActionCategoryId },
-                { "builtIn", setup.BuiltIn },
-                { "name", setup.Name },
-                { "objects", setup.Objects != null ? (BsonValue)setup.Objects : BsonNull.Value },
-                { "layouts", setup.Layouts != null ? (BsonValue)setup.Layouts : BsonNull.Value },
-                { "createdAt", setup.CreatedAt },
-                { "updatedAt", setup.UpdatedAt }
+                { "_id", action.Id },
+                { "actionCategoryId", action.ActionCategoryId },
+                { "builtIn", action.BuiltIn },
+                { "name", action.Name },
+                { "objects", action.Objects != null ? (BsonValue)action.Objects : BsonNull.Value },
+                { "layouts", action.Layouts != null ? (BsonValue)action.Layouts : BsonNull.Value },
+                { "createdAt", action.CreatedAt },
+                { "updatedAt", action.UpdatedAt }
             };
             await _collection.InsertOneAsync(doc);
         }
 
-        public async Task UpdateAsync(ActionSetup setup)
+        public async Task UpdateAsync(Domain.Action action)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("_id", setup.Id);
+            var filter = Builders<BsonDocument>.Filter.Eq("_id", action.Id);
             var update = Builders<BsonDocument>.Update
-                .Set("builtIn", setup.BuiltIn)
-                .Set("name", setup.Name)
-                .Set("objects", setup.Objects != null ? (BsonValue)setup.Objects : BsonNull.Value)
-                .Set("layouts", setup.Layouts != null ? (BsonValue)setup.Layouts : BsonNull.Value)
-                .Set("updatedAt", setup.UpdatedAt);
+                .Set("builtIn", action.BuiltIn)
+                .Set("name", action.Name)
+                .Set("objects", action.Objects != null ? (BsonValue)action.Objects : BsonNull.Value)
+                .Set("layouts", action.Layouts != null ? (BsonValue)action.Layouts : BsonNull.Value)
+                .Set("updatedAt", action.UpdatedAt);
             await _collection.UpdateOneAsync(filter, update);
         }
 
@@ -76,9 +76,9 @@ namespace Infrastructure.MongoDB.Repositories
             await _collection.DeleteOneAsync(filter);
         }
 
-        private static ActionSetup MapToDomain(BsonDocument doc)
+        private static Domain.Action MapToDomain(BsonDocument doc)
         {
-            return new ActionSetup(
+            return new Domain.Action(
                 id: doc["_id"].AsString,
                 actionCategoryId: doc["actionCategoryId"].AsString,
                 builtInValue: doc.Contains("builtIn") && doc["builtIn"].IsBoolean ? doc["builtIn"].AsBoolean : false,

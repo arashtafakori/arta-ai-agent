@@ -6,7 +6,7 @@ namespace Domain
     public class ApiService
     {
         public string Id { get; }
-        public string ActionSetupId { get; }
+        public string ActionId { get; }
         public string Name { get; private set; }
         public string? Description { get; private set; }
         public string BaseUrl { get; private set; }
@@ -15,7 +15,7 @@ namespace Domain
 
         public ApiService(
             string id,
-            string actionSetupId,
+            string actionId,
             string name,
             string? description,
             string baseUrl,
@@ -23,7 +23,7 @@ namespace Domain
             DateTime updatedAt)
         {
             Id = id;
-            ActionSetupId = actionSetupId;
+            ActionId = actionId;
             Name = name;
             Description = description;
             BaseUrl = baseUrl;
@@ -32,7 +32,7 @@ namespace Domain
         }
 
         public static ApiService Create(
-            string actionSetupId,
+            string actionId,
             string name,
             string? description,
             string baseUrl)
@@ -40,7 +40,7 @@ namespace Domain
             var now = DateTime.UtcNow;
             return new ApiService(
                 id: NanoId.NewNanoId(),
-                actionSetupId: actionSetupId,
+                actionId: actionId,
                 name: name,
                 description: description,
                 baseUrl: baseUrl,

@@ -13,12 +13,12 @@ namespace Application.Actions
         Task DeleteAsync(string id);
     }
 
-    public interface IActionSetupRepository
+    public interface IActionRepository
     {
-        Task<ActionSetup?> GetByIdAsync(string id);
-        Task<IEnumerable<ActionSetup>> GetByActionCategoryIdAsync(string actionCategoryId);
-        Task AddAsync(ActionSetup setup);
-        Task UpdateAsync(ActionSetup setup);
+        Task<Domain.Action?> GetByIdAsync(string id);
+        Task<IEnumerable<Domain.Action>> GetByActionCategoryIdAsync(string actionCategoryId);
+        Task AddAsync(Domain.Action action);
+        Task UpdateAsync(Domain.Action action);
         Task DeleteAsync(string id);
     }
 
@@ -51,7 +51,7 @@ namespace Application.Actions
     public interface IApiServiceRepository
     {
         Task<ApiService?> GetByIdAsync(string id);
-        Task<IEnumerable<ApiService>> GetByActionSetupIdAsync(string actionSetupId);
+        Task<IEnumerable<ApiService>> GetByActionIdAsync(string actionId);
         Task AddAsync(ApiService service);
         Task UpdateAsync(ApiService service);
         Task DeleteAsync(string id);

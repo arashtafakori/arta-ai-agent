@@ -20,14 +20,14 @@ namespace Infrastructure.MongoDB.Repositories
 
         protected override void EnsureIndexes()
         {
-            var indexKeysActionSetupId = Builders<BsonDocument>.IndexKeys.Ascending("actionSetupId");
-            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionSetupId));
+            var indexKeysActionId = Builders<BsonDocument>.IndexKeys.Ascending("actionId");
+            _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(indexKeysActionId));
 
-            var uniqueKeys = Builders<BsonDocument>.IndexKeys.Ascending("actionSetupId").Ascending("name");
+            var uniqueKeys = Builders<BsonDocument>.IndexKeys.Ascending("actionId").Ascending("name");
             var uniqueOptions = new CreateIndexOptions { Unique = true };
             _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(uniqueKeys, uniqueOptions));
 
-            var uniqueBaseUrl = Builders<BsonDocument>.IndexKeys.Ascending("actionSetupId").Ascending("baseUrl");
+            var uniqueBaseUrl = Builders<BsonDocument>.IndexKeys.Ascending("actionId").Ascending("baseUrl");
             _collection.Indexes.CreateOne(new CreateIndexModel<BsonDocument>(uniqueBaseUrl, uniqueOptions));
         }
 
@@ -38,9 +38,9 @@ namespace Infrastructure.MongoDB.Repositories
             return doc == null ? null : MapToDomain(doc);
         }
 
-        public async Task<IEnumerable<ApiService>> GetByActionSetupIdAsync(string actionSetupId)
+        public async Task<IEnumerable<ApiService>> GetByActionIdAsync(string actionId)
         {
-            var filter = Builders<BsonDocument>.Filter.Eq("actionSetupId", actionSetupId);
+            var filter = Builders<BsonDocument>.Filter.Eq("actionId", actionId);
             var docs = await _collection.Find(filter).ToListAsync();
             return docs.Select(MapToDomain);
         }
@@ -50,7 +50,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", service.Id },
-                { "actionSetupId", service.ActionSetupId },
+                { "actionId", service.ActionId },
                 { "name", service.Name },
                 { "description", service.Description != null ? (BsonValue)service.Description : BsonNull.Value },
                 { "baseUrl", service.BaseUrl },
@@ -81,7 +81,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             return new ApiService(
                 id: doc["_id"].AsString,
-                actionSetupId: doc["actionSetupId"].AsString,
+                actionId: doc["actionId"].AsString,
                 name: doc["name"].AsString,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
                 baseUrl: doc["baseUrl"].AsString,

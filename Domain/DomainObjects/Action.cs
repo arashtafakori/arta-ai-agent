@@ -3,7 +3,7 @@ using Artasoft.Utils.Domain;
 
 namespace Domain
 {
-    public class ActionSetup
+    public class Action
     {
         public string Id { get; }
         public string ActionCategoryId { get; }
@@ -14,7 +14,7 @@ namespace Domain
         public DateTime CreatedAt { get; }
         public DateTime UpdatedAt { get; private set; }
 
-        public ActionSetup(
+        public Action(
             string id,
             string actionCategoryId,
             bool builtInValue,
@@ -34,7 +34,7 @@ namespace Domain
             UpdatedAt = updatedAt;
         }
 
-        public static ActionSetup Create(
+        public static Action Create(
             string actionCategoryId,
             string name,
             bool builtInValue = false,
@@ -42,7 +42,7 @@ namespace Domain
             string? layouts = null)
         {
             var now = DateTime.UtcNow;
-            return new ActionSetup(
+            return new Action(
                 id: NanoId.NewNanoId(),
                 actionCategoryId: actionCategoryId,
                 builtInValue: builtInValue,
