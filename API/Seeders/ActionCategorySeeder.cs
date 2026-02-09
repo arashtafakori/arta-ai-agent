@@ -221,10 +221,10 @@ namespace API.Seeders
 
         private static ActionWorkflowObject? EnsureRootWorkflow(List<ActionWorkflowObject> objects)
         {
-            var root = objects.FirstOrDefault(o => o.IsWorkflow && o.IsRoot);
+            var root = objects.FirstOrDefault(o => o.IsWorkflow && o.IsMain);
             if (root != null)
             {
-                root.IsRoot = true;
+                root.IsMain = true;
                 return root;
             }
 
@@ -232,7 +232,7 @@ namespace API.Seeders
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 Type = "workflow_node",
-                IsRoot = true,
+                IsMain = true,
                 Name = "Main",
                 MaxAttempts = 1,
                 Properties = new Dictionary<string, object?>(),
@@ -263,7 +263,7 @@ namespace API.Seeders
             {
                 Id = Artasoft.Utils.Domain.NanoId.NewNanoId(),
                 Type = "workflow_node",
-                IsRoot = true,
+                IsMain = true,
                 Name = "Main",
                 MaxAttempts = 1,
                 Properties = new Dictionary<string, object?>(),
@@ -578,7 +578,7 @@ namespace API.Seeders
         {
             public string? Id { get; set; }
             public string Type { get; set; } = "step_node";
-            public bool IsRoot { get; set; }
+            public bool IsMain { get; set; }
             public string Name { get; set; } = default!;
             public string? Functionality { get; set; }
             [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

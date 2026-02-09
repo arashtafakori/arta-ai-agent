@@ -10,7 +10,7 @@
         {
           "id": "a1",
           "type": "workflow_node",
-          "isRoot": true,
+          "isMain": true,
           "name": "Main",
           "maxAttempts": 1,
           "properties": {},
@@ -92,7 +92,7 @@
             {
               "id": "a10",
               "type": "workflow_node",
-              "isRoot": false,
+              "isMain": false,
               "name": "Check the video content",
               "ifSucceeded": "End successfully",
               "ifFailed": "Step: {7}",
