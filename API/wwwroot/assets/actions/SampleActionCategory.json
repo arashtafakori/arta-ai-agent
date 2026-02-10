@@ -2,7 +2,7 @@
   "name": "Sample",
   "description": "",
   "builtIn": false,
-  "setups": [
+  "objects": [
     {
       "name": "Default",
       "builtIn": false,

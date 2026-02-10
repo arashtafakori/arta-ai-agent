@@ -71,7 +71,7 @@ namespace API.Seeders
                                 Name = actionCategoryFile.Name,
                                 Description = actionCategoryFile.Description,
                                 BuiltIn = actionCategoryFile.BuiltIn,
-                                Setups = actionCategoryFile.Setups,
+                                Objects = actionCategoryFile.Objects,
                                 Setup = actionCategoryFile.Setup
                             });
                         }
@@ -115,8 +115,8 @@ namespace API.Seeders
                     );
                     await actionCategoryRepository.AddAsync(actionCategory);
 
-                    var setupsToCreate = NormalizeSetups(item);
-                    foreach (var setupSeed in setupsToCreate)
+                    var objectsToCreate = NormalizeObjects(item);
+                    foreach (var setupSeed in objectsToCreate)
                     {
                         var normalized = NormalizeSetupSeed(setupSeed);
                         var action = ActionEntity.Create(
@@ -132,11 +132,11 @@ namespace API.Seeders
             }
         }
 
-        private static List<ActionSeed> NormalizeSetups(ActionCategorySeedItem item)
+        private static List<ActionSeed> NormalizeObjects(ActionCategorySeedItem item)
         {
-            if (item.Setups != null)
+            if (item.Objects != null)
             {
-                return item.Setups;
+                return item.Objects;
             }
 
             if (item.Setup != null)
@@ -560,7 +560,7 @@ namespace API.Seeders
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public bool? BuiltIn { get; set; }
-            public List<ActionSeed>? Setups { get; set; }
+            public List<ActionSeed>? Objects { get; set; }
             public ActionSeed? Setup { get; set; }
         }
 
