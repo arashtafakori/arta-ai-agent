@@ -1,10 +1,13 @@
 {
-  "name": "Sample",
-  "description": "",
-  "builtIn": false,
-  "objects": [
+  "action-category": {
+    "name": "Sample",
+    "description": "",
+    "builtIn": false
+  },
+  "actions": [
     {
       "name": "Default",
+      "description": "",
       "builtIn": false,
       "nodes": [
         {
@@ -13,7 +16,7 @@
           "isMain": true,
           "name": "Main",
           "maxAttempts": 1,
-          "properties": {},
+          "properties": [ "p1"],
           "nodes": [
             {
               "id": "a2",
@@ -32,7 +35,7 @@
               "name": "Check the user",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {}
+              "properties": ""
             },
             {
               "id": "a5",
@@ -43,7 +46,7 @@
               "ifFailed": "Exit with failure",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {}
+              "properties": ""
             },
             {
               "id": "a6",
@@ -54,7 +57,7 @@
               "ifFailed": "Exit with failure",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {}
+              "properties": ""
             },
             {
               "id": "a7",
@@ -65,7 +68,7 @@
               "ifFailed": "Re-start the workflow",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {}
+              "properties": ""
             },
             {
               "id": "a8",
@@ -76,7 +79,7 @@
               "ifFailed": "Exit with failure",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {}
+              "properties": ""
             },
             {
               "id": "a9",
@@ -87,7 +90,7 @@
               "ifFailed": "Step: {a7}",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {}
+              "properties": ""
             },
             {
               "id": "a10",
@@ -98,7 +101,7 @@
               "ifFailed": "Step: {7}",
               "mainStep": false,
               "maxAttempts": 3,
-              "properties": {},
+              "properties": "",
               "nodes": [
                 {
                   "id": "a11",
@@ -119,7 +122,7 @@
                   "ifFailed": "Step: {a14}",
                   "mainStep": false,
                   "maxAttempts": 3,
-                  "properties": {}
+                  "properties": ""
                 },
                 {
                   "id": "a14",
@@ -130,7 +133,7 @@
                   "ifFailed": "Exit with failure",
                   "mainStep": false,
                   "maxAttempts": 3,
-                  "properties": {}
+                  "properties": ""
                 },
                 {
                   "id": "a14",
@@ -141,11 +144,33 @@
                   "ifFailed": "Exit with failure",
                   "mainStep": false,
                   "maxAttempts": 3,
-                  "properties": {}
+                  "properties": ""
                 }
               ]
             }
           ]
+        }
+      ],
+      "properties": [
+        {
+          "id": "p1",
+          "aiAgent": {
+            "prompt": "",
+            "configuration": {
+              "providerAndModel": {
+                "ProviderId": "",
+                "ModelId": ""
+              },
+              "chatOption": {
+                "chatOptionId": "",
+                "chatOptionSetup": ""
+              },
+              "conversationProfile": {
+                "conversationProfileId": "",
+                "conversationProfileSetup": ""
+              }
+            }
+          }
         }
       ]
     }

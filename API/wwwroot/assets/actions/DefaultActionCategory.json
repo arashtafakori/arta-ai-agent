@@ -1,6 +1,8 @@
 {
-  "name": "Default",
-  "description": "",
-  "builtIn": true,
-  "objects": []
+  "action-category": {
+    "name": "Sample",
+    "description": "",
+    "builtIn": false
+  },
+  "actions": []
 }

@@ -12,14 +12,14 @@ namespace API.Controllers
         private readonly AiProviderSeeder _aiSeeder;
         private readonly ConversationProfilesSeeder _profileSeeder;
         private readonly ChatOptionsSeeder _chatSeeder;
-        private readonly ActionCategorySeeder _actionCategorySeeder;
+        private readonly ActionSeeder _actionCategorySeeder;
         private readonly ICurrentUserService _currentUserService;
 
         public SeedingController(
             AiProviderSeeder aiSeeder, 
             ConversationProfilesSeeder profileSeeder, 
             ChatOptionsSeeder chatSeeder,
-            ActionCategorySeeder actionCategorySeeder,
+            ActionSeeder actionCategorySeeder,
             ICurrentUserService currentUserService)
         {
             _aiSeeder = aiSeeder;
@@ -47,7 +47,7 @@ namespace API.Controllers
         }
 
         [HttpPost("seed-action-categories")]
-        public async Task<IActionResult> SeedActionCategories([FromBody] List<ActionCategorySeeder.ActionCategorySeedItem> items)
+        public async Task<IActionResult> SeedActionCategories([FromBody] List<ActionSeeder.ActionCategorySeedItem> items)
         {
             var profileName = _currentUserService.Profile;
             if (string.IsNullOrWhiteSpace(profileName))

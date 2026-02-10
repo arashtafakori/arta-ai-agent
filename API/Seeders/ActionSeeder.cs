@@ -15,11 +15,11 @@ using System.Threading.Tasks;
 
 namespace API.Seeders
 {
-    public class ActionCategorySeeder
+    public class ActionSeeder
     {
         private readonly IServiceProvider _services;
 
-        public ActionCategorySeeder(IServiceProvider services)
+        public ActionSeeder(IServiceProvider services)
         {
             _services = services;
         }

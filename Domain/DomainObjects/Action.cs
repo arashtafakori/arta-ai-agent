@@ -9,6 +9,7 @@ namespace Domain
         public string ActionCategoryId { get; }
         public bool BuiltIn { get; private set; }
         public string Name { get; private set; }
+        public string? Description { get; private set; }
         public string? Objects { get; private set; } // JSON string
         public string? Layouts { get; private set; } // JSON string
         public DateTime CreatedAt { get; }

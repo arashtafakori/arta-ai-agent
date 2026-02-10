@@ -112,7 +112,7 @@ builder.Services.AddScoped<Application.AiProviders.Providers.GoogleCloudTextToSp
 builder.Services.AddScoped<API.Seeders.AiProviderSeeder>();
 builder.Services.AddScoped<API.Seeders.ConversationProfilesSeeder>();
 builder.Services.AddScoped<API.Seeders.ChatOptionsSeeder>();
-builder.Services.AddScoped<API.Seeders.ActionCategorySeeder>();
+builder.Services.AddScoped<API.Seeders.ActionSeeder>();
 builder.Services.AddScoped<API.Seeders.ApiEndpointServicesSeeder>();
 
 var disableSeeders = (Environment.GetEnvironmentVariable("DISABLE_SEEDERS") ?? string.Empty).ToLowerInvariant() is "1" or "true";

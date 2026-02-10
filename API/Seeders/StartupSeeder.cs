@@ -30,7 +30,7 @@ namespace API.Seeders
             var aiSeeder = scope.ServiceProvider.GetRequiredService<AiProviderSeeder>();
             var profileSeeder = scope.ServiceProvider.GetRequiredService<ConversationProfilesSeeder>();
             var chatSeeder = scope.ServiceProvider.GetRequiredService<ChatOptionsSeeder>();
-            var actionCategorySeeder = scope.ServiceProvider.GetRequiredService<ActionCategorySeeder>();
+            var actionCategorySeeder = scope.ServiceProvider.GetRequiredService<ActionSeeder>();
             var apiEndpointServicesSeeder = scope.ServiceProvider.GetRequiredService<ApiEndpointServicesSeeder>();
 
             await aiSeeder.SeedAsync(API.Clients.ProfileConstants.DefaultProfile, stoppingToken);
