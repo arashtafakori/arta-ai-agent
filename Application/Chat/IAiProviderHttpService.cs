@@ -7,7 +7,7 @@ namespace Application.Chat
     {
         bool IsMultimodal(string model);
         
-        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, CancellationToken cancellationToken);
+        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string? chatOptionJson, string? conversationProfilePreview, CancellationToken cancellationToken);
         
         Task<ChatResponse> GetTextResponseAsync(string model, string systemMessage, string userMessage, string apiKey, CancellationToken cancellationToken);
         

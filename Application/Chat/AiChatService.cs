@@ -17,52 +17,34 @@ namespace Application.Chat
 {
     public interface IAiChatService
     {
-        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null, string? messageId = null);
+        Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null, string? messageId = null, string? chatOptionJson = null, string? conversationProfilePreview = null);
         Task<ChatResponse> ChatAsync(ActionActivity activity, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null);
         Task<ChatResponse> ChatAsync(ChatEntity chat, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? messageId = null);
     }
 
     public class AiChatService : IAiChatService
     {
-        private readonly GeminiAiProviderService _geminiService;
-        private readonly DeepseekAiProviderService _deepseekService;
-        private readonly GoogleCloudVertexAiProviderService _vertexAiService;
-        private readonly GoogleCloudTextToSpeechAiProviderService _textToSpeechService;
+        private readonly NodeJsAiProviderService _nodeJsService;
         private readonly AiProviderService _aiProviderService;
         private readonly ChatMessageLogService _chatMessageLogService;
         private readonly ChatSessionService _chatSessionService;
 
         public AiChatService(
-            GeminiAiProviderService geminiService,
-            DeepseekAiProviderService deepseekService,
-            GoogleCloudVertexAiProviderService vertexAiService,
-            GoogleCloudTextToSpeechAiProviderService textToSpeechService,
+            NodeJsAiProviderService nodeJsService,
             AiProviderService aiProviderService,
             ChatMessageLogService chatMessageLogService,
             ChatSessionService chatSessionService)
         {
-            _geminiService = geminiService;
-            _deepseekService = deepseekService;
-            _vertexAiService = vertexAiService;
-            _textToSpeechService = textToSpeechService;
+            _nodeJsService = nodeJsService;
             _aiProviderService = aiProviderService;
             _chatMessageLogService = chatMessageLogService;
             _chatSessionService = chatSessionService;
         }
 
-        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null, string? messageId = null)
+        public async Task<ChatResponse> ChatAsync(string aiProviderId, string modelId, string systemMessage, string userMessage, string chatSessionId, CancellationToken cancellationToken, string? actionActivityId = null, string? messageId = null, string? chatOptionJson = null, string? conversationProfilePreview = null)
         {
             var provider = _aiProviderService.GetById(aiProviderId);
             if (provider == null) throw new ApplicationValidationException($"Provider {aiProviderId} not found");
-
-            IAiProviderHttpService service = provider.Provider switch
-            {
-                AiProviderTypes.Gemini => _geminiService,
-                AiProviderTypes.Deepseek => _deepseekService,
-                AiProviderTypes.GoogleCloudVertexAI => _vertexAiService,
-                AiProviderTypes.GoogleCloudTextToSpeech => _textToSpeechService,
-                _ => throw new ApplicationValidationException($"Unsupported provider: {provider.Provider}")
-            };
 
             string? modelName = null;
             string? modelVersion = null;
@@ -105,7 +87,7 @@ namespace Application.Chat
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                var response = await service.ChatAsync(aiProviderId, modelId, systemMessage, userMessage, cancellationToken);
+                var response = await _nodeJsService.ChatAsync(aiProviderId, modelId, systemMessage, userMessage, chatOptionJson, conversationProfilePreview, cancellationToken);
                 stopwatch.Stop();
 
                 // Update the request log with the actual raw request if available from the provider
@@ -179,6 +161,8 @@ namespace Application.Chat
             if (activity == null) throw new ArgumentNullException(nameof(activity));
 
             var enhancedSystemMessage = new System.Text.StringBuilder();
+            string? chatOptionJson = null;
+            string? conversationProfilePreview = null;
 
             if (!string.IsNullOrWhiteSpace(activity.CachedPreferences))
             {
@@ -187,24 +171,17 @@ namespace Application.Chat
                     var root = JsonNode.Parse(activity.CachedPreferences) as JsonObject;
                     if (root != null)
                     {
-                        if (root["ChatOption"] is JsonObject coLog && coLog["PreviewContent"] != null)
+                        if (root["ChatOption"] is JsonObject coLog)
                         {
-                            var preview = coLog["PreviewContent"]?.GetValue<string>();
-                            if (!string.IsNullOrWhiteSpace(preview))
+                            if (coLog["PayloadJson"] != null)
                             {
-                                enhancedSystemMessage.AppendLine(preview);
-                                enhancedSystemMessage.AppendLine();
+                                chatOptionJson = coLog["PayloadJson"]?.GetValue<string>();
                             }
                         }
 
                         if (root["ConversationProfile"] is JsonObject cpLog && cpLog["PreviewContent"] != null)
                         {
-                            var preview = cpLog["PreviewContent"]?.GetValue<string>();
-                            if (!string.IsNullOrWhiteSpace(preview))
-                            {
-                                enhancedSystemMessage.AppendLine(preview);
-                                enhancedSystemMessage.AppendLine();
-                            }
+                            conversationProfilePreview = cpLog["PreviewContent"]?.GetValue<string>();
                         }
                     }
                 }
@@ -226,7 +203,9 @@ namespace Application.Chat
                 chatSessionId, 
                 cancellationToken,
                 activity.Id,
-                messageId);
+                messageId,
+                chatOptionJson,
+                conversationProfilePreview);
         }
 
         private static (string? ChatOptionId, string? ConversationProfileId, string? ProviderId, string? ModelId) ParseSetup(string? setupJson)
@@ -410,6 +389,8 @@ namespace Application.Chat
             if (chat == null) throw new ArgumentNullException(nameof(chat));
 
             var enhancedSystemMessage = new System.Text.StringBuilder();
+            string? chatOptionJson = null;
+            string? conversationProfilePreview = null;
 
             if (!string.IsNullOrWhiteSpace(chat.CachedPreferences))
             {
@@ -418,24 +399,17 @@ namespace Application.Chat
                     var root = JsonNode.Parse(chat.CachedPreferences) as JsonObject;
                     if (root != null)
                     {
-                        if (root["ChatOption"] is JsonObject coLog && coLog["PreviewContent"] != null)
+                        if (root["ChatOption"] is JsonObject coLog)
                         {
-                            var preview = coLog["PreviewContent"]?.GetValue<string>();
-                            if (!string.IsNullOrWhiteSpace(preview))
+                            if (coLog["PayloadJson"] != null)
                             {
-                                enhancedSystemMessage.AppendLine(preview);
-                                enhancedSystemMessage.AppendLine();
+                                chatOptionJson = coLog["PayloadJson"]?.GetValue<string>();
                             }
                         }
 
                         if (root["ConversationProfile"] is JsonObject cpLog && cpLog["PreviewContent"] != null)
                         {
-                            var preview = cpLog["PreviewContent"]?.GetValue<string>();
-                            if (!string.IsNullOrWhiteSpace(preview))
-                            {
-                                enhancedSystemMessage.AppendLine(preview);
-                                enhancedSystemMessage.AppendLine();
-                            }
+                            conversationProfilePreview = cpLog["PreviewContent"]?.GetValue<string>();
                         }
                     }
                 }
@@ -454,7 +428,9 @@ namespace Application.Chat
                 userMessage,
                 chatSessionId,
                 cancellationToken,
-                messageId: messageId);
+                messageId: messageId,
+                chatOptionJson: chatOptionJson,
+                conversationProfilePreview: conversationProfilePreview);
         }
     }
 }

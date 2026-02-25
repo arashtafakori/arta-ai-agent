@@ -100,13 +100,7 @@ builder.Services.AddScoped<Application.Actions.ApiServiceService>();
 builder.Services.AddScoped<Application.Actions.ApiEndpointService>();
 builder.Services.AddSingleton<ActionRunner>();
 builder.Services.AddScoped<Application.ChatMessageLogs.ChatMessageLogService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.GeminiAiProviderService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.DeepseekAiProviderService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.GoogleCloudVertexAiProviderService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.VertexImagen.VertexImagen4UltraForImageGenerationAiProviderService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.VertexImagen.VertexImagen4ForImageGenerationAiProviderService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.VertexImagen.VertexImagen4FastForImageGenerationAiProviderService>();
-builder.Services.AddScoped<Application.AiProviders.Providers.GoogleCloudTextToSpeechAiProviderService>();
+builder.Services.AddScoped<Application.Chat.NodeJsAiProviderService>();
 
 // Seeders
 builder.Services.AddScoped<API.Seeders.AiProviderSeeder>();

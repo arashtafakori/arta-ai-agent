@@ -82,7 +82,8 @@ namespace Application.Chat
                     prefs.ChatOption = new ChatOptionPreferenceDto
                     {
                         Name = option.Name,
-                        PreviewContent = _chatOptionService.GetPreviewData(option)
+                        PreviewContent = _chatOptionService.GetPreviewData(option),
+                        PayloadJson = option.PayloadJson
                     };
                 }
             }
@@ -134,6 +135,7 @@ namespace Application.Chat
     {
         public string? Name { get; set; }
         public string? PreviewContent { get; set; }
+        public string? PayloadJson { get; set; }
     }
 
     public class ConversationProfilePreferenceDto
