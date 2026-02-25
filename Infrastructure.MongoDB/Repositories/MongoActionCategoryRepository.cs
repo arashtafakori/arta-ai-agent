@@ -44,7 +44,7 @@ namespace Infrastructure.MongoDB.Repositories
             var doc = new BsonDocument
             {
                 { "_id", actionCategory.Id },
-                { "name", actionCategory.Name },
+                { "name", actionCategory.Name ?? string.Empty },
                 { "description", actionCategory.Description != null ? (BsonValue)actionCategory.Description : BsonNull.Value },
                 { "builtIn", actionCategory.BuiltIn },
                 { "createdAt", actionCategory.CreatedAt },
@@ -74,7 +74,7 @@ namespace Infrastructure.MongoDB.Repositories
         {
             return new Domain.ActionCategory(
                 id: doc["_id"].AsString,
-                name: doc["name"].AsString,
+                name: doc.Contains("name") && !doc["name"].IsBsonNull ? doc["name"].AsString : string.Empty,
                 description: doc.Contains("description") && !doc["description"].IsBsonNull ? doc["description"].AsString : null,
                 builtIn: doc.Contains("builtIn") && doc["builtIn"].IsBoolean ? doc["builtIn"].AsBoolean : false,
                 createdAt: doc.Contains("createdAt") ? doc["createdAt"].ToUniversalTime() : DateTime.UtcNow,

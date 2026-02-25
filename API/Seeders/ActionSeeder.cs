@@ -68,10 +68,10 @@ namespace API.Seeders
                         {
                             items.Add(new ActionCategorySeedItem
                             {
-                                Name = actionCategoryFile.Name,
-                                Description = actionCategoryFile.Description,
-                                BuiltIn = actionCategoryFile.BuiltIn,
-                                Objects = actionCategoryFile.Objects,
+                                Name = actionCategoryFile.ActionCategory?.Name ?? actionCategoryFile.Name,
+                                Description = actionCategoryFile.ActionCategory?.Description ?? actionCategoryFile.Description,
+                                BuiltIn = actionCategoryFile.ActionCategory?.BuiltIn ?? actionCategoryFile.BuiltIn,
+                                Objects = actionCategoryFile.Actions ?? actionCategoryFile.Objects,
                                 Setup = actionCategoryFile.Setup
                             });
                         }
@@ -99,35 +99,49 @@ namespace API.Seeders
                 return;
             }
 
-            var existingActionCategories = await actionCategoryRepository.GetAllAsync();
+            var existingActionCategories = (await actionCategoryRepository.GetAllAsync()).ToList();
             
             foreach (var item in items)
             {
-                var existing = existingActionCategories.FirstOrDefault(a => 
+                if (string.IsNullOrWhiteSpace(item.Name))
+                {
+                    continue;
+                }
+
+                var actionCategory = existingActionCategories.FirstOrDefault(a => 
                     string.Equals(a.Name, item.Name, StringComparison.OrdinalIgnoreCase));
                 
-                if (existing == null)
+                if (actionCategory == null)
                 {
-                    var actionCategory = Domain.ActionCategory.Create(
+                    actionCategory = Domain.ActionCategory.Create(
                         item.Name,
                         item.Description,
                         builtIn: item.BuiltIn ?? false
                     );
                     await actionCategoryRepository.AddAsync(actionCategory);
+                    existingActionCategories.Add(actionCategory);
+                }
 
-                    var objectsToCreate = NormalizeObjects(item);
-                    foreach (var setupSeed in objectsToCreate)
+                var existingActions = await actionRepository.GetByActionCategoryIdAsync(actionCategory.Id);
+                var objectsToCreate = NormalizeObjects(item);
+
+                foreach (var setupSeed in objectsToCreate)
+                {
+                    var actionName = setupSeed.Name ?? "Default";
+                    if (existingActions.Any(a => string.Equals(a.Name, actionName, StringComparison.OrdinalIgnoreCase)))
                     {
-                        var normalized = NormalizeSetupSeed(setupSeed);
-                        var action = ActionEntity.Create(
-                            actionCategoryId: actionCategory.Id,
-                            name: setupSeed.Name ?? "Default",
-                            builtInValue: setupSeed.BuiltIn ?? item.BuiltIn ?? true,
-                            objects: normalized.ObjectsJson,
-                            layouts: normalized.LayoutsJson
-                        );
-                        await actionRepository.AddAsync(action);
+                        continue;
                     }
+
+                    var normalized = NormalizeSetupSeed(setupSeed);
+                    var action = ActionEntity.Create(
+                        actionCategoryId: actionCategory.Id,
+                        name: actionName,
+                        builtInValue: setupSeed.BuiltIn ?? item.BuiltIn ?? true,
+                        objects: normalized.ObjectsJson,
+                        layouts: normalized.LayoutsJson
+                    );
+                    await actionRepository.AddAsync(action);
                 }
             }
         }
@@ -557,6 +571,12 @@ namespace API.Seeders
 
         public class ActionCategorySeedItem
         {
+            [JsonPropertyName("action-category")]
+            public ActionCategoryData? ActionCategory { get; set; }
+
+            [JsonPropertyName("actions")]
+            public List<ActionSeed>? Actions { get; set; }
+
             public string Name { get; set; } = default!;
             public string? Description { get; set; }
             public bool? BuiltIn { get; set; }
@@ -564,14 +584,23 @@ namespace API.Seeders
             public ActionSeed? Setup { get; set; }
         }
 
+        public class ActionCategoryData
+        {
+            public string Name { get; set; } = default!;
+            public string? Description { get; set; }
+            public bool? BuiltIn { get; set; }
+        }
+
         public class ActionSeed
         {
             public string? Name { get; set; }
+            public string? Description { get; set; }
             public bool? BuiltIn { get; set; }
             public List<ActionWorkflowObject>? Nodes { get; set; }
             public List<ActionWorkflowObject>? Objects { get; set; }
             public List<ActionStep>? Steps { get; set; }
             public JsonElement? Layouts { get; set; }
+            public List<JsonElement>? Properties { get; set; }
         }
 
         public class ActionWorkflowObject
