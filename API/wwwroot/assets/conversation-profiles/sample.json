@@ -128,8 +128,6 @@
   "interactionStyle_help": "Preferences for the interaction flow.",
 
   "constraints": {
-    "maxResponseTokens": 800,
-    "maxResponseTokens_help": "The maximum number of tokens per response.",
     "preferredMaxParagraphs": 1,
     "preferredMaxParagraphs_help": "The preferred maximum number of paragraphs.",
     "unsafeTopics": [],
@@ -189,19 +187,5 @@
     "doNotForget": [],
     "doNotForget_help": "Key facts the AI should persist across conversations."
   },
-  "memory_help": "Settings for the AI's long-term memory.",
-
-  "conversationDefaults": {
-    "defaultAssistantRole": "general_assistant",
-    "defaultAssistantRole_options": [ "general_assistant" ],
-    "defaultAssistantRole_help": "The default role the assistant assumes.",
-    "autoSummarize": {
-      "enabled": true,
-      "enabled_help": "Whether to automatically summarize the conversation periodically.",
-      "messagesBetweenSummaries": 20,
-      "messagesBetweenSummaries_help": "The number of messages between automatic summaries."
-    },
-    "autoSummarize_help": "Configuration for automatic background summarization."
-  },
-  "conversationDefaults_help": "Default settings for new conversations."
+  "memory_help": "Settings for the AI's long-term memory."
 }
